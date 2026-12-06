@@ -1,5 +1,6 @@
-import { Activity, Bell, ChevronRight, Footprints, MessageCircle, MoonStar, Plus, RefreshCw, Star, Sunrise, Trash2, TrendingUp, Trophy } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { sleepGoals } from '../domain/sleepGoals'
+import { Activity, Bell, BookOpen, ChevronRight, Footprints, MessageCircle, MoonStar, Plus, RefreshCw, Star, Sunrise, Trash2, TrendingUp, Trophy } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useChat } from '../app/chat'
 import { useGroupData, useLive, useMyData, useToday } from '../app/hooks'
@@ -9,14 +10,15 @@ import { useSheets } from '../app/AppShell'
 import { Ring } from '../components/charts'
 import { AnimatedNumber, Avatar, Card, Chip, IconButton, PageHeader, RankBadge, SectionTitle, Skeleton, StarCount, Stars, cx, rise } from '../components/ui'
 import { useToast } from '../components/toast'
-import { FLIGHT_TIERS, GOALS, MAX_FLIGHT_STARS, MAX_SLEEP_STARS, MAX_STEP_STARS, STEP_TIERS, WORKOUT_BONUS } from '../config/scoring'
+import { FLIGHT_TIERS, GOALS, MAX_FLIGHT_STARS, MAX_SLEEP_STARS, MAX_STEP_STARS, STEP_TIERS, STUDY_BONUS, WORKOUT_BONUS } from '../config/scoring'
 import { repo } from '../data/repo'
 import { buildLeaderboard, periodRange } from '../domain/leaderboard'
 import type { Workout } from '../domain/types'
-import { currentStreak, qualifiesSleep, qualifiesSteps, type DayScore } from '../domain/scoring'
+import { currentStreak, isStudy, qualifiesSleep, qualifiesSteps, type DayScore } from '../domain/scoring'
 import { addDays, clock, formatWeekdayLetter, minutesOfDayIn, startOfWeek, timeAgo, type ISODate } from '../lib/dates'
 import { compact, duration, formatNumber, greeting } from '../lib/format'
-import { IOS_SHORTCUT_URL, isIOS } from '../native/health'
+import { isIOS } from '../native/health'
+import { useAppleShortcut } from '../native/appleHealth'
 
 const SOURCE = { health_connect: 'Health Connect', ios_shortcut: 'iPhone Shortcut', garmin: 'Garmin', manual: 'Manual' } as const
 
@@ -28,7 +30,7 @@ export default function TodayScreen() {
   const my =useMyData(addDays(today, -59), today)
   const day = my.data?.history.at(-1)
   const stat = my.data?.stats.find((s) => s.date === today)
-  const { openEntry, openWorkout } = useSheets()
+  const { openEntry, openWorkout, openStudy } = useSheets()
 
   const longDate = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: '2-digit', month: 'short', timeZone: profile.timezone }).format(new Date())
 
@@ -39,7 +41,7 @@ export default function TodayScreen() {
         title={`${greeting(Math.floor(minutesOfDayIn(new Date(), profile.timezone) / 60))} ${profile.username}`}
         actions={
           <>
-            {isIOS() && <IosSyncButton updatedAt={stat?.updated_at} />}
+            {isIOS() && <IosSyncButton />}
             <Link to="/chat">
               <IconButton icon={MessageCircle} label="Chats" badge={chatUnread > 0} />
             </Link>
@@ -73,9 +75,25 @@ export default function TodayScreen() {
               onAdd={() => openEntry(today)}
             />
             <SleepHero day={day} onAdd={() => openEntry(today)} />
-            <HobbyHero day={day} workouts={my.data?.workouts ?? []} today={today} onAdd={openWorkout} />
+            <HobbyHero day={day} workouts={my.data?.workouts.filter((w) => !isStudy(w)) ?? []} today={today} onAdd={openWorkout} />
           </Slides>
         )}
+
+        {day && <Card className="mt-3 p-5">
+          <div className="flex items-center justify-between gap-3">
+            <Chip tone="brand"><BookOpen className="size-4" /> Study today</Chip>
+            <button type="button" onClick={openStudy} className="rounded-full bg-brand-soft px-3 py-2 text-sm font-semibold text-brand">+ Log study</button>
+          </div>
+          <div className="mt-4 flex items-end justify-between gap-3">
+            <div>
+              <p className="display text-3xl">{duration(day.studyMinutes)}</p>
+              <p className="mt-1 text-sm text-muted">{day.studySessions} {day.studySessions === 1 ? 'session' : 'sessions'}</p>
+            </div>
+            <StarCount value={day.studyStars} />
+          </div>
+          <p className="mt-3 text-xs text-muted">+1★ per {STUDY_BONUS.minutesPerStar} minutes studied each day. Your study time counts toward your overall score.</p>
+          <Link to="/stats?tab=study" className="mt-3 inline-flex items-center text-sm font-semibold text-brand">Study history <ChevronRight className="size-4" /></Link>
+        </Card>}
 
         <div className="mt-3 grid grid-cols-2 gap-3">
           {my.data ? (
@@ -96,7 +114,7 @@ export default function TodayScreen() {
 
         {my.data && <WeekStrip history={my.data.history} today={today} />}
 
-        <WorkoutsToday workouts={my.data?.workouts.filter((w) => w.date === today) ?? []} />
+        <WorkoutsToday workouts={my.data?.workouts.filter((w) => w.date === today && !isStudy(w)) ?? []} />
 
         {group && <MiniRanking today={today} />}
       </div>
@@ -104,52 +122,23 @@ export default function TodayScreen() {
   )
 }
 
-/** Horizontally swipeable cards with dots. Each child is one full-width slide. */
-/**
- * iPhone only: runs the Apple Health shortcut, which writes to the server.
- * When the user comes back, the data reloads; we compare today's `updated_at` to tell them if anything arrived.
- */
-function IosSyncButton({ updatedAt }: { updatedAt?: string }) {
+/** Verifies an Apple Health receipt, including when only yesterday was updated. */
+function IosSyncButton() {
+  const { user } = useSession()
   const toast = useToast()
   const navigate = useNavigate()
-  const tokens = useLive(() => repo.listTokens(), [])
-  const [syncing, setSyncing] = useState(false)
-  const latest = useRef(updatedAt)
-  useEffect(() => {
-    latest.current = updatedAt
-  })
-
-  const sync = () => {
-    if (tokens.data?.length === 0) {
-      toast('Set up the iPhone Shortcut first')
-      navigate('/settings')
-      return
-    }
-    const before = updatedAt
-    let left = false
-    setSyncing(true)
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden') return void (left = true)
-      document.removeEventListener('visibilitychange', onVisibility)
-      // The reload on return (repo.subscribe) needs a moment before we judge.
-      setTimeout(() => {
-        setSyncing(false)
-        if (latest.current !== before) toast('Synced with Apple Health')
-        else toast('No new data. Open the Shortcut to check it.', 'error')
-      }, 2500)
-    }
-    document.addEventListener('visibilitychange', onVisibility)
-    location.href = IOS_SHORTCUT_URL
-    // Shortcuts never opened (app missing or link blocked): stop spinning.
-    setTimeout(() => {
-      if (left) return
-      document.removeEventListener('visibilitychange', onVisibility)
-      setSyncing(false)
-      toast('Could not open the Shortcuts app', 'error')
-    }, 4000)
-  }
-
-  return <IconButton icon={RefreshCw} label="Sync Apple Health" onClick={sync} disabled={syncing} className={cx(syncing && '[&>svg]:animate-spin')} />
+  const tokens = useLive(() => repo.listTokens(), [user.id])
+  const sync = useAppleShortcut((message, failed) => toast(message, failed ? 'error' : undefined))
+  return <IconButton icon={RefreshCw} label="Sync Apple Health" disabled={sync.busy || tokens.loading}
+    onClick={() => {
+      if (tokens.error) return toast('Could not check your Apple Health connection. Try again.', 'error')
+      if (repo.kind === 'local' || !tokens.data?.length) {
+        toast('Set up Apple Health in Settings first')
+        navigate('/settings')
+        return
+      }
+      sync.run(tokens.data)
+    }} className={cx(sync.busy && '[&>svg]:animate-spin')} />
 }
 
 function Slides({ labels, children }: { labels: string[]; children: ReactNode[] }) {
@@ -306,23 +295,26 @@ function UpdateButton({ onClick }: { onClick: () => void }) {
 }
 
 function SleepHero({ day, onAdd }: { day: DayScore; onAdd: () => void }) {
+  const { profile } = useSession()
+  const goals = sleepGoals(profile)
   const s = day.sleep
-  const minutes = s?.minutes ?? 0
+  const minutes = day.totalSleepMinutes ?? 0
   return (
     <Card className="relative flex h-full flex-col overflow-hidden p-5">
       <div className="flex items-center justify-between">
         <Chip tone="steps" className="py-1 text-xs">
-          <MoonStar className="size-3.5" /> Last night
+          <MoonStar className="size-3.5" /> Total sleep
         </Chip>
         <Stars value={s?.stars ?? 0} max={MAX_SLEEP_STARS} size={17} />
       </div>
       <div className="mt-3 flex justify-center">
-        <Ring value={minutes / GOALS.sleepMinutes} size={212} stroke={20} from="var(--steps)" to="var(--steps)">
+        <Ring value={minutes / goals.minutes} size={212} stroke={20} from="var(--steps)" to="var(--steps)">
           <div>
-            <div className="display text-[40px]">{s ? duration(minutes) : '0h'}</div>
-            <div className="mt-2 text-[13px] font-medium text-muted">of {duration(GOALS.sleepMinutes)} goal</div>
+            <div className="display text-[40px]">{duration(minutes)}</div>
+            {day.napMinutes > 0 && <div className="text-xs text-muted">Includes {duration(day.napMinutes)} of naps</div>}
+            <div className="mt-2 text-[13px] font-medium text-muted">of {duration(goals.minutes)} goal</div>
             <div className="mx-auto mt-2 w-fit rounded-full bg-steps-soft px-2.5 py-0.5 text-xs font-bold text-steps-strong tabular">
-              {Math.round((minutes / GOALS.sleepMinutes) * 100)}%
+              {Math.round((minutes / goals.minutes) * 100)}%
             </div>
           </div>
         </Ring>
@@ -342,10 +334,11 @@ function SleepHero({ day, onAdd }: { day: DayScore; onAdd: () => void }) {
         <p className="text-[13px] text-muted">
           {s ? (
             <>
-              Bedtime <b className="text-ink">+{s.bedtimeStars}★</b> · {s.durationBonus ? <b className="text-steps-strong">7–9h bonus +1★</b> : 'no 7–9h bonus'}
+              Bedtime <b className="text-ink">{s.bedtimeStars}★</b> · Duration <b className="text-ink">{s.durationStars}★</b>
+              <span className="block text-xs">Bedtime goal {goals.bedtime}</span>
             </>
           ) : (
-            'No sleep data. That means 0★ for the night.'
+            'No overnight sleep logged. That means 0★ for the night.'
           )}
         </p>
         <UpdateButton onClick={onAdd} />
@@ -414,19 +407,20 @@ function StarsCard({ day }: { day: DayScore }) {
     { label: 'Stairs', value: day.flightsStars, max: MAX_FLIGHT_STARS, color: 'bg-stairs' },
     { label: 'Sleep', value: day.sleepStars, max: MAX_SLEEP_STARS, color: 'bg-sleep' },
     { label: 'Hobby', value: day.workoutStars, max: WORKOUT_BONUS.stars, color: 'bg-hobby' },
+    { label: 'Study', value: day.studyStars, max: 0, color: 'bg-brand' },
   ]
-  const max = parts.reduce((s, p) => s + p.max, 0)
+  const max = parts.reduce((s, p) => s + p.max, 0) + day.studyStars
   return (
     <Card className="relative overflow-hidden p-5">
       <div className="relative flex items-end justify-between">
         <p className="display text-[46px]">
           <AnimatedNumber value={day.total} />
-          <span className="text-xl font-bold tracking-normal text-faint"> / {max}</span>
+          <span className="text-xl font-bold tracking-normal text-faint"> stars</span>
         </p>
       </div>
       <div className="relative mt-4 flex h-3 gap-1 overflow-hidden rounded-full bg-surface-2">
         {parts.map((p) => (
-          <div key={p.label} className={cx('h-full rounded-full transition-[width] duration-700', p.color)} style={{ width: `${(p.value / max) * 100}%` }} />
+          <div key={p.label} className={cx('h-full rounded-full transition-[width] duration-700', p.color)} style={{ width: `${(Math.max(0, p.value) / max) * 100}%` }} />
         ))}
       </div>
       <div className="relative mt-4 grid grid-cols-2 gap-2">
@@ -438,7 +432,7 @@ function StarsCard({ day }: { day: DayScore }) {
             </span>
             <span className="mt-1 block text-lg leading-none font-bold tabular">
               {p.value}
-              <span className="text-[13px] font-semibold text-faint">/{p.max}</span>
+              <span className="text-[13px] font-semibold text-faint">{p.label === 'Study' ? ' bonus' : `/${p.max}`}</span>
             </span>
           </div>
         ))}
@@ -456,10 +450,11 @@ function WeekStrip({ history, today }: { history: DayScore[]; today: ISODate }) 
   const todayIdx = days.indexOf(today)
   // Scale to the best day (min 4★) so a quiet week still has some shape.
   const max = Math.max(4, ...totals)
+  const min = Math.min(0, ...totals)
   // Chart space is a 100×100 viewBox: 20 units of headroom for the star labels, line sits in 20..92.
-  const pts = totals.map((v, i) => ({ x: ((i + 0.5) / 7) * 100, y: 92 - (v / max) * 72 }))
+  const pts = totals.map((v, i) => ({ x: ((i + 0.5) / 7) * 100, y: 92 - ((v - min) / (max - min)) * 72 }))
   const past = pts.slice(0, todayIdx + 1)
-  // Smooth curve with horizontal tangents: never overshoots below zero or above the max.
+  // Smooth curve with horizontal tangents stays inside the displayed score range.
   const line = past.reduce((p, pt, i) => {
     if (i === 0) return `M${pt.x},${pt.y}`
     const prev = past[i - 1]

@@ -1,13 +1,16 @@
 import {
   BEDTIME_DAY_START,
-  BEDTIME_TIERS,
+  GOALS,
   FLIGHT_TIERS,
-  SLEEP_DURATION_BONUS,
+  SLEEP_SCORING,
   STEP_TIERS,
   STREAKS,
+  STUDY_BONUS,
+  STUDY_TYPE,
   WORKOUT_BONUS,
 } from '../config/scoring'
 import { eachDay, minutesOfDayIn, type ISODate } from '../lib/dates'
+import { sleepGoals, type SleepGoalInput } from './sleepGoals'
 import type { DailyStat, Workout } from './types'
 
 export interface SleepScore {
@@ -17,7 +20,7 @@ export interface SleepScore {
   wake: number | null
   minutes: number
   bedtimeStars: number
-  durationBonus: number
+  durationStars: number
   stars: number
 }
 
@@ -30,9 +33,15 @@ export interface DayScore {
   /** null = no sleep data for the night that ended on this date. */
   sleep: SleepScore | null
   sleepStars: number
+  napMinutes: number
+  /** Overnight sleep plus naps; null when neither has been logged. */
+  totalSleepMinutes: number | null
   workouts: number
   workoutMinutes: number
   workoutStars: number
+  studySessions: number
+  studyMinutes: number
+  studyStars: number
   total: number
 }
 
@@ -56,11 +65,20 @@ function tierStars(value: number | null, tiers: readonly { min: number; stars: n
 
 export const stepStars = (steps: number | null) => tierStars(steps, STEP_TIERS)
 export const flightStars = (flights: number | null) => tierStars(flights, FLIGHT_TIERS)
+export const isStudy = (session: Pick<Workout, 'type'>) => session.type === STUDY_TYPE
+export const studyStars = (minutes: number) => Number.isFinite(minutes)
+  ? Math.floor(Math.min(STUDY_BONUS.maxDailyMinutes, Math.max(0, minutes)) / STUDY_BONUS.minutesPerStar)
+  : 0
 
-export function bedtimeStars(minutesOfDay: number): number {
-  const rank = bedtimeRank(minutesOfDay)
-  for (const tier of BEDTIME_TIERS) if (rank <= bedtimeRank(toMinutes(tier.until))) return tier.stars
-  return 0
+/** Compare within the goal's sleep day, without turning a late morning into an early bedtime. */
+export function bedtimeStars(minutesOfDay: number, target: string = GOALS.bedtime): number {
+  const lead = SLEEP_SCORING.bedtimeDayLeadMinutes
+  const late = ((minutesOfDay - toMinutes(target) + lead + 1440) % 1440) - lead
+  return Math.max(0, SLEEP_SCORING.bedtimeMax - Math.ceil(Math.max(0, late) / SLEEP_SCORING.penaltyMinutes))
+}
+
+export function durationStars(minutes: number, target: number = GOALS.sleepMinutes): number {
+  return SLEEP_SCORING.durationMax - Math.ceil(Math.abs(minutes - target) / SLEEP_SCORING.penaltyMinutes)
 }
 
 export function sleepMinutesOf(stat: Pick<DailyStat, 'sleep_start' | 'sleep_end' | 'sleep_minutes'>): number | null {
@@ -70,33 +88,34 @@ export function sleepMinutesOf(stat: Pick<DailyStat, 'sleep_start' | 'sleep_end'
   return null
 }
 
-export function scoreSleep(stat: DailyStat | undefined, tz: string): SleepScore | null {
+export function scoreSleep(stat: DailyStat | undefined, tz: string, goals: SleepGoalInput = {}): SleepScore | null {
   if (!stat?.sleep_start) return null
   const bedtime = minutesOfDayIn(stat.sleep_start, tz)
   const minutes = sleepMinutesOf(stat) ?? 0
-  const bStars = bedtimeStars(bedtime)
-  const bonus =
-    minutes >= SLEEP_DURATION_BONUS.minMinutes && minutes <= SLEEP_DURATION_BONUS.maxMinutes
-      ? SLEEP_DURATION_BONUS.stars
-      : 0
+  const target = sleepGoals(goals)
+  const bStars = bedtimeStars(bedtime, target.bedtime)
+  const duration = sleepMinutesOf(stat) == null ? 0 : durationStars(minutes, target.minutes)
   return {
     bedtime,
     wake: stat.sleep_end ? minutesOfDayIn(stat.sleep_end, tz) : null,
     minutes,
     bedtimeStars: bStars,
-    durationBonus: bonus,
-    stars: bStars + bonus,
+    durationStars: duration,
+    stars: bStars + duration,
   }
 }
 
-export function scoreDay(date: ISODate, stat: DailyStat | undefined, workouts: Workout[], tz: string): DayScore {
+export function scoreDay(date: ISODate, stat: DailyStat | undefined, workouts: Workout[], tz: string, goals: SleepGoalInput = {}): DayScore {
   const steps = stat?.steps ?? null
   const stepsStars = stepStars(steps)
   const flights = stat?.flights ?? null
   const flightsStars = flightStars(flights)
-  const sleep = scoreSleep(stat, tz)
+  const sleep = scoreSleep(stat, tz, goals)
   const sleepStars = sleep?.stars ?? 0
-  const dayWorkouts = workouts.filter((w) => w.date === date)
+  const dayWorkouts = workouts.filter((w) => w.date === date && !isStudy(w))
+  const studies = workouts.filter((w) => w.date === date && isStudy(w))
+  const studyMinutes = studies.reduce((s, w) => s + w.duration_min, 0)
+  const studyBonus = studyStars(studyMinutes)
   const workoutStars = dayWorkouts.length > 0 ? WORKOUT_BONUS.stars : 0
   return {
     date,
@@ -106,10 +125,15 @@ export function scoreDay(date: ISODate, stat: DailyStat | undefined, workouts: W
     flightsStars,
     sleep,
     sleepStars,
+    napMinutes: stat?.nap_minutes ?? 0,
+    totalSleepMinutes: sleep || stat?.nap_minutes ? (sleep?.minutes ?? 0) + (stat?.nap_minutes ?? 0) : null,
     workouts: dayWorkouts.length,
     workoutMinutes: dayWorkouts.reduce((s, w) => s + w.duration_min, 0),
     workoutStars,
-    total: stepsStars + flightsStars + sleepStars + workoutStars,
+    studySessions: studies.length,
+    studyMinutes,
+    studyStars: studyBonus,
+    total: stepsStars + flightsStars + sleepStars + workoutStars + studyBonus,
   }
 }
 
@@ -120,9 +144,10 @@ export function buildHistory(
   tz: string,
   from: ISODate,
   to: ISODate,
+  goals: SleepGoalInput = {},
 ): DayScore[] {
   const byDate = new Map(stats.map((s) => [s.date, s]))
-  return eachDay(from, to).map((d) => scoreDay(d, byDate.get(d), workouts, tz))
+  return eachDay(from, to).map((d) => scoreDay(d, byDate.get(d), workouts, tz, goals))
 }
 
 export const qualifiesSteps = (d: DayScore) => d.stepsStars >= STREAKS.stepsMinStars

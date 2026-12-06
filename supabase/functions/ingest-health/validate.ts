@@ -24,7 +24,16 @@ export interface SleepWrite {
   end: string
   minutes: number
 }
-export type Validated = { ok: true; steps?: StepsWrite; flights?: FlightsWrite; sleep?: SleepWrite } | { ok: false; error: string }
+export const EXTRA_METRICS = {
+  distance_km: { min: 0, max: 500 },
+  active_energy_kcal: { min: 0, max: 20000 },
+  exercise_minutes: { min: 0, max: 1440 },
+  resting_heart_rate_bpm: { min: 20, max: 250 },
+  weight_kg: { min: 1, max: 700 },
+} as const
+export type ExtraMetric = keyof typeof EXTRA_METRICS
+export type MetricsWrite = { date: string; values: Partial<Record<ExtraMetric, number>> }
+export type Validated = { ok: true; steps?: StepsWrite; flights?: FlightsWrite; sleep?: SleepWrite; metrics?: MetricsWrite } | { ok: false; error: string }
 
 export function dateIn(instant: Date, tz: string): string {
   const p = Object.fromEntries(
@@ -38,30 +47,33 @@ export function dateIn(instant: Date, tz: string): string {
 /** Accepts numbers or numeric strings (Shortcuts sometimes sends "9488" or "9488.0"). */
 function toNumber(v: unknown): number | null {
   if (typeof v === 'number' && Number.isFinite(v)) return v
-  if (typeof v === 'string' && /^\s*\d+(\.\d+)?\s*$/.test(v)) return Number(v)
+  if (typeof v === 'string' && /^\s*\d+(\.\d+)?\s*$/.test(v) && Number.isFinite(Number(v))) return Number(v)
   return null
 }
 
 function toDate(v: unknown): Date | null {
-  if (typeof v !== 'string' || v.length > 40) return null
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/.test(v)) return null
+  if (!validDay(v.slice(0, 10))) return null
   const d = new Date(v)
   return Number.isNaN(d.getTime()) ? null : d
 }
 
 const DAY = 86_400_000
+const validDay = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date
 
 export function validate(body: unknown, tz: string, now: Date): Validated {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) return { ok: false, error: 'Body must be a JSON object.' }
   const b = body as Record<string, unknown>
   const today = dateIn(now, tz)
   const oldest = dateIn(new Date(now.getTime() - LIMITS.maxAgeDays * DAY), tz)
-  const out: { ok: true; steps?: StepsWrite; flights?: FlightsWrite; sleep?: SleepWrite } = { ok: true }
+  const out: Extract<Validated, { ok: true }> = { ok: true }
 
   const has = (v: unknown) => v !== undefined && v !== null && v !== ''
-  if (has(b.steps) || has(b.flights)) {
+  const metricKeys = Object.keys(EXTRA_METRICS) as ExtraMetric[]
+  if (has(b.steps) || has(b.flights) || metricKeys.some((key) => has(b[key]))) {
     // Steps and flights are daily totals for the same `date`.
     const date = b.date === undefined ? today : b.date
-    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, error: 'date must look like YYYY-MM-DD.' }
+    if (typeof date !== 'string' || !validDay(date)) return { ok: false, error: 'date must be a real YYYY-MM-DD date.' }
     if (date > today || date < oldest) return { ok: false, error: `date must be within the last ${LIMITS.maxAgeDays} days.` }
     if (has(b.steps)) {
       const steps = toNumber(b.steps)
@@ -73,10 +85,19 @@ export function validate(body: unknown, tz: string, now: Date): Validated {
       if (flights == null || flights < 0 || flights > LIMITS.maxFlights) return { ok: false, error: `flights must be a number between 0 and ${LIMITS.maxFlights}.` }
       out.flights = { date, flights: Math.round(flights) }
     }
+    for (const key of metricKeys) {
+      if (!has(b[key])) continue
+      const value = toNumber(b[key])
+      const { min, max } = EXTRA_METRICS[key]
+      if (value === null || value < min || value > max) return { ok: false, error: `${key} must be a number between ${min} and ${max}.` }
+      out.metrics ??= { date, values: {} }
+      out.metrics.values[key] = Math.round(value * 100) / 100
+    }
   }
 
-  const hasStart = b.sleep_start !== undefined && b.sleep_start !== ''
-  const hasEnd = b.sleep_end !== undefined && b.sleep_end !== ''
+  const hasStart = has(b.sleep_start)
+  const hasEnd = has(b.sleep_end)
+  if (has(b.sleep_minutes) && !hasStart && !hasEnd) return { ok: false, error: 'sleep_minutes requires sleep_start and sleep_end.' }
   if (hasStart || hasEnd) {
     const start = toDate(b.sleep_start)
     const end = toDate(b.sleep_end)
@@ -85,14 +106,14 @@ export function validate(body: unknown, tz: string, now: Date): Validated {
     if (end.getTime() > now.getTime() + LIMITS.skewMinutes * 60_000) return { ok: false, error: 'sleep_end is in the future.' }
     if (end.getTime() < now.getTime() - LIMITS.maxAgeDays * DAY) return { ok: false, error: `sleep must have ended within the last ${LIMITS.maxAgeDays} days.` }
     const span = Math.round((end.getTime() - start.getTime()) / 60_000)
-    const given = b.sleep_minutes === undefined || b.sleep_minutes === '' ? null : toNumber(b.sleep_minutes)
-    if (b.sleep_minutes !== undefined && b.sleep_minutes !== '' && given == null) return { ok: false, error: 'sleep_minutes must be a number.' }
+    const given = has(b.sleep_minutes) ? toNumber(b.sleep_minutes) : null
+    if (has(b.sleep_minutes) && given == null) return { ok: false, error: 'sleep_minutes must be a number.' }
     const minutes = Math.round(given ?? span)
-    if (span > LIMITS.maxSleepMinutes || minutes < 1 || minutes > span + 1)
+    if (span > LIMITS.maxSleepMinutes || minutes > LIMITS.maxSleepMinutes || minutes < 1 || minutes > span + 1)
       return { ok: false, error: `sleep must last between 1 minute and ${LIMITS.maxSleepMinutes / 60} hours.` }
     out.sleep = { date: dateIn(end, tz), start: start.toISOString(), end: end.toISOString(), minutes }
   }
 
-  if (!out.steps && !out.flights && !out.sleep) return { ok: false, error: 'Send steps, flights and/or sleep_start + sleep_end.' }
+  if (!out.steps && !out.flights && !out.sleep && !out.metrics) return { ok: false, error: 'Send steps, flights, sleep_start + sleep_end or supported health metrics.' }
   return out
 }

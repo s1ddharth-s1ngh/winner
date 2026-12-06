@@ -1,13 +1,11 @@
 import {
   ArrowLeft,
-  Copy,
   KeyRound,
   LogOut,
   MonitorSmartphone,
   Moon,
   RefreshCw,
   Sun,
-  Trash2,
 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
@@ -17,11 +15,15 @@ import { useSession } from '../app/session'
 import { useTheme, type ThemePref } from '../app/theme'
 import { Button, Card, Chip, Field, IconButton, PageHeader, SectionTitle, Segmented, cx, rise } from '../components/ui'
 import { useToast } from '../components/toast'
+import { SleepGoalFields } from '../components/SleepGoalFields'
+import { sleepGoals, validateSleepGoals } from '../domain/sleepGoals'
 import { TimezoneSelect } from '../components/TimezoneSelect'
 import { APP } from '../config/app'
 import { repo } from '../data/repo'
 import { timeAgo } from '../lib/dates'
-import { IOS_SHORTCUT_URL, connectHealth, healthStatus, isAndroidApp, lastHealthSync, openHealthSettings, syncHealth } from '../native/health'
+import { connectHealth, healthStatus, isAndroidApp, isIOS, lastHealthSync, openHealthSettings, syncHealth } from '../native/health'
+import AppleHealthCard from './AppleHealthCard'
+import { readHealthPreferences, saveHealthPreferences, type HealthDevice } from '../native/appleHealth'
 import { CustomizeFields } from './ProfileScreen'
 import ScoringSheet from './sheets/ScoringSheet'
 
@@ -115,13 +117,18 @@ function ProfileSection({ onSaved }: { onSaved: () => Promise<void> }) {
   const toast = useToast()
   const [username, setUsername] = useState(profile.username)
   const [timezone, setTimezone] = useState(profile.timezone)
+  const goals = sleepGoals(profile)
+  const [bedtime, setBedtime] = useState(goals.bedtime)
+  const [hours, setHours] = useState(String(goals.minutes / 60))
   const [busy, setBusy] = useState(false)
-  const dirty = username !== profile.username || timezone !== profile.timezone
+  const dirty = username !== profile.username || timezone !== profile.timezone || bedtime !== goals.bedtime || Number(hours) * 60 !== goals.minutes
 
   const save = async () => {
     setBusy(true)
     try {
-      await repo.saveProfile({ username: username.trim(), timezone })
+      const sleepInput = { bedtime_goal: bedtime, sleep_goal_minutes: Math.round(Number(hours) * 60) }
+      validateSleepGoals(sleepInput)
+      await repo.saveProfile({ username: username.trim(), timezone, ...sleepInput })
       await onSaved()
       toast('Profile saved')
     } catch (e) {
@@ -139,6 +146,8 @@ function ProfileSection({ onSaved }: { onSaved: () => Promise<void> }) {
         <div className="mt-6 space-y-4">
           <Field label="Username" maxLength={20} value={username} onChange={(e) => setUsername(e.target.value)} />
           <TimezoneSelect value={timezone} onChange={setTimezone} />
+          <SleepGoalFields bedtime={bedtime} hours={hours} onBedtime={setBedtime} onHours={setHours} />
+          <p className="text-xs text-muted">Changing goals recalculates your past sleep scores, badges and rankings.</p>
         </div>
         {dirty && (
           <Button onClick={save} loading={busy} disabled={!username.trim()} className="mt-4 w-full">
@@ -175,14 +184,29 @@ function Appearance() {
 }
 
 function DataSources() {
+  const { user } = useSession()
+  const toast = useToast()
+  const [prefs, setPrefs] = useState(() => readHealthPreferences(user.id, isIOS() ? 'iphone' : isAndroidApp() ? 'android' : 'manual'))
+  const choose = (device: HealthDevice) => {
+    const next = { ...prefs, device }
+    try { saveHealthPreferences(user.id, next); setPrefs(next) }
+    catch { toast('Could not save your device preference', 'error') }
+  }
   return (
     <>
       <SectionTitle>Data sources</SectionTitle>
       <p className="-mt-1 mb-3 px-1 text-[13px] text-muted">Sync automatically, enter data by hand, or both. Manual entries are never overwritten by a sync.</p>
       <div className="space-y-3">
+        <Card className="p-4">
+          <p className="mb-3 text-sm font-semibold">Which phone do you use?</p>
+          <Segmented value={prefs.device} onChange={choose} options={[
+            { value: 'iphone', label: 'iPhone' }, { value: 'android', label: 'Android' }, { value: 'manual', label: 'Manual' },
+          ]} />
+          <p className="mt-3 text-xs text-muted">This selects the setup guide on this device. Manage existing connections below to stop their uploads.</p>
+        </Card>
+        {prefs.device === 'iphone' && <AppleHealthCard key={user.id} prefs={prefs} onPrefs={setPrefs} />}
+        {prefs.device === 'android' && <AndroidCard />}
         <GarminCard />
-        <AndroidCard />
-        <ShortcutCard />
         <Card className="animate-rise" style={rise(4)}>
           <Row title="Manual entry" text="Always available from the + button." right={<Chip tone="steps">On</Chip>} />
         </Card>
@@ -299,7 +323,7 @@ function AndroidCard() {
   const native = isAndroidApp()
 
   useEffect(() => {
-    if (native) void healthStatus().then(setStatus)
+    if (native) void healthStatus().then(setStatus).catch(() => setStatus('unavailable'))
   }, [native])
 
   const connect = async () => {
@@ -351,98 +375,6 @@ function AndroidCard() {
   )
 }
 
-function ShortcutCard() {
-  const toast = useToast()
-  const tokens = useLive(() => repo.listTokens(), [])
-  const [fresh, setFresh] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const endpoint = import.meta.env.VITE_SUPABASE_URL ? `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ingest-health` : null
-
-  const create = async () => {
-    setBusy(true)
-    try {
-      setFresh(await repo.createToken(`iPhone · ${new Date().toLocaleDateString('en-GB')}`))
-    } finally {
-      setBusy(false)
-    }
-  }
-  const copy = (text: string, what: string) => void navigator.clipboard.writeText(text).then(() => toast(`${what} copied`))
-
-  return (
-    <Card className="animate-rise p-4" style={rise(3)}>
-      <div className="flex items-center gap-3">
-        <div className="flex-1">
-          <p className="text-[15px] font-semibold">iPhone · Shortcuts</p>
-          <p className="text-[13px] text-muted">An automation sends Apple Health steps, flights and sleep with a personal token.</p>
-        </div>
-      </div>
-
-      <ol className="mt-4 space-y-1.5 text-[13px] text-ink-2">
-        {['Create a token below and copy it.', 'In the Shortcuts app, build the shortcut from the setup guide.', 'Add a daily automation (e.g. every evening and every morning).'].map((t, i) => (
-          <li key={i} className="flex gap-2">
-            <span className="grid size-5 shrink-0 place-items-center rounded-full bg-sleep-soft text-[11px] font-bold text-sleep-strong">{i + 1}</span>
-            {t}
-          </li>
-        ))}
-      </ol>
-
-      <div className="mt-4 rounded-[18px] bg-surface-2 p-3 ring-1 ring-line/60">
-        <p className="text-xs font-semibold text-muted">Endpoint</p>
-        {endpoint ? (
-          <button type="button" onClick={() => copy(endpoint, 'Endpoint')} className="mt-0.5 flex w-full items-center gap-2 text-left">
-            <code className="min-w-0 flex-1 truncate text-[12px]">{endpoint}</code>
-            <Copy className="size-4 shrink-0 text-muted" />
-          </button>
-        ) : (
-          <p className="mt-0.5 text-[13px] text-muted">Available once the server is connected.</p>
-        )}
-      </div>
-
-      {fresh && (
-        <div className="mt-3 animate-pop rounded-[18px] bg-star-soft p-3 ring-1 ring-star/30">
-          <p className="text-xs font-bold text-star-strong">Your new token. It is shown only once.</p>
-          <button type="button" onClick={() => copy(fresh, 'Token')} className="mt-1 flex w-full items-center gap-2 text-left">
-            <code className="min-w-0 flex-1 text-[12px] break-all">{fresh}</code>
-            <Copy className="size-4 shrink-0" />
-          </button>
-        </div>
-      )}
-
-      {tokens.data && tokens.data.length > 0 && (
-        <div className="mt-3 divide-y divide-line rounded-[18px] ring-1 ring-line">
-          {tokens.data.map((t) => (
-            <div key={t.id} className="flex items-center gap-3 px-3 py-2.5">
-              <KeyRound className="size-4 text-faint" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-semibold">{t.label}</p>
-                <p className="text-[11px] text-muted">{t.last_used_at ? `Last used ${timeAgo(t.last_used_at)}` : 'Never used'}</p>
-              </div>
-              <button
-                type="button"
-                aria-label="Revoke token"
-                onClick={() => confirm('Revoke this token? The shortcut using it will stop syncing.') && void repo.revokeToken(t.id)}
-                className="p-1 text-faint hover:text-danger"
-              >
-                <Trash2 className="size-4" />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {tokens.data && tokens.data.length > 0 && (
-        <Button icon={RefreshCw} onClick={() => (location.href = IOS_SHORTCUT_URL)} className="mt-3 h-10 w-full text-sm">
-          Sync now
-        </Button>
-      )}
-
-      <Button variant="secondary" icon={KeyRound} onClick={create} loading={busy} className="mt-3 h-10 w-full text-sm">
-        Create token
-      </Button>
-    </Card>
-  )
-}
-
 function Notifications() {
   const [prefs, setPrefs] = usePrefs()
   const toast = useToast()
@@ -461,7 +393,7 @@ function Notifications() {
       <SectionTitle>Notifications</SectionTitle>
       <Card className="animate-rise divide-y divide-line">
         <Row title="Passed in today's steps" text="When a friend moves above you" right={<Toggle label="Steps overtakes" checked={prefs.steps} onChange={(v) => setPrefs({ ...prefs, steps: v })} />} />
-        <Row title="Passed in the overall ranking" text="Steps + sleep + hobby stars" right={<Toggle label="Overall overtakes" checked={prefs.overall} onChange={(v) => setPrefs({ ...prefs, overall: v })} />} />
+        <Row title="Passed in the overall ranking" text="Steps + stairs + sleep + hobby + study stars" right={<Toggle label="Overall overtakes" checked={prefs.overall} onChange={(v) => setPrefs({ ...prefs, overall: v })} />} />
         {supported && (
           <Row
             title="Phone notifications"

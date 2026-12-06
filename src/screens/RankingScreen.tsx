@@ -1,10 +1,10 @@
-import { BedDouble, ChevronDown, CircleHelp, Crown, Footprints, Trophy, UserPlus } from 'lucide-react'
+import { BedDouble, BookOpen, ChevronDown, CircleHelp, Crown, Footprints, Trophy, UserPlus } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useGroupData, useToday } from '../app/hooks'
 import { useSession } from '../app/session'
 import { Avatar, Card, Chip, IconButton, PageHeader, RankBadge, Segmented, Skeleton, StarCount, cx, rise } from '../components/ui'
-import { buildLeaderboard, periodRange, type Board, type Period, type Row } from '../domain/leaderboard'
+import { boardValue, buildLeaderboard, periodRange, type Board, type Period, type Row } from '../domain/leaderboard'
 import { clock, timeAgo } from '../lib/dates'
 import { compact, duration, formatNumber } from '../lib/format'
 import ScoringSheet from './sheets/ScoringSheet'
@@ -12,6 +12,7 @@ import ScoringSheet from './sheets/ScoringSheet'
 const BOARDS: { value: Board; label: ReactNode }[] = [
   { value: 'steps', label: <><Footprints className="size-4" /> Steps</> },
   { value: 'sleep', label: <><BedDouble className="size-4" /> Sleep</> },
+  { value: 'study', label: <><BookOpen className="size-4" /> Study</> },
   { value: 'overall', label: <><Trophy className="size-4" /> Overall</> },
 ]
 const PERIODS: { value: Period; label: string }[] = [
@@ -58,7 +59,7 @@ export default function RankingScreen() {
       />
 
       <div className="px-4">
-        <Segmented value={board} onChange={setBoard} options={BOARDS} />
+        <Segmented value={board} onChange={setBoard} options={BOARDS} className="[&_svg]:hidden min-[380px]:[&_svg]:block" />
         <Segmented value={period} onChange={setPeriod} options={PERIODS} size="sm" className="mx-auto mt-2.5 w-3/4" />
 
         {error && <p className="mt-6 text-center text-sm text-danger">{error}</p>}
@@ -83,7 +84,7 @@ export default function RankingScreen() {
                 <span className="ml-auto rounded-full bg-brand-soft px-2.5 py-1 font-mono text-xs tracking-widest">{group?.invite_code}</span>
               </Link>
             </Card>
-            {board !== 'steps' && (
+            {(board === 'sleep' || board === 'overall') && (
               <p className="mt-4 px-2 text-center text-xs leading-relaxed text-muted">
                 Nights without sleep data score 0★ and show as <b>no data</b>. Add sleep by hand from the + button if you don't track it automatically.
               </p>
@@ -99,14 +100,17 @@ export default function RankingScreen() {
 const value = (r: Row, board: Board) =>
   board === 'steps' ? (
     <span className="tabular">{formatNumber(r.steps)}</span>
+  ) : board === 'study' ? (
+    <span className="tabular">{duration(r.studyMinutes)}</span>
   ) : (
     <StarCount value={board === 'sleep' ? r.sleepStars : r.totalStars} />
   )
 
-const metric = (r: Row, board: Board) => (board === 'steps' ? r.steps : board === 'sleep' ? r.sleepStars : r.totalStars)
-const BAR: Record<Board, string> = { steps: 'bg-steps', sleep: 'bg-sleep', overall: 'bg-star' }
+const metric = boardValue
+const BAR: Record<Board, string> = { steps: 'bg-steps', sleep: 'bg-sleep', study: 'bg-brand', overall: 'bg-star' }
 
 function subline(r: Row, board: Board, period: Period) {
+  if (board === 'study') return r.rank == null ? 'No study yet' : `${r.studySessions} ${r.studySessions === 1 ? 'session' : 'sessions'} · ${r.studyStars}★`
   if (board === 'steps') {
     if (r.rank == null) return 'No steps yet'
     if (period === 'today') return r.updatedAt ? `Updated ${timeAgo(r.updatedAt)}` : ''
@@ -149,6 +153,7 @@ function RankRow({ row: r, board, period, max, me, index }: { row: Row; board: B
               {r.flightsStars > 0 && <Chip tone="stairs">{r.flightsStars}★ stairs</Chip>}
               {r.sleepNights === 0 ? <Chip>sleep: no data</Chip> : <Chip tone="sleep">{r.sleepStars}★ sleep</Chip>}
               {r.workoutStars > 0 && <Chip tone="hobby">{r.workoutStars}★ hobby</Chip>}
+              {r.studySessions > 0 && <Chip tone="brand">{r.studyStars}★ study · {duration(r.studyMinutes)}</Chip>}
             </>
           )}
         </div>
@@ -158,7 +163,7 @@ function RankRow({ row: r, board, period, max, me, index }: { row: Row; board: B
           </div>
         )}
       </div>
-      {(ranked || board !== 'steps') && (
+      {(ranked || board === 'sleep' || board === 'overall') && (
         <span className="text-right text-[17px] font-bold">
           {value(r, board)}
           {board === 'steps' && <span className="block text-[11px] font-medium text-faint">steps</span>}

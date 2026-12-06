@@ -52,6 +52,14 @@ const SECTIONS: { title: string; lines: Line[] }[] = [
       { label: 'last 12 months', pick: (s) => s.starsTotal, format: (n) => `${n}★` },
     ],
   },
+  {
+    title: 'Study time',
+    lines: [
+      { label: 'today', pick: (s) => s.studyToday, format: duration },
+      { label: 'this week', pick: (s) => s.studyWeek, format: duration },
+      { label: 'this month', pick: (s) => s.studyMonth, format: duration },
+    ],
+  },
 ]
 
 export default function FriendScreen() {
@@ -67,7 +75,7 @@ export default function FriendScreen() {
     const ids = [user.id, them.id]
     const [stats, workouts] = await Promise.all([repo.listStats(ids, from, today), repo.listWorkouts(ids, from, today)])
     const scored = (p: Profile) =>
-      buildHistory(stats.filter((s) => s.user_id === p.id), workouts.filter((w) => w.user_id === p.id), p.timezone, from, today)
+      buildHistory(stats.filter((s) => s.user_id === p.id), workouts.filter((w) => w.user_id === p.id), p.timezone, from, today, p)
     return { them, cmp: compareHistories(scored(profile), scored(them), today) }
   }, [group?.id, userId, user.id, profile, from, today])
 

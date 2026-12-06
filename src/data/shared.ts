@@ -48,5 +48,6 @@ export function applyStatsInput(prev: DailyStat | null, userId: string, input: S
     next.sleep_source = next.sleep_start ? input.source : null
   }
   next.updated_at = new Date().toISOString()
+  if (input.nap_minutes !== undefined) next.nap_minutes = input.nap_minutes
   return next
 }

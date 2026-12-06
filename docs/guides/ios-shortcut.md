@@ -1,132 +1,205 @@
-# Guida iPhone: Comando Rapido per inviare passi e sonno
+# Apple Salute su iPhone: configurazione e limiti
 
-Le web app non possono leggere l'app Salute. Per questo usiamo l'app **Comandi** (Shortcuts):
-un comando legge passi e sonno da Salute e li manda al server con un **token personale**.
-Un'automazione lo fa girare da solo più volte al giorno.
+La PWA usa **Comandi Rapidi** per ricevere dati da Salute. Safari e una PWA installata
+non possono richiedere permessi HealthKit. Non esiste un collegamento OAuth a Salute
+né una API iCloud per leggerne i dati dal server. L'installazione dalla Home non
+cambia questo limite.
 
-Tempo richiesto: circa 10 minuti, una volta sola.
+Il codice include configurazione guidata, ricevitore e verifica degli invii.
+**Non include un comando Apple già firmato/installabile**: va costruito su iPhone.
+Un futuro template condiviso tramite iCloud dovrà essere creato e verificato su un
+dispositivo Apple prima di offrire un pulsante «Installa».
 
-> I nomi delle azioni possono cambiare leggermente tra versioni di iOS. Tra parentesi trovi il nome inglese.
+## Configurazione
 
----
+1. Apri Winner in Safari → Condividi → Aggiungi alla schermata Home. Aprilo e accedi.
+2. Vai in **Profile → Settings → Data sources** e scegli **iPhone**.
+3. Conferma l'invio dei dati scelti. Passi, scale e sonno seguono le regole di
+   condivisione dei gruppi; le misure aggiuntive sono private.
+4. Crea una chiave e copiala: resta visibile solo fino a quando lasci la schermata.
+   Copia anche l'indirizzo server. La chiave può inviare dati, non leggerli.
+   Non condividerla; se la perdi, revocala e ricreala.
+5. Costruisci il comando, eseguilo e torna a Winner.
 
-## 0. Prima di iniziare
+Una chiave creata non significa che Salute sia collegata. «Waiting for first sync»
+resta fino al primo invio accettato. «Data received» indica una ricevuta del server,
+non che tutti i permessi di Salute siano concessi.
 
-1. Apri la PWA, vai su **Profile → Settings → Data sources → iPhone · Shortcuts**.
-2. Tocca **Create token** e **copia il token** (inizia con `wfl_`). Viene mostrato **una sola volta**.
-   Se lo perdi, revocalo e creane un altro.
-3. Copia anche l'**Endpoint** (finisce con `/functions/v1/ingest-health`).
+## Costruire il comando
 
-Il token è come una password: chi lo ha può scrivere i tuoi passi e il tuo sonno. Non condividerlo.
+In Comandi Rapidi crea un comando chiamato esattamente **Winner for Life sync**.
+Le etichette delle azioni dipendono da lingua e versione di iOS.
 
----
+Invia **ieri e oggi**, in due richieste separate a ogni esecuzione: il mattino
+completa i totali di ieri dopo l'ultimo invio serale. Usa lo stesso fuso orario del
+profilo Winner. Ogni invio rappresenta totali giornalieri, non incrementi.
 
-## 1. Crea il comando
+### Passi e piani saliti
 
-Apri **Comandi** → **+** in alto a destra → rinominalo **"Winner for Life sync"**.
+1. Calcola inizio e fine del giorno (mezzanotte locale; per oggi usa adesso come
+   fine). Non sottrarre semplicemente 24 ore nei cambi di ora legale.
+2. **Trova campioni di Salute / Find Health Samples**, tipo **Passi / Steps**, per
+   quel giorno. Scegli una sorgente coerente: Apple Watch oppure iPhone.
+3. Se esistono campioni, estrai i valori e usa **Calcola statistiche → Somma**.
+   Aggiungi il numero a un **Dizionario**, chiave `steps`.
+4. Ripeti con **Piani saliti / Flights Climbed**, chiave `flights`.
+5. Aggiungi `date`, testo con **Formatta data → Personalizzato → yyyy-MM-dd**.
 
-### Passi di oggi
+Assenza di campioni può significare permessi negati. **Ometti il campo**, non
+inviare zero come sostituto. Se il dizionario contiene solo la data, salta l'invio.
+Uno zero misurato esplicitamente è invece valido.
 
-1. Aggiungi **Trova campioni di Salute** (*Find Health Samples*).
-   - Tipo: **Passi** (*Steps*)
-   - Filtro: **Data di inizio** è **oggi** (*Start Date is today*)
-   - **Raggruppa per: Giorno** (*Group By: Day*). Importante: così iOS somma come l'app Salute
-     e non conta due volte iPhone e Apple Watch.
-2. Aggiungi **Calcola statistiche** (*Calculate Statistics*) → **Somma** (*Sum*) dei campioni.
-3. Rinomina il risultato in **Passi**: tieni premuta l'icona → *Rinomina*.
+Confronta il risultato con Salute. Sommare campioni grezzi, anche raggruppati per
+giorno, non garantisce la stessa deduplicazione e priorità delle sorgenti di
+Salute. Una sola sorgente evita molti doppioni, ma può perdere i periodi senza
+orologio: verifica questo limite sul dispositivo.
 
-### Piani di scale di oggi
+### Sonno facoltativo
 
-3b. Ripeti i punti 1–3 con tipo **Piani saliti** (*Flights Climbed*) e rinomina il risultato in **Scale**.
+Scegli una sola sorgente e la sessione notturna principale che termina nel giorno
+considerato. Escludi **A letto / In Bed** e **Sveglio / Awake**.
 
-### Sonno dell'ultima notte
+- `sleep_start`: inizio del primo tratto addormentato, ISO 8601 con fuso orario.
+- `sleep_end`: fine dell'ultimo tratto addormentato, stesso formato.
+- `sleep_minutes`: somma dei tratti addormentati non sovrapposti in minuti.
 
-4. Aggiungi **Trova campioni di Salute**.
-   - Tipo: **Analisi del sonno** (*Sleep Analysis*)
-   - Filtro 1: **Data di fine** è **nelle ultime 18 ore** (*End Date is in the last 18 hours*)
-   - Filtro 2: **Valore** **non è** **A letto** (*Value is not In Bed*)
-   - Filtro 3: **Valore** **non è** **Sveglio** (*Value is not Awake*)
-   - Ordina per: **Data di inizio**, **Dal più vecchio** (*Oldest First*)
-5. Aggiungi **Ottieni elemento dall'elenco** (*Get Item from List*) → **Primo elemento**.
-6. Aggiungi **Ottieni dettagli dei campioni di Salute** (*Get Details of Health Sample*) → **Data di inizio**.
-7. Aggiungi **Formatta data** (*Format Date*) → formato **ISO 8601**, attiva **Includi ora**.
-   Rinomina il risultato in **Inizio**.
-8. Ripeti i punti 5–7 sullo stesso elenco del punto 4, ma scegli **Ultimo elemento** e **Data di fine**.
-   Rinomina il risultato in **Fine**.
+Se usi Core/Deep/REM, non aggiungere anche il totale generico Asleep. Non includere
+pisolini o sorgenti duplicate. L'intervallo inizio/fine include i risvegli: invia
+`sleep_minutes` per il sonno effettivo. I vecchi comandi con solo inizio/fine sono
+ancora accettati. Ometti tutti i campi se manca una sessione.
+
+### Altre misure facoltative
+
+Aggiungi solo i campi desiderati; converti le unità prima di inviare.
+
+| Campo JSON | Tipo Salute | Unità | Calcolo |
+|---|---|---|---|
+| `distance_km` | Distanza camminata + corsa | km | Somma giornaliera, una sorgente |
+| `active_energy_kcal` | Energia attiva | kcal | Somma giornaliera, una sorgente |
+| `exercise_minutes` | Minuti di esercizio | minuti | Somma giornaliera, una sorgente |
+| `resting_heart_rate_bpm` | Frequenza cardiaca a riposo | battiti/minuto | Ultimo campione del giorno |
+| `weight_kg` | Peso | kg | Ultimo campione del giorno |
+
+Non ridatare a oggi misure registrate ieri. Disponibilità e azioni in Comandi
+dipendono da versione iOS, dispositivi e permessi. Non importiamo cartelle cliniche,
+farmaci, ECG o l'intero archivio. Queste misure sono private e non assegnano stelle.
+Le impostazioni mostrano gli ultimi sette giorni ricevuti con misure aggiuntive e
+permettono di eliminarne tutto lo storico.
 
 ### Invio
 
-9. Aggiungi **Ottieni contenuti dell'URL** (*Get Contents of URL*).
-   - URL: incolla l'**Endpoint**.
-   - Metodo: **POST**.
-   - Intestazioni (*Headers*): chiave `Authorization`, valore `Bearer ` seguito dal token
-     (esempio: `Bearer wfl_3f9a…`). Attenzione allo spazio dopo `Bearer`.
-   - Corpo della richiesta (*Request Body*): **JSON**, con quattro campi:
-     - `steps` → tipo **Numero** → variabile **Passi**
-     - `flights` → tipo **Numero** → variabile **Scale**
-     - `sleep_start` → tipo **Testo** → variabile **Inizio**
-     - `sleep_end` → tipo **Testo** → variabile **Fine**
-10. (Solo per la prova) aggiungi **Mostra risultato** (*Show Result*) con il **Contenuti dell'URL**.
+Aggiungi **Ottieni contenuti dell'URL / Get Contents of URL**:
 
-Tocca ▶︎. Se tutto è giusto vedi qualcosa come:
+- URL: indirizzo copiato da Winner, termina con `/functions/v1/ingest-health`.
+- Metodo **POST**.
+- Intestazione `Authorization`: `Bearer ` seguito dalla chiave personale.
+- Corpo **JSON**: i campi del dizionario, con numeri e date nei formati indicati.
+
+Struttura di esempio: sostituisci i valori con variabili, non numeri fissi.
 
 ```json
-{ "ok": true, "saved": { "steps": { "date": "2026-11-14", "steps": 9488 }, "sleep": { … } }, "skipped": [] }
+{
+  "date": "2026-12-07",
+  "steps": 9488,
+  "flights": 12,
+  "sleep_start": "2026-12-06T23:10:00+01:00",
+  "sleep_end": "2026-12-07T07:05:00+01:00",
+  "sleep_minutes": 450,
+  "distance_km": 6.4,
+  "active_energy_kcal": 430
+}
 ```
 
-Poi apri la PWA: i dati compaiono subito. Ora puoi togliere **Mostra risultato**.
+Nel primo test aggiungi **Mostra risultato** sulla risposta. Controlla `ok: true`;
+`skipped` indica valori manuali conservati. Su errore riprova con la data originale.
+Il reinvio aggiorna la stessa riga senza sommare nuovamente i totali. Sono accettati
+oggi e i sette giorni precedenti. Il sonno appartiene al giorno del risveglio.
 
----
+Non inserire credenziali amministrative Supabase nel comando. Il token personale
+`wfl_…` è verificato tramite hash SHA-256. `verify_jwt = false` è intenzionale perché
+l'autenticazione viene effettuata dal ricevitore.
 
-## 2. Automazione (gira da sola)
+## Due sincronizzazioni giornaliere
 
-1. **Comandi** → scheda **Automazione** → **+** → **Ora del giorno** (*Time of Day*).
-2. Scegli un orario, **Ogni giorno**, poi **Esegui immediatamente** (*Run Immediately*).
-   Disattiva **Notifica quando viene eseguito**.
-3. Azione: **Esegui comando** → **Winner for Life sync**.
-4. Ripeti per altri orari. Consigliati: **09:30**, **14:00**, **19:00**, **23:30**.
+Scegli due orari diversi nelle impostazioni; i valori iniziali sono **09:00 e 21:00**.
+Sono preferenze per account e dispositivo, non timer iOS creati dal sito.
 
-Perché più volte? iOS **non lascia leggere Salute mentre l'iPhone è bloccato**. Se a quell'ora
-il telefono è bloccato, quell'esecuzione fallisce in silenzio. Con più orari almeno una va a buon fine.
-I reinvii non creano doppioni: il server sovrascrive la stessa giornata.
+1. In Comandi Rapidi crea un'automazione **Ora del giorno**, ogni giorno, al primo orario.
+2. Azione **Esegui comando → Winner for Life sync**.
+3. Seleziona **Esegui immediatamente** o disattiva **Chiedi prima di eseguire**.
+   Alcune versioni aggiungono il trigger dall'editor del comando: segui le opzioni
+   di automazione disponibili sul tuo dispositivo.
+4. Ripeti al secondo orario. I trigger usano l'ora locale dell'iPhone.
+5. Torna a Winner e conferma che hai creato entrambe le automazioni.
 
-### Trigger extra (dati più freschi)
+Winner non può ispezionarle o modificarle. Cambiando gli orari nell'app, la conferma
+si azzera: aggiorna anche Comandi. Salute può essere illeggibile a telefono bloccato;
+la pianificazione non garantisce due invii riusciti al giorno. Se mancano dati,
+sblocca il telefono e usa **Sync now**.
 
-- **Sveglia** (*Alarm*) → **Viene fermata** (*Is Stopped*) → **Esegui immediatamente**: il sonno arriva appena ti svegli
-  (il telefono è sbloccato quando spegni la sveglia).
-- **Caricabatterie** (*Charger*) → **Viene scollegato** (*Is Disconnected*): un altro invio "gratis" durante il giorno.
+## Apertura dell'app
 
-### Sincronizza adesso dalla PWA
+All'apertura e al ritorno in primo piano, Winner rilegge i dati **già ricevuti dal
+server**. Per nuovi dati usa **Sync now**: apre il comando e verifica la ricevuta
+al ritorno. Riconosce anche invii che aggiornano soltanto ieri. Senza ricevuta non
+mostra successo.
 
-Nella schermata **Today**, in alto, c'è il pulsante con le due frecce (solo su iPhone/iPad).
-Lo stesso pulsante c'è anche in **Settings → iPhone · Shortcuts** (**Sync now**).
+La PWA non può creare un'automazione «quando apro Winner» né eseguire un comando
+silenzioso in background. Consenso HealthKit e lettura diretta all'apertura
+richiedono una build iOS nativa distribuita attraverso un canale Apple.
 
-1. Tocca il pulsante: si apre Comandi ed esegue subito il comando.
-2. Quando ha finito, tocca **◀ Winner** in alto a sinistra per tornare nell'app.
-3. L'app ricarica i dati e ti dice **Synced with Apple Health** (oppure **No new data** se non è arrivato nulla).
+## Revoca ed errori
 
-Funziona solo se il comando si chiama esattamente **Winner for Life sync**.
-Se non hai ancora creato un token, il pulsante ti porta in Settings.
+In **Manage connections** revoca la chiave per fermarne gli invii futuri. Elimina
+anche le automazioni in Comandi. I dati precedenti restano. Puoi revocare i permessi
+nelle impostazioni Privacy del comando o Salute.
 
----
-
-## Cosa succede lato server
-
-- Il token viene confrontato con il suo hash (SHA-256). Il token in chiaro non è mai salvato.
-- **Passi** → giorno di oggi nel tuo fuso orario.
-- **Sonno** → la notte appartiene al giorno del **risveglio**.
-- Valori assurdi vengono rifiutati: passi oltre 100.000, sonno oltre 16 ore, date future o più vecchie di 7 giorni.
-- Se hai **inserito a mano** passi o sonno per quel giorno, il comando **non li sovrascrive**.
-
-## Problemi comuni
-
-| Messaggio | Causa |
+| Esito | Cosa controllare |
 |---|---|
-| `Missing or malformed token` | Manca `Bearer ` o il token è incompleto. |
-| `Invalid or revoked token` | Il token è stato revocato: creane uno nuovo. |
-| `sleep_start and sleep_end must both be ISO 8601 dates` | Il formato data non è ISO 8601, oppure nessun sonno trovato e un solo campo è vuoto. |
-| `sleep must last between 1 minute and 16 hours` | Un pisolino pomeridiano allunga l'intervallo: riduci il filtro a "ultime 12 ore". |
-| Nessun dato dopo l'automazione | Telefono bloccato a quell'ora: aggiungi un orario in più. |
+| `401` | Chiave mancante, incompleta o revocata; spazio dopo `Bearer`. |
+| `422` | Date reali, fuso orario, unità, limiti e campi del sonno. |
+| `503` | Salvataggio non confermato: riprova la stessa richiesta. |
+| Nessuna ricevuta | Esegui sbloccato, controlla permessi Salute e rete. |
+| Valori manuali saltati | Previsto: le correzioni manuali sono preservate. |
 
-Limite noto: se non dormi con l'orologio o con il telefono che registra il sonno, Salute non ha dati.
-Il comando manda comunque i passi; il sonno lo puoi inserire a mano dalla PWA (pulsante **+**).
+## API Apple pertinenti e fonti
+
+Documentazione verificata il 7 dicembre 2026.
+
+- [Configurare HealthKit](https://developer.apple.com/documentation/xcode/configuring-healthkit-access):
+  capability ed entitlement per il target nativo; non è una API browser.
+- [Autorizzazione](https://developer.apple.com/documentation/healthkit/authorizing-access-to-health-data):
+  `HKHealthStore`, `isHealthDataAvailable`, `requestAuthorization`, consenso per tipo.
+  Un risultato vuoto non dimostra che il permesso di lettura sia stato concesso.
+- [Misure](https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier):
+  `stepCount`, `flightsClimbed`, `distanceWalkingRunning`, `activeEnergyBurned`,
+  `appleExerciseTime`, `restingHeartRate`, `bodyMass`. Il sonno usa la categoria `sleepAnalysis`.
+- Per una futura app nativa: `HKStatisticsCollectionQuery` per aggregati,
+  `HKSampleQuery` per campioni, `HKAnchoredObjectQuery` per modifiche e cancellazioni;
+  `HKObserverQuery` e background delivery per aggiornamenti decisi da iOS,
+  senza garanzia di esecuzione a orari esatti.
+- [Protezione dati](https://developer.apple.com/documentation/healthkit/protecting-user-privacy):
+  il blocco del dispositivo può impedire letture in background.
+- [URL dei comandi](https://support.apple.com/en-is/guide/shortcuts/apd624386f42/10.0/ios/27):
+  `shortcuts://run-shortcut?name=Winner%20for%20Life%20sync` esegue un comando già presente.
+- [Automazioni](https://support.apple.com/en-ph/guide/shortcuts/apd602971e63/ios):
+  trigger supportati e impostazioni di esecuzione senza conferma.
+- [Export Salute](https://support.apple.com/en-me/guide/iphone/iph5ede58c3d/ios):
+  XML manuale, distinto dalla sincronizzazione.
+
+## Rilascio e collaudo su iPhone
+
+Prima del frontend applica `20261207100000_apple_health.sql` con le migrazioni
+precedenti, poi distribuisci la nuova funzione. Aggiornare solo la PWA non basta.
+
+```sh
+npx supabase db push
+npx supabase functions deploy ingest-health --no-verify-jwt
+npm run build
+```
+
+I test locali coprono payload, isolamento account, RLS, merge, revoca e rollback.
+Il test browser usa un server simulato, non HealthKit. Da collaudare su iPhone:
+comando, permessi parziali, sorgenti Watch/iPhone, unità, ora legale, telefono
+bloccato/sbloccato, due automazioni, rete assente, reinvio e ritorno alla PWA.
+Non dichiarare il flusso collaudato su iOS prima di questa verifica.

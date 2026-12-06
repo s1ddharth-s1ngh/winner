@@ -152,8 +152,8 @@ export function SleepChart({ nights, target, height = 220 }: { nights: Night[]; 
   const starts = withData.map((n) => bedtimeRank(n.bedtime!))
   const ends = withData.map((n) => bedtimeRank(n.bedtime!) + n.minutes!)
   // Show at least 21:00 → 09:00, extend to fit the data, snap to whole hours.
-  const lo = Math.floor(Math.min(bedtimeRank(21 * 60), ...starts) / 60) * 60
-  const hi = Math.ceil(Math.max(bedtimeRank(9 * 60), ...ends) / 60) * 60
+  const lo = Math.floor(Math.min(bedtimeRank(target), bedtimeRank(21 * 60), ...starts) / 60) * 60
+  const hi = Math.ceil(Math.max(bedtimeRank(target), bedtimeRank(9 * 60), ...ends) / 60) * 60
   const span = hi - lo
   const y = (rank: number) => ((rank - lo) / span) * 100
   const ticks: number[] = []

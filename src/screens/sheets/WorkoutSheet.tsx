@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { WORKOUT_BONUS, WORKOUT_TYPES } from '../../config/scoring'
+import { STUDY_BONUS, STUDY_TYPE, WORKOUT_BONUS, WORKOUT_TYPES } from '../../config/scoring'
 import { repo } from '../../data/repo'
 import { useToday } from '../../app/hooks'
 import { Button, Chip, Sheet, cx } from '../../components/ui'
@@ -10,7 +10,7 @@ import { DatePicker } from './DatePicker'
 
 const PRESETS = [15, 30, 45, 60, 90, 120]
 
-export default function WorkoutSheet({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: () => void }) {
+export default function WorkoutSheet({ open, onClose, onSaved, study = false }: { open: boolean; onClose: () => void; onSaved: () => void; study?: boolean }) {
   const today = useToday()
   const toast = useToast()
   const [date, setDate] = useState(today)
@@ -19,6 +19,8 @@ export default function WorkoutSheet({ open, onClose, onSaved }: { open: boolean
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const activity = study ? STUDY_TYPE : type
+  const maxMinutes = study ? STUDY_BONUS.maxDailyMinutes : 600
 
   useEffect(() => {
     if (open) {
@@ -26,16 +28,18 @@ export default function WorkoutSheet({ open, onClose, onSaved }: { open: boolean
       setDate(today)
       setNote('')
       setError(null)
+      setMinutes(study ? 60 : 45)
     }
-  }, [open, today])
+  }, [open, today, study])
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 600) return setError('Duration must be between 1 and 600 minutes.')
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > maxMinutes) return setError(`Duration must be between 1 and ${maxMinutes} minutes.`)
+    if (date > today) return setError('Choose today or an earlier date.')
     setBusy(true)
     try {
-      await repo.addWorkout({ date, type, duration_min: minutes, note: note.trim() || null })
-      toast(`${type} logged`)
+      await repo.addWorkout({ date, type: activity, duration_min: minutes, note: note.trim() || null })
+      toast(`${activity} logged`)
       onSaved()
     } catch (err) {
       setError((err as Error).message)
@@ -45,10 +49,11 @@ export default function WorkoutSheet({ open, onClose, onSaved }: { open: boolean
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title="Workout or hobby">
-      <form onSubmit={submit} className="theme-hobby">
+    <Sheet open={open} onClose={onClose} title={study ? 'Log study' : 'Workout or hobby'}>
+      <form onSubmit={submit} className={study ? undefined : 'theme-hobby'}>
         <DatePicker value={date} onChange={setDate} today={today} />
 
+        {!study && <>
         <h3 className="mt-6 mb-2.5 text-[13px] font-semibold text-ink-2">Activity</h3>
         <div className="grid grid-cols-4 gap-2">
           {WORKOUT_TYPES.map((t) => {
@@ -72,11 +77,27 @@ export default function WorkoutSheet({ open, onClose, onSaved }: { open: boolean
             )
           })}
         </div>
+        </>}
 
         <h3 className="mt-6 mb-2.5 flex items-center justify-between text-[13px] font-semibold text-ink-2">
           Duration <span className="display text-xl text-hobby-strong">{duration(minutes || 0)}</span>
         </h3>
-        <div className="flex flex-wrap gap-2">
+        {study ? (
+          <div className="grid grid-cols-2 gap-3">
+            <label className="text-sm font-semibold">
+              Hours
+              <input type="number" min={0} max={24} step={1} inputMode="numeric" value={Math.floor(minutes / 60)}
+                onChange={(e) => setMinutes(Number(e.target.value) * 60 + minutes % 60)}
+                className="mt-2 w-full rounded-2xl bg-surface-2 px-4 py-3 ring-1 ring-line" />
+            </label>
+            <label className="text-sm font-semibold">
+              Minutes
+              <input type="number" min={0} max={59} step={1} inputMode="numeric" value={minutes % 60}
+                onChange={(e) => setMinutes(Math.floor(minutes / 60) * 60 + Number(e.target.value))}
+                className="mt-2 w-full rounded-2xl bg-surface-2 px-4 py-3 ring-1 ring-line" />
+            </label>
+          </div>
+        ) : <div className="flex flex-wrap gap-2">
           {PRESETS.map((m) => (
             <button
               key={m}
@@ -98,7 +119,7 @@ export default function WorkoutSheet({ open, onClose, onSaved }: { open: boolean
             />
             <span className="text-muted">min</span>
           </label>
-        </div>
+        </div>}
 
         <label className="mt-6 block">
           <span className="mb-1.5 block text-[13px] font-semibold text-ink-2">Note (optional)</span>
@@ -107,17 +128,17 @@ export default function WorkoutSheet({ open, onClose, onSaved }: { open: boolean
             maxLength={280}
             rows={2}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Legs day, 5k in the park…"
+            placeholder={study ? 'Subject, exam prep, chapter…' : 'Legs day, 5k in the park…'}
             className="w-full resize-none rounded-[20px] bg-surface-2 px-4 py-3 text-[15px] text-ink ring-1 ring-line/60 outline-none placeholder:text-faint focus:bg-surface"
           />
         </label>
 
         <p className="mt-3 flex items-center gap-2 text-[13px] text-muted">
-          <Chip tone="hobby">+{WORKOUT_BONUS.stars}★</Chip> on days with at least one session.
+          {study ? <>+1★ per {STUDY_BONUS.minutesPerStar} minutes studied. Sessions on the same day add up; partial hours stay in your time total.</> : <><Chip tone="hobby">+{WORKOUT_BONUS.stars}★</Chip> on days with at least one session.</>}
         </p>
         {error && <p className="mt-4 rounded-[20px] bg-danger-soft px-4 py-3 text-sm font-medium text-danger">{error}</p>}
         <Button type="submit" loading={busy} className="mt-5 w-full">
-          Log {type.toLowerCase()}
+          Log {activity.toLowerCase()}
         </Button>
       </form>
     </Sheet>

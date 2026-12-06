@@ -164,6 +164,7 @@ export function Avatar({ name, color, src, size = 40, ring }: { name: string; co
 export function Stars({ value, max, size = 14, className }: { value: number; max: number; size?: number; className?: string }) {
   return (
     <span className={cx('inline-flex items-center gap-0.5', className)} aria-label={`${value} of ${max} stars`}>
+      {value < 0 && <span className="mr-1 font-bold text-danger tabular">{value}★</span>}
       {Array.from({ length: max }, (_, i) => (
         <Star
           key={i}

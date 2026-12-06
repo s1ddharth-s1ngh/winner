@@ -15,6 +15,9 @@ export interface Side {
   starsWeek: number
   starsMonth: number
   starsTotal: number
+  studyToday: number
+  studyWeek: number
+  studyMonth: number
 }
 
 /** 'a', 'b', or null for a tie / no steps on either side. */
@@ -60,6 +63,7 @@ export function compareHistories(a: DayScore[], b: DayScore[], today: ISODate): 
     const nights = last7.filter((d) => d.sleep)
     const avgRank = avg(nights.map((d) => bedtimeRank(d.sleep!.bedtime)))
     const stars = (from: ISODate) => h.filter((d) => d.date >= from).reduce((s, d) => s + d.total, 0)
+    const study = (from: ISODate) => h.filter((d) => d.date >= from && d.date <= today).reduce((s, d) => s + d.studyMinutes, 0)
     return {
       stepsToday: at(today)?.steps ?? null,
       stepsYesterday: at(addDays(today, -1))?.steps ?? null,
@@ -68,11 +72,14 @@ export function compareHistories(a: DayScore[], b: DayScore[], today: ISODate): 
       bestWeek: max([...weeks.values()]),
       daysWon: winners.filter((w) => w.winner === me).length,
       longestWinStreak: longest,
-      avgSleep7: avg(nights.map((d) => d.sleep!.minutes)),
+      avgSleep7: avg(last7.filter((d) => d.totalSleepMinutes != null).map((d) => d.totalSleepMinutes!)),
       avgBedtime7: avgRank == null ? null : fromBedtimeRank(avgRank),
       starsWeek: stars(startOfWeek(today)),
       starsMonth: stars(startOfMonth(today)),
       starsTotal: stars(''),
+      studyToday: study(today),
+      studyWeek: study(startOfWeek(today)),
+      studyMonth: study(startOfMonth(today)),
     }
   }
 

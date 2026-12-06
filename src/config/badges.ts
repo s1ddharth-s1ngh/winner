@@ -1,3 +1,4 @@
+import { MAX_SLEEP_STARS, SLEEP_SCORING } from './scoring'
 // Badge catalogue. Add, remove or tweak freely: badges are computed from history, never stored.
 import { Activity, BedDouble, Crown, Flag, Footprints, Moon, Mountain, Sunrise, Trophy, Zap, type LucideIcon } from 'lucide-react'
 import { firstRunDate, qualifiesSteps, type DayScore } from '../domain/scoring'
@@ -29,9 +30,9 @@ const bestRun = (h: DayScore[], pred: (d: DayScore) => boolean) => {
   return best
 }
 
-const asleepBy23 = (d: DayScore) => d.sleep != null && d.sleep.bedtimeStars >= 3
-const asleepAfter1 = (d: DayScore) => d.sleep != null && d.sleep.bedtimeStars === 0
-const wellRested = (d: DayScore) => d.sleep != null && d.sleep.durationBonus > 0
+const bedtimeGoalMet = (d: DayScore) => d.sleep != null && d.sleep.bedtimeStars === SLEEP_SCORING.bedtimeMax
+const lateBedtime = (d: DayScore) => d.sleep != null && d.sleep.bedtimeStars <= 0
+const wellRested = (d: DayScore) => d.sleep != null && d.sleep.durationStars === SLEEP_SCORING.durationMax
 const maxSteps = (h: DayScore[]) => Math.max(0, ...h.map((d) => d.steps ?? 0))
 
 export const BADGES: BadgeDef[] = [
@@ -73,16 +74,16 @@ export const BADGES: BadgeDef[] = [
   {
     id: 'early-bird',
     name: 'Early Bird',
-    description: 'Fall asleep by 23:00 for 7 nights in a row.',
+    description: 'Meet your bedtime goal for 7 nights in a row.',
     icon: Sunrise,
     tone: 'sleep',
-    earned: (h) => firstRunDate(h, asleepBy23, 7),
-    progress: (h) => [bestRun(h, asleepBy23), 7],
+    earned: (h) => firstRunDate(h, bedtimeGoalMet, 7),
+    progress: (h) => [bestRun(h, bedtimeGoalMet), 7],
   },
   {
     id: 'well-rested',
     name: 'Well Rested',
-    description: 'Sleep 7–9 hours for 5 nights in a row.',
+    description: 'Meet your sleep duration goal for 5 nights in a row.',
     icon: BedDouble,
     tone: 'sleep',
     earned: (h) => firstRunDate(h, wellRested, 5),
@@ -91,10 +92,10 @@ export const BADGES: BadgeDef[] = [
   {
     id: 'night-owl',
     name: 'Night Owl',
-    description: 'Fall asleep after 01:00 three nights in a row. Not a compliment.',
+    description: 'Score zero or fewer bedtime stars three nights in a row.',
     icon: Moon,
     tone: 'brand',
-    earned: (h) => firstRunDate(h, asleepAfter1, 3),
+    earned: (h) => firstRunDate(h, lateBedtime, 3),
   },
   {
     id: 'perfect-day',
@@ -102,7 +103,7 @@ export const BADGES: BadgeDef[] = [
     description: 'Max stars for both steps and sleep on the same day.',
     icon: Crown,
     tone: 'star',
-    earned: (h) => firstDay(h, (d) => d.stepsStars >= 4 && d.sleepStars >= 4),
+    earned: (h) => firstDay(h, (d) => d.stepsStars >= 4 && d.sleepStars >= MAX_SLEEP_STARS),
   },
   {
     id: 'hobbyist',

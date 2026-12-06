@@ -11,6 +11,8 @@ export interface Profile {
   cover_color: string | null
   cover_url: string | null
   timezone: string
+  bedtime_goal?: string
+  sleep_goal_minutes?: number
   created_at: string
 }
 
@@ -42,6 +44,8 @@ export interface DailyStat {
   sleep_end: string | null
   sleep_minutes: number | null
   sleep_source: Source | null
+  /** Total manual nap duration for this date. Absent in older local records. */
+  nap_minutes?: number
   updated_at: string
 }
 
@@ -53,6 +57,7 @@ export interface StatsInput {
   sleep_start?: string | null
   sleep_end?: string | null
   sleep_minutes?: number | null
+  nap_minutes?: number
   source: Source
 }
 
@@ -71,6 +76,17 @@ export interface ApiToken {
   label: string
   created_at: string
   last_used_at: string | null
+}
+
+/** Private optional measurements. Never exposed in friends' rankings. */
+export interface HealthDaily {
+  date: ISODate
+  distance_km: number | null
+  active_energy_kcal: number | null
+  exercise_minutes: number | null
+  resting_heart_rate_bpm: number | null
+  weight_kg: number | null
+  updated_at: string
 }
 
 /** Garmin Connect link status. The API key itself stays encrypted on the server. */

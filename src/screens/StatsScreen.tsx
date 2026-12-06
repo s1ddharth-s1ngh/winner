@@ -1,11 +1,15 @@
+import { sleepGoals } from '../domain/sleepGoals'
+import { useSession } from '../app/session'
 import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
 import { useMyData, useToday } from '../app/hooks'
+import { useSheets } from '../app/AppShell'
 import { BarChart, MonthGrid, SleepChart } from '../components/charts'
 import { AnimatedNumber, Card, EmptyState, PageHeader, SectionTitle, Segmented, Skeleton, cx, rise, type Tone } from '../components/ui'
 import { GOALS } from '../config/scoring'
 import { repo } from '../data/repo'
-import { bedtimeRank, fromBedtimeRank, longestStreak, currentStreak, qualifiesFlights, qualifiesSleep, qualifiesSteps, type DayScore } from '../domain/scoring'
+import { bedtimeRank, fromBedtimeRank, longestStreak, currentStreak, isStudy, scoreDay, qualifiesFlights, qualifiesSleep, qualifiesSteps, type DayScore } from '../domain/scoring'
 import type { Workout } from '../domain/types'
 import {
   addDays,
@@ -22,27 +26,28 @@ import {
 } from '../lib/dates'
 import { compact, duration, formatNumber, plural } from '../lib/format'
 
-type Tab = 'steps' | 'stairs' | 'sleep' | 'hobbies'
-type Span = 'week' | 'month'
+type Tab = 'steps' | 'stairs' | 'sleep' | 'study' | 'hobbies'
+type Span = 'day' | 'week' | 'month'
 
 const HISTORY_DAYS = 400
 
 export default function StatsScreen() {
   const today = useToday()
-  const [tab, setTab] = useState<Tab>('steps')
+  const [searchParams] = useSearchParams()
+  const [tab, setTab] = useState<Tab>(searchParams.get('tab') === 'study' ? 'study' : 'steps')
   const [span, setSpan] = useState<Span>('week')
   const [offset, setOffset] = useState(0)
   const { data } = useMyData(addDays(today, -HISTORY_DAYS), today)
 
-  const from = span === 'week' ? addDays(startOfWeek(today), offset * 7) : addMonths(startOfMonth(today), offset)
-  const to = span === 'week' ? addDays(from, 6) : endOfMonth(from)
-  const label = span === 'week' ? `${formatDayShort(from)} – ${formatDayShort(to)}` : formatMonth(from)
+  const from = span === 'day' ? addDays(today, offset) : span === 'week' ? addDays(startOfWeek(today), offset * 7) : addMonths(startOfMonth(today), offset)
+  const to = span === 'day' ? from : span === 'week' ? addDays(from, 6) : endOfMonth(from)
+  const label = span === 'day' ? formatDay(from) : span === 'week' ? `${formatDayShort(from)} – ${formatDayShort(to)}` : formatMonth(from)
   const oldest = addDays(today, -HISTORY_DAYS)
 
   const days = data?.history.filter((d) => d.date >= from && d.date <= to) ?? []
   // History stops at today: pad the rest of the period so the chart always shows the full week/month.
   if (data) for (let d = addDays(days.at(-1)?.date ?? addDays(from, -1), 1); d <= to; d = addDays(d, 1)) days.push(emptyDay(d))
-  const workouts = data?.workouts.filter((w) => w.date >= from && w.date <= to) ?? []
+  const workouts = data?.workouts.filter((w) => w.date >= from && w.date <= to && w.date <= today) ?? []
 
   return (
     <div className="animate-fade-in">
@@ -55,14 +60,16 @@ export default function StatsScreen() {
             { value: 'steps', label: 'Steps' },
             { value: 'stairs', label: 'Stairs' },
             { value: 'sleep', label: 'Sleep' },
+            { value: 'study', label: 'Study' },
             { value: 'hobbies', label: 'Hobbies' },
           ]}
         />
-        <div className="mt-3 flex items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <Segmented
             value={span}
             onChange={(s) => (setSpan(s), setOffset(0))}
             options={[
+              { value: 'day', label: 'Day' },
               { value: 'week', label: 'Week' },
               { value: 'month', label: 'Month' },
             ]}
@@ -89,8 +96,10 @@ export default function StatsScreen() {
           <CountStats metric={METRICS[tab]} days={days} all={data.history} span={span} today={today} />
         ) : tab === 'sleep' ? (
           <SleepStats days={days} all={data.history} span={span} today={today} />
+        ) : tab === 'study' ? (
+          <StudyStats days={days} all={data.history} workouts={workouts.filter(isStudy)} span={span} today={today} />
         ) : (
-          <HobbyStats days={days} workouts={workouts} span={span} today={today} />
+          <HobbyStats days={days} workouts={workouts.filter((w) => !isStudy(w))} span={span} today={today} />
         )}
       </div>
     </div>
@@ -132,9 +141,9 @@ function Kpis({ items }: { items: { label: string; value: ReactNode; tone?: Tone
   )
 }
 
-const dayLabel = (d: ISODate, span: Span) => (span === 'week' ? formatWeekdayShort(d).slice(0, 2) : String(Number(d.slice(8))))
+const dayLabel = (d: ISODate, span: Span) => (span !== 'month' ? formatWeekdayShort(d).slice(0, 2) : String(Number(d.slice(8))))
 const past = (days: DayScore[], today: ISODate) => days.filter((d) => d.date <= today)
-const emptyDay = (date: ISODate): DayScore => ({ date, steps: null, stepsStars: 0, flights: null, flightsStars: 0, sleep: null, sleepStars: 0, workouts: 0, workoutMinutes: 0, workoutStars: 0, total: 0 })
+const emptyDay = (date: ISODate): DayScore => scoreDay(date, undefined, [], 'UTC')
 
 function Records({ items }: { items: { label: string; value: ReactNode; sub?: ReactNode }[] }) {
   return (
@@ -244,18 +253,22 @@ function CountStats({ metric: m, days, all, span, today }: { metric: Metric; day
 }
 
 function SleepStats({ days, all, span, today }: { days: DayScore[]; all: DayScore[]; span: Span; today: ISODate }) {
+  const { profile } = useSession()
+  const goals = sleepGoals(profile)
   const done = past(days, today)
   const nights = done.filter((d) => d.sleep)
   const avgRank = nights.length ? nights.reduce((s, d) => s + bedtimeRank(d.sleep!.bedtime), 0) / nights.length : null
-  const avgMin = nights.length ? nights.reduce((s, d) => s + d.sleep!.minutes, 0) / nights.length : null
+  const sleepDays = done.filter((d) => d.totalSleepMinutes != null)
+  const avgMin = sleepDays.length ? sleepDays.reduce((s, d) => s + d.totalSleepMinutes!, 0) / sleepDays.length : null
   const early = nights.filter((d) => d.sleep!.bedtimeStars >= 3).length
   const allNights = all.filter((d) => d.sleep)
   const earliest = allNights.reduce<DayScore | null>((b, d) => (!b || bedtimeRank(d.sleep!.bedtime) < bedtimeRank(b.sleep!.bedtime) ? d : b), null)
-  const longest = allNights.reduce<DayScore | null>((b, d) => (!b || d.sleep!.minutes > b.sleep!.minutes ? d : b), null)
-  const target = Number(GOALS.bedtime.slice(0, 2)) * 60 + Number(GOALS.bedtime.slice(3))
+  const allSleepDays = all.filter((d) => d.totalSleepMinutes != null)
+  const longest = allSleepDays.reduce<DayScore | null>((b, d) => (!b || d.totalSleepMinutes! > b.totalSleepMinutes! ? d : b), null)
+  const target = Number(goals.bedtime.slice(0, 2)) * 60 + Number(goals.bedtime.slice(3))
   const byDate = new Map(all.map((d) => [d.date, d]))
 
-  if (allNights.length === 0)
+  if (allSleepDays.length === 0)
     return (
       <Card className="mt-5 animate-rise">
         <EmptyState
@@ -270,8 +283,8 @@ function SleepStats({ days, all, span, today }: { days: DayScore[]; all: DayScor
       <Kpis
         items={[
           { label: 'Avg bedtime', value: avgRank != null ? clock(fromBedtimeRank(avgRank)) : '—', tone: 'sleep' },
-          { label: 'Avg sleep', value: avgMin != null ? duration(avgMin) : '—', tone: 'brand' },
-          { label: `By ${GOALS.bedtime}`, value: `${early}/${done.length}`, tone: 'star' },
+          { label: 'Avg total sleep', value: avgMin != null ? duration(avgMin) : '—', tone: 'brand' },
+          { label: `By ${goals.bedtime}`, value: `${early}/${done.length}`, tone: 'star' },
         ]}
       />
       <Card className="mt-3 animate-rise p-4 pt-6" style={rise(3)}>
@@ -313,9 +326,65 @@ function SleepStats({ days, all, span, today }: { days: DayScore[]; all: DayScor
           { label: 'Current streak', value: plural(currentStreak(all, qualifiesSleep), 'night') },
           { label: 'Longest streak', value: plural(longestStreak(all, qualifiesSleep), 'night') },
           { label: 'Earliest bedtime', value: earliest ? clock(earliest.sleep!.bedtime) : '—', sub: earliest && formatDay(earliest.date) },
-          { label: 'Longest sleep', value: longest ? duration(longest.sleep!.minutes) : '—', sub: longest && formatDay(longest.date) },
+          { label: 'Most sleep (incl. naps)', value: longest ? duration(longest.totalSleepMinutes!) : '—', sub: longest && formatDay(longest.date) },
         ]}
       />
+    </>
+  )
+}
+
+function StudyStats({ days, all, workouts, span, today }: { days: DayScore[]; all: DayScore[]; workouts: Workout[]; span: Span; today: ISODate }) {
+  const { openStudy } = useSheets()
+  const done = past(days, today)
+  const minutes = done.reduce((sum, d) => sum + d.studyMinutes, 0)
+  const stars = done.reduce((sum, d) => sum + d.studyStars, 0)
+  const activeDays = done.filter((d) => d.studySessions > 0).length
+  const bestDay = all.reduce<DayScore | null>((best, d) => d.studyMinutes > (best?.studyMinutes ?? 0) ? d : best, null)
+  const bestPeriod = (key: (date: ISODate) => string) => {
+    const totals = new Map<string, number>()
+    for (const d of all) totals.set(key(d.date), (totals.get(key(d.date)) ?? 0) + d.studyMinutes)
+    return [...totals].filter(([, value]) => value > 0).sort((a, b) => b[1] - a[1])[0]
+  }
+  const bestWeek = bestPeriod(startOfWeek)
+  const bestMonth = bestPeriod(startOfMonth)
+
+  return (
+    <>
+      <Kpis items={[
+        { label: 'Study time', value: duration(minutes), tone: 'brand' },
+        { label: 'Sessions', value: workouts.length, tone: 'brand' },
+        { label: 'Bonus stars', value: `${stars}★`, tone: 'star' },
+      ]} />
+      <SectionTitle action={<button type="button" onClick={openStudy} className="text-sm font-semibold text-brand">+ Log study</button>}>Study hours</SectionTitle>
+      {workouts.length === 0 ? (
+        <Card><EmptyState title="No study logged in this period" text="Add your study time to earn +1★ per completed hour each day." /></Card>
+      ) : (
+        <>
+          <Card className="p-4 pt-6">
+            <BarChart color="brand" bars={days.map((d) => ({ key: d.date, label: dayLabel(d.date, span), value: d.date > today ? null : d.studyMinutes, active: d.studyMinutes > 0 && d.studyMinutes === Math.max(...done.map((day) => day.studyMinutes)) }))} format={duration} />
+            <p className="mt-3 text-center text-xs text-muted">{activeDays} study {activeDays === 1 ? 'day' : 'days'} · {duration(minutes / Math.max(1, done.length))} daily average</p>
+          </Card>
+          <SectionTitle>Study sessions</SectionTitle>
+          <Card className="divide-y divide-line">
+            {[...workouts].sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at)).map((w) => (
+              <div key={w.id} className="flex items-center gap-3 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold">{formatDay(w.date)}</p>
+                  {w.note && <p className="truncate text-xs text-muted">{w.note}</p>}
+                </div>
+                <span className="text-sm font-bold tabular">{duration(w.duration_min)}</span>
+                <button type="button" aria-label={`Delete study session on ${formatDay(w.date)}`} onClick={() => void repo.deleteWorkout(w.id)} className="p-1 text-faint hover:text-danger"><Trash2 className="size-4" /></button>
+              </div>
+            ))}
+          </Card>
+        </>
+      )}
+      <Records items={[
+        { label: 'Best study day', value: bestDay ? duration(bestDay.studyMinutes) : '—', sub: bestDay && formatDay(bestDay.date) },
+        { label: 'Best study week', value: bestWeek ? duration(bestWeek[1]) : '—', sub: bestWeek && `Week of ${formatDay(bestWeek[0])}` },
+        { label: 'Best study month', value: bestMonth ? duration(bestMonth[1]) : '—', sub: bestMonth && formatMonth(bestMonth[0]) },
+      ]} />
+      <p className="mt-3 text-center text-xs text-muted">Records cover the last {HISTORY_DAYS} days. Study stars count toward your overall ranking.</p>
     </>
   )
 }

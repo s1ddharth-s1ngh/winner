@@ -32,55 +32,24 @@ Deno.serve(async (req) => {
     auth: { persistSession: false },
   })
 
-  const { data: tok } = await sb.from('api_tokens').select('id, user_id').eq('token_hash', await sha256(token)).maybeSingle()
+  const { data: tok, error: tokenError } = await sb.from('api_tokens').select('id, user_id').eq('token_hash', await sha256(token)).maybeSingle()
+  if (tokenError) return json(503, { error: 'Could not verify connection. Retry later.' })
   if (!tok) return json(401, { error: 'Invalid or revoked token.' })
 
-  const { data: profile } = await sb.from('profiles').select('timezone').eq('id', tok.user_id).single()
-  const v = validate(body, profile?.timezone ?? 'Europe/Rome', new Date())
+  const { data: profile, error: profileError } = await sb.from('profiles').select('timezone').eq('id', tok.user_id).single()
+  if (profileError || !profile) return json(503, { error: 'Could not load your profile. Retry later.' })
+  let v: ReturnType<typeof validate>
+  try {
+    v = validate(body, profile.timezone, new Date())
+  } catch {
+    return json(422, { error: 'Check the timezone in your profile settings.' })
+  }
   if (!v.ok) return json(422, { error: v.error })
 
-  const dates = [...new Set([v.steps?.date, v.flights?.date, v.sleep?.date].filter((d): d is string => !!d))]
-  const { data: existing, error: readError } = await sb
-    .from('daily_stats')
-    .select('date, steps_source, flights_source, sleep_source')
-    .eq('user_id', tok.user_id)
-    .in('date', dates)
-  if (readError) return json(500, { error: 'Could not read existing data.' })
-  const manual = (date: string, field: 'steps_source' | 'flights_source' | 'sleep_source') =>
-    existing?.find((r) => r.date === date)?.[field] === 'manual'
-
-  const saved: Record<string, unknown> = {}
-  const skipped: string[] = []
-  // One upsert per date: PostgREST bulk upserts need identical columns on every row.
-  for (const date of dates) {
-    const row: Record<string, unknown> = { user_id: tok.user_id, date }
-    if (v.steps?.date === date) {
-      if (manual(date, 'steps_source')) skipped.push('steps (entered by hand)')
-      else {
-        Object.assign(row, { steps: v.steps.steps, steps_source: 'ios_shortcut' })
-        saved.steps = v.steps
-      }
-    }
-    if (v.flights?.date === date) {
-      if (manual(date, 'flights_source')) skipped.push('flights (entered by hand)')
-      else {
-        Object.assign(row, { flights: v.flights.flights, flights_source: 'ios_shortcut' })
-        saved.flights = v.flights
-      }
-    }
-    if (v.sleep?.date === date) {
-      if (manual(date, 'sleep_source')) skipped.push('sleep (entered by hand)')
-      else {
-        Object.assign(row, { sleep_start: v.sleep.start, sleep_end: v.sleep.end, sleep_minutes: v.sleep.minutes, sleep_source: 'ios_shortcut' })
-        saved.sleep = v.sleep
-      }
-    }
-    if (Object.keys(row).length > 2) {
-      const { error } = await sb.from('daily_stats').upsert(row, { onConflict: 'user_id,date' })
-      if (error) return json(500, { error: 'Could not save data.' })
-    }
+  const { data, error } = await sb.rpc('ingest_apple_health', { p_token_id: tok.id, p_data: v })
+  if (error) {
+    if (error.message.includes('Invalid or revoked token')) return json(401, { error: 'Invalid or revoked token.' })
+    return json(503, { error: 'Could not save data. Retry the same request later.' })
   }
-
-  await sb.from('api_tokens').update({ last_used_at: new Date().toISOString() }).eq('id', tok.id)
-  return json(200, { ok: true, saved, skipped })
+  return json(200, data)
 })

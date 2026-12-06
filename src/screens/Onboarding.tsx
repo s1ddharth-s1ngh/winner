@@ -4,6 +4,8 @@ import { repo } from '../data/repo'
 import { DEMO_GROUP_CODE } from '../data/demoSeed'
 import { useSession } from '../app/session'
 import { Avatar, Button, Card, Field, cx, rise } from '../components/ui'
+import { SleepGoalFields } from '../components/SleepGoalFields'
+import { sleepGoals, validateSleepGoals } from '../domain/sleepGoals'
 import { TimezoneSelect } from '../components/TimezoneSelect'
 import { clearPendingJoin, pendingJoin } from '../lib/invite'
 
@@ -13,6 +15,9 @@ export default function Onboarding() {
   const [step, setStep] = useState<'profile' | 'group'>('profile')
   const [username, setUsername] = useState(profile.username)
   const [timezone, setTimezone] = useState(profile.timezone)
+  const goals = sleepGoals(profile)
+  const [bedtime, setBedtime] = useState(goals.bedtime)
+  const [hours, setHours] = useState(String(goals.minutes / 60))
   const [groupName, setGroupName] = useState('')
   const [code, setCode] = useState(pendingJoin() ?? '')
   const [busy, setBusy] = useState<string | null>(null)
@@ -22,7 +27,9 @@ export default function Onboarding() {
     e.preventDefault()
     setBusy('profile')
     try {
-      await repo.saveProfile({ username: username.trim(), timezone })
+      const sleepInput = { bedtime_goal: bedtime, sleep_goal_minutes: Math.round(Number(hours) * 60) }
+      validateSleepGoals(sleepInput)
+      await repo.saveProfile({ username: username.trim(), timezone, ...sleepInput })
       setStep('group')
     } catch (err) {
       setError((err as Error).message)
@@ -67,6 +74,7 @@ export default function Onboarding() {
           <div className="mt-8 space-y-4">
             <Field label="Username" required maxLength={20} value={username} onChange={(e) => setUsername(e.target.value)} placeholder="e.g. Samar" />
             <TimezoneSelect value={timezone} onChange={setTimezone} />
+            <SleepGoalFields bedtime={bedtime} hours={hours} onBedtime={setBedtime} onHours={setHours} />
           </div>
           {error && <p className="mt-4 text-sm font-medium text-danger">{error}</p>}
           <div className="flex-1" />

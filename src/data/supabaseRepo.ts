@@ -1,9 +1,11 @@
 // Supabase backend. Active when VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY are set.
 // Schema + RLS: supabase/migrations. Group create/join go through security-definer RPCs.
 import { createClient, FunctionsHttpError, type AuthError, type PostgrestError } from '@supabase/supabase-js'
+import { validateSleepGoals } from '../domain/sleepGoals'
 import { browserTimezone } from '../lib/dates'
 import type { ApiToken, ChatMessage, ChatSummary, DailyStat, GarminLink, Group, Member, Profile, StatsInput, Workout } from '../domain/types'
 import { randomToken, sha256 } from './shared'
+import type { HealthDaily } from '../domain/types'
 import type { ProfileInput, Repo, WorkoutInput } from './repo'
 
 // Plain-language messages for auth errors; anything unknown stays generic (details go to the console).
@@ -83,6 +85,7 @@ export function createSupabaseRepo(url: string, key: string): Repo {
     },
 
     async saveProfile(input: ProfileInput) {
+      validateSleepGoals(input)
       return check(await sb.from('profiles').update(input).eq('id', await uid()).select().single()) as Profile
     },
 
@@ -138,6 +141,7 @@ export function createSupabaseRepo(url: string, key: string): Repo {
         if (input.sleep_minutes !== undefined) row.sleep_minutes = input.sleep_minutes
         row.sleep_source = input.sleep_start === null ? null : input.source
       }
+      if (input.nap_minutes !== undefined) row.nap_minutes = input.nap_minutes
       check(await sb.from('daily_stats').upsert(row, { onConflict: 'user_id,date' }))
     },
 
@@ -171,6 +175,15 @@ export function createSupabaseRepo(url: string, key: string): Repo {
       check(await sb.from('api_tokens').delete().eq('id', id))
     },
 
+    async listHealthMetrics() {
+      return check(await sb.from('health_daily').select('date, distance_km, active_energy_kcal, exercise_minutes, resting_heart_rate_bpm, weight_kg, updated_at')
+        .eq('user_id', await uid()).order('date', { ascending: false }).limit(7)) as HealthDaily[]
+    },
+
+    async deleteHealthMetrics() {
+      check(await sb.from('health_daily').delete().eq('user_id', await uid()))
+    },
+
     async getGarmin() {
       return check(
         await sb.from('garmin_links').select('key_hint, connected_at, last_sync_at, last_error').maybeSingle(),
@@ -191,7 +204,7 @@ export function createSupabaseRepo(url: string, key: string): Repo {
 
     subscribe(cb) {
       const channel = sb.channel(`changes-${crypto.randomUUID()}`)
-      for (const table of ['daily_stats', 'workouts', 'group_members', 'profiles'])
+      for (const table of ['daily_stats', 'workouts', 'group_members', 'profiles', 'api_tokens', 'health_daily'])
         channel.on('postgres_changes', { event: '*', schema: 'public', table }, cb)
       channel.subscribe()
       // Realtime misses writes while the app is in the background (e.g. the iOS Shortcut ran): reload on return.

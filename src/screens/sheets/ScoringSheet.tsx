@@ -1,15 +1,19 @@
+import { useSession } from '../../app/session'
+import { sleepGoals } from '../../domain/sleepGoals'
+import { bedtimeStars } from '../../domain/scoring'
+import { clock } from '../../lib/dates'
+import { duration } from '../../lib/format'
 import type { ReactNode } from 'react'
-import { BEDTIME_TIERS, FLIGHT_TIERS, SLEEP_DURATION_BONUS, STEP_TIERS, STREAKS, WORKOUT_BONUS } from '../../config/scoring'
+import { FLIGHT_TIERS, SLEEP_SCORING, STEP_TIERS, STREAKS, STUDY_BONUS, WORKOUT_BONUS } from '../../config/scoring'
 import { Sheet, Stars, rise } from '../../components/ui'
 import { formatNumber } from '../../lib/format'
 
-const bedtimeRows = [
-  ...BEDTIME_TIERS.map((t, i) => ({ label: i ? `${BEDTIME_TIERS[i - 1].until} – ${t.until}` : `By ${t.until}`, stars: t.stars as number })),
-  { label: `After ${BEDTIME_TIERS.at(-1)!.until}`, stars: 0 },
-]
-
 /** Generated from config/scoring.ts so it always matches the real rules. */
 export default function ScoringSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { profile } = useSession()
+  const goals = sleepGoals(profile)
+  const [goalHour, goalMinute] = goals.bedtime.split(':').map(Number)
+  const goalMinutes = goalHour * 60 + goalMinute
 
   return (
     <Sheet open={open} onClose={onClose} title="How scoring works">
@@ -23,13 +27,21 @@ export default function ScoringSheet({ open, onClose }: { open: boolean; onClose
           <Line key={t.min} label={`${t.min}+ flights`} stars={t.stars} max={4} />
         ))}
       </Section>
-      <Section i={2} title="Sleep: when you fall asleep">
-        {bedtimeRows.map((r) => (
-          <Line key={r.label} label={r.label} stars={r.stars} max={3} />
-        ))}
+      <Section i={2} title="Your sleep goals">
+        <Line label={`By your goal: ${goals.bedtime}`} stars={SLEEP_SCORING.bedtimeMax} max={SLEEP_SCORING.bedtimeMax} />
+        {Array.from({ length: SLEEP_SCORING.bedtimeMax + 1 }, (_, i) => {
+          const lateMinutes = (i + 1) * SLEEP_SCORING.penaltyMinutes
+          const bedtime = (goalMinutes + lateMinutes) % 1440
+          return <Line key={i} label={`${clock(bedtime)} (${duration(lateMinutes)} late)`} stars={bedtimeStars(bedtime, goals.bedtime)} max={SLEEP_SCORING.bedtimeMax} />
+        })}
+        <Line label={`Duration goal: ${duration(goals.minutes)}`} stars={SLEEP_SCORING.durationMax} max={SLEEP_SCORING.durationMax} />
         <p className="pt-2 text-[13px] text-muted">
-          <b className="text-ink">+{SLEEP_DURATION_BONUS.stars}★ bonus</b> when you sleep between {SLEEP_DURATION_BONUS.minMinutes / 60} and{' '}
-          {SLEEP_DURATION_BONUS.maxMinutes / 60} hours. The night counts for the day you wake up. No data = 0★, shown as "no data".
+          Lose 1★ per hour late, including partial hours, down to zero bedtime stars.
+          Each sleep day begins {SLEEP_SCORING.bedtimeDayLeadMinutes / 60} hours before your goal; bedtimes within that early window earn full marks.
+          For duration, lose 1★ per hour above or below your goal, including partial hours.
+          Duration scores can go below zero. Each person uses their own goals, set during setup or in Settings.
+          Changing goals recalculates past scores. The night counts for the day you wake up.
+          No sleep data = 0★, shown as "no data".
         </p>
       </Section>
       <Section i={3} title="Workouts & hobbies">
@@ -37,13 +49,21 @@ export default function ScoringSheet({ open, onClose }: { open: boolean; onClose
           <b className="text-ink">+{WORKOUT_BONUS.stars}★</b> on days with at least one logged session (max once a day).
         </p>
       </Section>
-      <Section i={4} title="Streaks">
+      <Section i={4} title="Study">
+        <p className="text-[13px] text-muted">
+          <b className="text-ink">+1★ per {STUDY_BONUS.minutesPerStar} minutes</b> studied each day.
+          Sessions on the same day add up before scoring. Partial hours count toward your study time,
+          but do not carry into the next day's stars. Study earns its own bonus, separate from hobbies.
+          Stars are capped at {STUDY_BONUS.maxDailyMinutes / STUDY_BONUS.minutesPerStar} per day.
+        </p>
+      </Section>
+      <Section i={5} title="Streaks">
         <p className="text-[13px] text-muted">
           Steps streak: days in a row with at least {STREAKS.stepsMinStars}★ of steps. Sleep streak: nights in a row with at least {STREAKS.sleepMinStars}★ of sleep.
           Today never breaks a streak while it is still in progress.
         </p>
       </Section>
-      <p className="mt-4 text-center text-xs text-muted">Overall ranking = steps + stairs + sleep + hobby stars.</p>
+      <p className="mt-4 text-center text-xs text-muted">Overall ranking = steps + stairs + sleep + hobby + study stars.</p>
     </Sheet>
   )
 }

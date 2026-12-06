@@ -2,6 +2,7 @@
 // Used when no Supabase env vars are set. Demo friends are generated on the fly (see demoSeed.ts),
 // so their "today" keeps moving while the app is open.
 import { AVATAR_COLORS } from '../config/app'
+import { validateSleepGoals } from '../domain/sleepGoals'
 import { browserTimezone, eachDay } from '../lib/dates'
 import type { ApiToken, ChatEvent, ChatMessage, ChatSummary, DailyStat, Group, Member, Profile, StatsInput, Workout } from '../domain/types'
 import { applyStatsInput, inviteCode, randomToken, sha256 } from './shared'
@@ -176,6 +177,7 @@ export function createLocalRepo(): Repo {
     },
 
     async saveProfile(input: ProfileInput) {
+      validateSleepGoals(input)
       const db = load()
       const p = db.profiles.find((x) => x.id === me())
       if (!p) throw new Error('Profile not found')
@@ -288,6 +290,9 @@ export function createLocalRepo(): Repo {
       db.workouts = db.workouts.filter((w) => !(w.id === id && w.user_id === me()))
       save(db)
     },
+
+    async listHealthMetrics() { return [] },
+    async deleteHealthMetrics() {},
 
     async listTokens() {
       return load()

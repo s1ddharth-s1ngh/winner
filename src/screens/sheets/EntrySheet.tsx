@@ -1,3 +1,4 @@
+import { sleepGoals } from '../../domain/sleepGoals'
 import { BedDouble, Info, Sunrise, Trash2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { LIMITS, MAX_FLIGHT_STARS, MAX_SLEEP_STARS, MAX_STEP_STARS } from '../../config/scoring'
@@ -40,6 +41,8 @@ export default function EntrySheet({ open, onClose, onSaved, initialDate }: { op
   const [flights, setFlights] = useState('')
   const [bed, setBed] = useState('')
   const [wake, setWake] = useState('')
+  const [naps, setNaps] = useState('')
+  const [loadedDate, setLoadedDate] = useState<ISODate | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -53,6 +56,8 @@ export default function EntrySheet({ open, onClose, onSaved, initialDate }: { op
   useEffect(() => {
     if (!open) return
     let alive = true
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLoadedDate(null)
     repo.listStats([user.id], date, date).then(([s]) => {
       if (!alive) return
       setExisting(s ?? null)
@@ -60,8 +65,10 @@ export default function EntrySheet({ open, onClose, onSaved, initialDate }: { op
       setFlights(s?.flights != null ? String(s.flights) : '')
       setBed(s?.sleep_start ? timeIn(s.sleep_start, tz) : '')
       setWake(s?.sleep_end ? timeIn(s.sleep_end, tz) : '')
+      setNaps(s?.nap_minutes ? String(s.nap_minutes) : '')
+      setLoadedDate(date)
       setError(null)
-    })
+    }).catch((err: Error) => { if (alive) setError(err.message) })
     return () => {
       alive = false
     }
@@ -69,14 +76,21 @@ export default function EntrySheet({ open, onClose, onSaved, initialDate }: { op
 
   const stepsNum = steps === '' ? null : Number(steps)
   const flightsNum = flights === '' ? null : Number(flights)
+  const napMinutes = naps === '' ? 0 : Number(naps)
   const sleep = bed && wake ? sleepInstants(date, bed, wake, tz) : null
+  const sleepChanged = bed !== (existing?.sleep_start ? timeIn(existing.sleep_start, tz) : '') || wake !== (existing?.sleep_end ? timeIn(existing.sleep_end, tz) : '')
+  const nightMinutes = !sleepChanged && existing?.sleep_minutes != null ? existing.sleep_minutes : (sleep?.minutes ?? 0)
+  const totalSleepMinutes = nightMinutes + napMinutes
   const sleepScore = sleep
-    ? scoreSleep({ sleep_start: sleep.start.toISOString(), sleep_end: sleep.end.toISOString(), sleep_minutes: sleep.minutes } as DailyStat, tz)
+    ? scoreSleep({ sleep_start: sleep.start.toISOString(), sleep_end: sleep.end.toISOString(), sleep_minutes: nightMinutes } as DailyStat, tz, profile)
     : null
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setError(null)
+    if (loadedDate !== date || busy) return
+    if (!Number.isInteger(napMinutes) || napMinutes < 0 || napMinutes > LIMITS.maxSleepMinutes)
+      return setError(`Nap duration must be a whole number between 0 and ${LIMITS.maxSleepMinutes} minutes.`)
     if (stepsNum != null && (!Number.isInteger(stepsNum) || stepsNum < 0 || stepsNum > LIMITS.maxSteps))
       return setError(`Steps must be a whole number between 0 and ${formatNumber(LIMITS.maxSteps)}.`)
     if (flightsNum != null && (!Number.isInteger(flightsNum) || flightsNum < 0 || flightsNum > LIMITS.maxFlights))
@@ -92,9 +106,10 @@ export default function EntrySheet({ open, onClose, onSaved, initialDate }: { op
         source: 'manual',
         ...(stepsNum !== (existing?.steps ?? null) && { steps: stepsNum }),
         ...(flightsNum !== (existing?.flights ?? null) && { flights: flightsNum }),
-        ...(sleep
+        ...(napMinutes !== (existing?.nap_minutes ?? 0) && { nap_minutes: napMinutes }),
+        ...(sleepChanged && (sleep
           ? { sleep_start: sleep.start.toISOString(), sleep_end: sleep.end.toISOString(), sleep_minutes: sleep.minutes }
-          : existing?.sleep_start && { sleep_start: null, sleep_end: null, sleep_minutes: null }),
+          : existing?.sleep_start && { sleep_start: null, sleep_end: null, sleep_minutes: null })),
       })
       toast('Saved')
       onSaved()
@@ -165,16 +180,16 @@ export default function EntrySheet({ open, onClose, onSaved, initialDate }: { op
             <Stars value={sleepScore?.stars ?? 0} max={MAX_SLEEP_STARS} />
           </div>
           <div className="relative mt-4 grid grid-cols-2 gap-3">
-            <TimeInput label="Fell asleep" icon={BedDouble} value={bed} onChange={setBed} stars={bed ? bedtimeStars(toMin(bed)) : null} />
+            <TimeInput label="Fell asleep" icon={BedDouble} value={bed} onChange={setBed} stars={bed ? bedtimeStars(toMin(bed), sleepGoals(profile).bedtime) : null} />
             <TimeInput label="Woke up" icon={Sunrise} value={wake} onChange={setWake} />
           </div>
           <div className="mt-3 flex min-h-6 flex-wrap items-center gap-2 text-[13px] text-muted">
             {sleep && sleep.minutes > 0 ? (
               <>
                 <span>
-                  Slept <b className="text-ink">{duration(sleep.minutes)}</b>
+                  Slept <b className="text-ink">{duration(nightMinutes)}</b>
                 </span>
-                {sleepScore?.durationBonus ? <Chip tone="sleep">+1★ 7–9h bonus</Chip> : <Chip>7–9h earns +1★</Chip>}
+                <Chip tone="sleep">Duration {sleepScore?.durationStars ?? 0}★ · Goal {duration(sleepGoals(profile).minutes)}</Chip>
               </>
             ) : (
               <span>The night counts for the day you wake up.</span>
@@ -187,8 +202,23 @@ export default function EntrySheet({ open, onClose, onSaved, initialDate }: { op
           </div>
         </section>
 
+        <section className="surface-card mt-3 rounded-[26px] p-4">
+          <label htmlFor="nap-minutes" className="text-[15px] font-bold">Naps</label>
+          <p id="nap-help" className="mt-1 text-xs text-muted">Total minutes napped on this date. Add up any naps you took.</p>
+          <div className="mt-3 flex items-center gap-2">
+            <input id="nap-minutes" type="number" min={0} max={LIMITS.maxSleepMinutes} step={1}
+              aria-describedby="nap-help" inputMode="numeric" placeholder="0" value={naps}
+              onChange={(e) => setNaps(e.target.value)}
+              className="w-28 rounded-xl bg-surface-2 px-3 py-2 text-xl text-ink ring-1 ring-line" />
+            <span className="text-sm text-muted">minutes</span>
+            {naps && <button type="button" onClick={() => setNaps('')} className="ml-auto text-sm font-semibold text-danger">Clear naps</button>}
+          </div>
+          <p className="mt-3 text-sm text-muted">Total sleep: <b className="text-ink">{duration(totalSleepMinutes)}</b> including naps.</p>
+          <p className="mt-1 text-xs text-muted">Sleep stars are based on your overnight sleep.</p>
+        </section>
+
         {error && <p className="mt-4 rounded-[20px] bg-danger-soft px-4 py-3 text-sm font-medium text-danger" role="alert">{error}</p>}
-        <Button type="submit" loading={busy} className="mt-5 w-full">
+        <Button type="submit" loading={busy} disabled={loadedDate !== date} className="mt-5 w-full">
           Save
         </Button>
       </form>
@@ -215,7 +245,7 @@ function TimeInput({
         <span className="flex items-center gap-1.5">
           <Icon className="size-3.5" /> {label}
         </span>
-        {stars != null && <span className="text-star-strong">{'★'.repeat(stars) || '0★'}</span>}
+        {stars != null && <span className="text-star-strong">{stars}★</span>}
       </span>
       <input type="time" value={value} onChange={(e) => onChange(e.target.value)} className="display mt-1.5 w-full bg-transparent text-2xl text-ink outline-none" />
     </label>

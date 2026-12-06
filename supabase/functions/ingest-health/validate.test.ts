@@ -5,6 +5,30 @@ const TZ = 'Europe/Rome'
 const now = new Date('2026-11-14T10:00:00Z') // 11:00 in Rome
 
 describe('ingest-health validate', () => {
+  it('accepts optional measurements alone with fixed units and preserves zero', () => {
+    expect(validate({ distance_km: '5.256', active_energy_kcal: 0, weight_kg: 75 }, TZ, now)).toEqual({
+      ok: true, metrics: { date: '2026-11-14', values: { distance_km: 5.26, active_energy_kcal: 0, weight_kg: 75 } },
+    })
+  })
+  it('omits absent metrics instead of writing zeros', () => {
+    expect(validate({ steps: 123, distance_km: null, weight_kg: '' }, TZ, now)).toEqual({ ok: true, steps: { date: '2026-11-14', steps: 123 } })
+    expect(validate({ steps: 123, sleep_start: null, sleep_end: null }, TZ, now).ok).toBe(true)
+  })
+  it('uses the profile timezone across midnight and daylight saving changes', () => {
+    expect(validate({ steps: 123 }, 'Asia/Kolkata', new Date('2026-11-14T23:00:00Z'))).toMatchObject({ steps: { date: '2026-11-15' } })
+    expect(validate({ sleep_start: '2026-10-24T23:00:00+02:00', sleep_end: '2026-10-25T07:00:00+01:00' }, TZ, new Date('2026-10-25T10:00:00Z'))).toMatchObject({ sleep: { date: '2026-10-25', minutes: 540 } })
+  })
+  it.each([
+    { distance_km: -1 }, { active_energy_kcal: Infinity }, { resting_heart_rate_bpm: 0 },
+    { weight_kg: '10 kg' }, { exercise_minutes: 1441 }, { distance_km: true },
+    { steps: '9'.repeat(400) }, { sleep_minutes: 300 },
+    { sleep_start: '2026-11-13T22:00:00', sleep_end: '2026-11-14T06:00:00' },
+  ])('rejects malformed or unsupported measurement values: %j', (body) => {
+    expect(validate(body, TZ, now).ok).toBe(false)
+  })
+  it('rejects calendar overflow rather than normalizing it', () => {
+    expect(validate({ steps: 1, date: '2026-02-30' }, TZ, new Date('2026-03-02T12:00:00Z')).ok).toBe(false)
+  })
   it('accepts steps for today and numeric strings', () => {
     expect(validate({ steps: '9488.0' }, TZ, now)).toEqual({ ok: true, steps: { date: '2026-11-14', steps: 9488 } })
   })

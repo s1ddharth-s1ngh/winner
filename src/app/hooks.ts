@@ -94,8 +94,8 @@ export function useMyData(from: ISODate, to: ISODate) {
     return { stats, workouts }
   }, [user.id, from, to])
   const history = useMemo(
-    () => (live.data ? buildHistory(live.data.stats, live.data.workouts, profile.timezone, from, to) : undefined),
-    [live.data, profile.timezone, from, to],
+    () => (live.data ? buildHistory(live.data.stats, live.data.workouts, profile.timezone, from, to, profile) : undefined),
+    [live.data, profile, from, to],
   )
   return { ...live, data: live.data && history ? { ...live.data, history } : undefined }
 }

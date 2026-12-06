@@ -2,7 +2,7 @@ import { addDays, endOfMonth, startOfMonth, startOfWeek, type ISODate } from '..
 import { bedtimeRank, buildHistory, fromBedtimeRank, type DayScore } from './scoring'
 import type { DailyStat, Profile, Workout } from './types'
 
-export type Board = 'steps' | 'sleep' | 'overall'
+export type Board = 'steps' | 'sleep' | 'study' | 'overall'
 export type Period = 'today' | 'week' | 'month'
 
 export interface Range {
@@ -37,6 +37,9 @@ export interface Row {
   avgBedtime: number | null
   avgSleepMinutes: number | null
   workoutStars: number
+  studyMinutes: number
+  studySessions: number
+  studyStars: number
   totalStars: number
   /** Latest data update in the period. */
   updatedAt: string | null
@@ -46,7 +49,7 @@ export interface Row {
 export function summarize(m: MemberData, range: Range, today: ISODate): Row {
   // Never score future days of the period.
   const to = range.to > today ? today : range.to
-  const days = buildHistory(m.stats, m.workouts, m.profile.timezone, range.from, to)
+  const days = buildHistory(m.stats, m.workouts, m.profile.timezone, range.from, to, m.profile)
   const slept = days.filter((d) => d.sleep)
   const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null)
   const avgRank = avg(slept.map((d) => bedtimeRank(d.sleep!.bedtime)))
@@ -62,8 +65,11 @@ export function summarize(m: MemberData, range: Range, today: ISODate): Row {
     nights: days.length,
     // Average on the evening-first clock, then convert back to a time of day.
     avgBedtime: avgRank == null ? null : fromBedtimeRank(avgRank),
-    avgSleepMinutes: avg(slept.map((d) => d.sleep!.minutes)),
+    avgSleepMinutes: avg(days.filter((d) => d.totalSleepMinutes != null).map((d) => d.totalSleepMinutes!)),
     workoutStars: days.reduce((s, d) => s + d.workoutStars, 0),
+    studyMinutes: days.reduce((s, d) => s + d.studyMinutes, 0),
+    studySessions: days.reduce((s, d) => s + d.studySessions, 0),
+    studyStars: days.reduce((s, d) => s + d.studyStars, 0),
     totalStars: days.reduce((s, d) => s + d.total, 0),
     updatedAt: inRange.reduce<string | null>((a, s) => (a && a > s.updated_at ? a : s.updated_at), null),
     days,
@@ -75,10 +81,12 @@ const hasData = (r: Row, board: Board) =>
     ? r.days.some((d) => d.steps != null)
     : board === 'sleep'
       ? r.sleepNights > 0
-      : r.days.some((d) => d.steps != null || d.flights != null || d.sleep != null || d.workouts > 0)
+      : board === 'study'
+        ? r.studySessions > 0
+        : r.days.some((d) => d.steps != null || d.flights != null || d.sleep != null || d.workouts > 0 || d.studySessions > 0)
 
 export const boardValue = (r: Row, board: Board) =>
-  board === 'steps' ? r.steps : board === 'sleep' ? r.sleepStars : r.totalStars
+  board === 'steps' ? r.steps : board === 'sleep' ? r.sleepStars : board === 'study' ? r.studyMinutes : r.totalStars
 
 /** Rows sorted best first, ranked with ties sharing a rank; members without data go last, unranked. */
 export function buildLeaderboard(members: MemberData[], board: Board, range: Range, today: ISODate): Row[] {

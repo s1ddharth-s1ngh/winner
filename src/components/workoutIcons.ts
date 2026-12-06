@@ -1,4 +1,4 @@
-import { Activity, Bike, Brain, Dumbbell, Flower2, Footprints, Goal, MountainSnow, PersonStanding, Snowflake, Volleyball, WavesLadder, Zap, type LucideIcon } from 'lucide-react'
+import { Activity, Bike, Brain, Dumbbell, Flame, Flower2, Footprints, Goal, MountainSnow, PersonStanding, Snowflake, Volleyball, WavesLadder, Zap, type LucideIcon } from 'lucide-react'
 
 const ICONS: Record<string, LucideIcon> = {
   Gym: Dumbbell,
@@ -8,6 +8,8 @@ const ICONS: Record<string, LucideIcon> = {
   Swim: WavesLadder,
   Yoga: Flower2,
   Meditation: Brain,
+  Sauna: Flame,
+  'Ice bathing': Snowflake,
   Ski: Snowflake,
   Football: Goal,
   Padel: Volleyball, // Football/Padel: no longer offered, kept for older logs

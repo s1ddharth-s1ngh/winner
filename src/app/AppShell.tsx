@@ -1,4 +1,4 @@
-import { Activity, BedDouble, ChartColumn, ChevronRight, Footprints, House, Plus, Trophy, UserRound } from 'lucide-react'
+import { Activity, BedDouble, BookOpen, ChartColumn, ChevronRight, Footprints, House, Plus, Trophy, UserRound } from 'lucide-react'
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { Sheet, cx } from '../components/ui'
@@ -11,9 +11,9 @@ import { useSession } from './session'
 import { useHealthAutoSync } from '../native/health'
 
 // fromChooser: opened from the "Add" chooser, so closing without saving goes back to it.
-type SheetState = null | { kind: 'chooser' } | { kind: 'entry'; date?: ISODate; fromChooser?: boolean } | { kind: 'workout'; fromChooser?: boolean }
+type SheetState = null | { kind: 'chooser' } | { kind: 'entry'; date?: ISODate; fromChooser?: boolean } | { kind: 'workout' | 'study'; fromChooser?: boolean }
 
-const Ctx = createContext<{ openEntry(date?: ISODate): void; openWorkout(): void }>({ openEntry() {}, openWorkout() {} })
+const Ctx = createContext<{ openEntry(date?: ISODate): void; openWorkout(): void; openStudy(): void }>({ openEntry() {}, openWorkout() {}, openStudy() {} })
 export const useSheets = () => useContext(Ctx)
 
 const TABS = [
@@ -33,7 +33,7 @@ export default function AppShell() {
   useHealthAutoSync(user.id, profile.timezone)
 
   return (
-    <Ctx.Provider value={{ openEntry: (date) => setSheet({ kind: 'entry', date }), openWorkout: () => setSheet({ kind: 'workout' }) }}>
+    <Ctx.Provider value={{ openEntry: (date) => setSheet({ kind: 'entry', date }), openWorkout: () => setSheet({ kind: 'workout' }), openStudy: () => setSheet({ kind: 'study' }) }}>
       {/* Scrim behind the status bar on edge-to-edge devices (height is 0 elsewhere). */}
       <div className="fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top)] bg-bg/80 backdrop-blur-xl" />
       <div className="mx-auto min-h-dvh max-w-md pb-28">
@@ -81,9 +81,16 @@ export default function AppShell() {
       <Sheet open={sheet?.kind === 'chooser'} onClose={close} title="Add">
         <div className="grid gap-3">
           <ChooserOption
+            onClick={() => setSheet({ kind: 'study', fromChooser: true })}
+            title="Study"
+            text="Log study hours and earn bonus stars"
+            icons={[<BookOpen key="study" className="size-5" />]}
+            tone="bg-brand"
+          />
+          <ChooserOption
             onClick={() => setSheet({ kind: 'entry', fromChooser: true })}
             title="Steps & sleep"
-            text="Log today's steps or last night's sleep"
+            text="Log steps, overnight sleep or naps"
             icons={[
               <Footprints key="f" className="size-5" />,
               <BedDouble key="b" className="size-5" />,
@@ -101,6 +108,7 @@ export default function AppShell() {
       </Sheet>
       <EntrySheet open={sheet?.kind === 'entry'} onClose={back} onSaved={close} initialDate={sheet?.kind === 'entry' ? sheet.date : undefined} />
       <WorkoutSheet open={sheet?.kind === 'workout'} onClose={back} onSaved={close} />
+      <WorkoutSheet open={sheet?.kind === 'study'} onClose={back} onSaved={close} study />
     </Ctx.Provider>
   )
 }

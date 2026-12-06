@@ -4,10 +4,12 @@ import { addDays, dateIn, minutesOfDayIn, startOfWeek, zonedTimeToInstant } from
 import { compareHistories } from './compare'
 import { buildLeaderboard, periodRange } from './leaderboard'
 import { findOvertakes } from './overtakes'
+import { sleepGoals, validateSleepGoals } from './sleepGoals'
 import {
   bedtimeStars,
   buildHistory,
   currentStreak,
+  durationStars,
   flightStars,
   longestStreak,
   qualifiesSleep,
@@ -85,6 +87,41 @@ describe('step stars', () => {
 })
 
 describe('bedtime stars', () => {
+  it('uses personal goals across midnight, including daytime sleepers', () => {
+    expect(bedtimeStars(hm(23), '01:00')).toBe(3)
+    expect(bedtimeStars(hm(1), '01:00')).toBe(3)
+    expect(bedtimeStars(hm(1, 1), '01:00')).toBe(2)
+    expect(bedtimeStars(hm(4), '01:00')).toBe(0)
+    expect(bedtimeStars(hm(4, 1), '01:00')).toBe(0)
+    expect(bedtimeStars(hm(15), '15:00')).toBe(3)
+    expect(bedtimeStars(hm(18), '15:00')).toBe(0)
+  })
+
+  it.each([[480, 3], [479, 2], [481, 2], [420, 2], [419, 1], [660, 0], [661, -1]])(
+    'scores %s minutes relative to eight hours as %s stars', (minutes, expected) => {
+      expect(durationStars(minutes, 480)).toBe(expected)
+    },
+  )
+
+  it('rescores history when either personal goal changes', () => {
+    const night = stat('2026-11-10', null, ['2026-11-10', '02:00'], ['2026-11-10', '08:00'])
+    const history = (goals = {}) => buildHistory([night], [], TZ, night.date, night.date, goals)[0]
+    expect(history().sleepStars).toBe(1)
+    expect(history({ bedtime_goal: '02:00', sleep_goal_minutes: 360 }).sleepStars).toBe(6)
+    expect(history({ bedtime_goal: '21:00', sleep_goal_minutes: 600 }).total).toBe(-1)
+  })
+
+  it('does not penalize missing duration', () => {
+    expect(scoreSleep(stat('2026-11-10', null, ['2026-11-09', '23:00']), TZ)?.durationStars).toBe(0)
+  })
+
+  it('defaults older profiles and validates goal writes', () => {
+    expect(sleepGoals({})).toEqual({ bedtime: '23:00', minutes: 480 })
+    expect(() => validateSleepGoals({ bedtime_goal: '24:00' })).toThrow()
+    for (const minutes of [0, -1, 961, NaN, 480.5])
+      expect(() => validateSleepGoals({ sleep_goal_minutes: minutes })).toThrow()
+    expect(() => validateSleepGoals({ bedtime_goal: '00:30', sleep_goal_minutes: 450 })).not.toThrow()
+  })
   it.each([
     [hm(21, 30), 3],
     [hm(23, 0), 3],
@@ -96,10 +133,33 @@ describe('bedtime stars', () => {
     [hm(4, 0), 0],
   ])('asleep at %s min → %s★', (m, stars) => expect(bedtimeStars(m)).toBe(stars))
 
-  it('adds the duration bonus between 7 and 9 hours', () => {
+  it.each([
+    [hm(22), 3], [hm(22, 1), 2], [hm(23), 2], [hm(23, 1), 1],
+    [hm(0), 1], [hm(0, 1), 0], [hm(1), 0], [hm(2), 0], [hm(6), 0],
+    [hm(9, 59), 0], [hm(10), 0], [hm(11), 0], [hm(15, 59), 0],
+  ])('a 22:00 goal decreases hourly and stays at zero: %s min → %s★', (minutes, stars) => {
+    expect(bedtimeStars(minutes, '22:00')).toBe(stars)
+  })
+
+  it('starts a new sleep day six hours before any personal goal', () => {
+    expect(bedtimeStars(hm(16), '22:00')).toBe(3)
+    expect(bedtimeStars(hm(21), '22:00')).toBe(3)
+    expect(bedtimeStars(hm(13), '01:00')).toBe(0)
+    expect(bedtimeStars(hm(3), '15:00')).toBe(0)
+    expect(bedtimeStars(hm(8, 59), '15:00')).toBe(0)
+    expect(bedtimeStars(hm(9), '15:00')).toBe(3)
+  })
+
+  it('keeps the next morning at zero in scored history', () => {
+    const night = stat('2026-11-10', null, ['2026-11-10', '10:00'], ['2026-11-10', '18:00'])
+    const [day] = buildHistory([night], [], TZ, night.date, night.date, { bedtime_goal: '22:00' })
+    expect(day.sleep).toMatchObject({ bedtimeStars: 0, durationStars: 3, stars: 3 })
+  })
+
+  it('scores duration against the default eight-hour goal', () => {
     const s = scoreSleep(stat('2026-11-10', null, ['2026-11-09', '22:45'], ['2026-11-10', '06:45']), TZ)!
     expect(s.minutes).toBe(480)
-    expect(s.stars).toBe(4)
+    expect(s.stars).toBe(6)
     const short = scoreSleep(stat('2026-11-10', null, ['2026-11-10', '00:30'], ['2026-11-10', '06:00']), TZ)!
     expect(short.stars).toBe(1)
   })
@@ -157,6 +217,17 @@ describe('leaderboard', () => {
     created_at: '',
   })
   const today = '2026-11-14'
+  it('ranks each member using their own goals and distinguishes zero from missing data', () => {
+    const night = stat(today, null, [today, '03:00'], [today, '08:00'])
+    const rows = buildLeaderboard([
+      { profile: profile('a'), stats: [night], workouts: [] },
+      { profile: { ...profile('b'), bedtime_goal: '03:00', sleep_goal_minutes: 300 }, stats: [night], workouts: [] },
+      { profile: profile('c'), stats: [], workouts: [] },
+    ], 'sleep', periodRange('today', today), today)
+    expect(rows.map((r) => [r.profile.id, r.sleepStars, r.rank])).toEqual([
+      ['b', 6, 1], ['a', 0, 2], ['c', 0, null],
+    ])
+  })
   it('ranks by steps with shared ranks and puts members without data last', () => {
     const rows = buildLeaderboard(
       [

@@ -6,6 +6,7 @@ import type {
   ChatSummary,
   DailyStat,
   GarminLink,
+  HealthDaily,
   Group,
   Member,
   Profile,
@@ -20,7 +21,7 @@ export interface AuthUser {
   email: string
 }
 
-export type ProfileInput = Partial<Pick<Profile, 'username' | 'avatar_color' | 'avatar_url' | 'cover_color' | 'cover_url' | 'timezone'>>
+export type ProfileInput = Partial<Pick<Profile, 'username' | 'avatar_color' | 'avatar_url' | 'cover_color' | 'cover_url' | 'timezone' | 'bedtime_goal' | 'sleep_goal_minutes'>>
 export type WorkoutInput = Pick<Workout, 'date' | 'type' | 'duration_min' | 'note'>
 
 /** Everything the UI needs from a backend. Screens never talk to a backend directly. */
@@ -54,6 +55,8 @@ export interface Repo {
   /** Returns the plain token once; only its hash is stored. */
   createToken(label: string): Promise<string>
   revokeToken(id: string): Promise<void>
+  listHealthMetrics(): Promise<HealthDaily[]>
+  deleteHealthMetrics(): Promise<void>
 
   getGarmin(): Promise<GarminLink | null>
   /** Checks the key with Garmin, stores it encrypted on the server and imports today (never days before the connection). */

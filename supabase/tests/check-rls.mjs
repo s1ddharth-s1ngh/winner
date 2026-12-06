@@ -28,6 +28,11 @@ await db.exec(`
   grant select, insert, update, delete on storage.objects to authenticated;
 `)
 for (const f of readdirSync(dir).sort()) {
+  // PGlite has no background scheduler; this migration only schedules cron log cleanup.
+  if (f === '20261119011904_cron_cleanup.sql') {
+    console.log('skipped scheduler-only migration (pg_cron unavailable in PGlite)', f)
+    continue
+  }
   await db.exec(readFileSync(join(dir, f), 'utf8'))
   console.log('applied', f)
 }
@@ -45,6 +50,18 @@ const as = async (uid, fn) => {
 }
 
 const g = await as(A, () => q(`select * from public.create_group('Early Birds')`))
+const defaultGoals = await as(A, () => q(`select bedtime_goal, sleep_goal_minutes from public.profiles where id=$1`, [A]))
+check('sleep goals have defaults', defaultGoals.rows[0].bedtime_goal === '23:00' && defaultGoals.rows[0].sleep_goal_minutes === 480)
+await as(A, () => q(`update public.profiles set bedtime_goal='01:30', sleep_goal_minutes=450 where id=$1`, [A]))
+const savedGoals = await as(A, () => q(`select bedtime_goal, sleep_goal_minutes from public.profiles where id=$1`, [A]))
+check('personal sleep goals persist', savedGoals.rows[0].bedtime_goal === '01:30' && savedGoals.rows[0].sleep_goal_minutes === 450)
+for (const [column, value] of [['bedtime_goal', '24:00'], ['sleep_goal_minutes', 0], ['sleep_goal_minutes', 961]]) {
+  let rejected = false
+  try { await as(A, () => q(`update public.profiles set ${column}=$1 where id=$2`, [value, A])) } catch { rejected = true }
+  check(`invalid sleep goal rejected: ${column}=${value}`, rejected)
+}
+await as(B, () => q(`update public.profiles set sleep_goal_minutes=600 where id=$1`, [A]))
+check('cannot change another user sleep goals', (await q(`select sleep_goal_minutes from public.profiles where id=$1`, [A])).rows[0].sleep_goal_minutes === 450)
 const code = g.rows[0].invite_code
 check('create_group returns code', /^[A-Z0-9]{6}$/.test(code))
 await as(B, () => q(`select * from public.join_group($1)`, [code.toLowerCase()]))
@@ -82,6 +99,18 @@ await as(A, () => q(`insert into public.workouts (date, type, duration_min) valu
 check('B sees A workout', (await as(B, () => q(`select * from public.workouts`))).rows.length === 1)
 check('C sees no workout', (await as(C, () => q(`select * from public.workouts`))).rows.length === 0)
 
+const study = (await as(A, () => q(`insert into public.workouts (date, type, duration_min) values ('2026-12-06','Study',720) returning id`))).rows[0].id
+check('12-hour study session persists', (await as(A, () => q(`select duration_min from public.workouts where id=$1`, [study]))).rows[0].duration_min === 720)
+check('B sees A study session', (await as(B, () => q(`select * from public.workouts where id=$1`, [study]))).rows.length === 1)
+check('C cannot read study session', (await as(C, () => q(`select * from public.workouts where id=$1`, [study]))).rows.length === 0)
+check('B cannot delete A study session', (await as(B, () => q(`delete from public.workouts where id=$1`, [study]))).affectedRows === 0)
+for (const [type, minutes] of [['Study', 0], ['Study', 1441], ['Gym', 720]]) {
+  err = null
+  try { await as(A, () => q(`insert into public.workouts (date, type, duration_min) values ('2026-12-06',$1,$2)`, [type, minutes])) } catch (e) { err = e.message }
+  check(`${type} rejects ${minutes} minutes`, !!err)
+}
+check('A can delete own study session', (await as(A, () => q(`delete from public.workouts where id=$1`, [study]))).affectedRows === 1)
+
 await as(A, () => q(`insert into public.api_tokens (label, token_hash) values ('iPhone', repeat('a', 64))`))
 check('B cannot read A tokens', (await as(B, () => q(`select * from public.api_tokens`))).rows.length === 0)
 check('A reads own token', (await as(A, () => q(`select * from public.api_tokens`))).rows.length === 1)
@@ -99,6 +128,45 @@ await as(A, () => q(`insert into public.workouts (date, type, duration_min, exte
 err = null
 try { await as(A, () => q(`insert into public.workouts (date, type, duration_min, external_id) values ('2026-11-14','Run',30,'garmin:1')`)) } catch (e) { err = e.message }
 check('Garmin activity stored once', !!err)
+
+// Apple Health: transactional ingestion, per-field manual protection and private extras.
+const healthToken = (await q(`select id from public.api_tokens where user_id=$1`, [A])).rows[0].id
+const ingestHealth = (payload, tokenId = healthToken) => q(`select public.ingest_apple_health($1, $2::jsonb) as result`, [tokenId, JSON.stringify(payload)])
+const healthPayload = {
+  ok: true,
+  steps: { date: '2026-11-14', steps: 12000 },
+  flights: { date: '2026-11-14', flights: 12 },
+  sleep: { date: '2026-11-14', start: '2026-11-13T22:00:00Z', end: '2026-11-14T06:00:00Z', minutes: 460 },
+  metrics: { date: '2026-11-14', values: { distance_km: 6.5, weight_kg: 72 } },
+}
+const healthResult = (await ingestHealth(healthPayload)).rows[0].result
+check('Health skips manual steps and sleep but accepts flights', healthResult.skipped.length === 2 && healthResult.saved.flights.flights === 12)
+check('Health preserves manual steps', (await q(`select steps from public.daily_stats where user_id=$1 and date='2026-11-14'`, [A])).rows[0].steps === 9000)
+await ingestHealth(healthPayload)
+check('Health repeated upload is idempotent', (await q(`select * from public.health_daily where user_id=$1`, [A])).rows.length === 1)
+await ingestHealth({ metrics: { date: '2026-11-14', values: { active_energy_kcal: 0 } } })
+const healthMerged = (await as(A, () => q(`select * from public.health_daily`))).rows[0]
+check('Health partial merge preserves absent metrics and explicit zero', Number(healthMerged.weight_kg) === 72 && Number(healthMerged.active_energy_kcal) === 0)
+check('Health private metrics hidden from group mates', (await as(B, () => q(`select * from public.health_daily`))).rows.length === 0)
+check('Health private metrics hidden from strangers', (await as(C, () => q(`select * from public.health_daily`))).rows.length === 0)
+let healthDenied = false
+try { await as(A, () => ingestHealth(healthPayload)) } catch { healthDenied = true }
+check('Health ingestion cannot be called by a signed-in client', healthDenied)
+healthDenied = false
+try { await as(A, () => q(`insert into public.health_daily (user_id, date, weight_kg) values ($1, '2026-11-15', 80)`, [A])) } catch { healthDenied = true }
+check('Health client cannot forge imported measurements', healthDenied)
+const receiptBefore = (await q(`select last_used_at from public.api_tokens where id=$1`, [healthToken])).rows[0].last_used_at
+healthDenied = false
+try { await ingestHealth({ flights: { date: '2026-11-14', flights: 99 }, metrics: { date: '2026-11-14', values: { weight_kg: -1 } } }) } catch { healthDenied = true }
+check('Health failed transaction rolls back all fields', healthDenied && (await q(`select flights from public.daily_stats where user_id=$1 and date='2026-11-14'`, [A])).rows[0].flights === 12)
+check('Health failed transaction does not acknowledge receipt', new Date((await q(`select last_used_at from public.api_tokens where id=$1`, [healthToken])).rows[0].last_used_at).getTime() === new Date(receiptBefore).getTime())
+check('Health group mate cannot delete measurements', (await as(B, () => q(`delete from public.health_daily where user_id=$1`, [A]))).affectedRows === 0)
+check('Health owner can delete measurements', (await as(A, () => q(`delete from public.health_daily where user_id=$1`, [A]))).affectedRows === 1)
+const revokedToken = (await q(`insert into public.api_tokens (user_id, label, token_hash) values ($1, 'revoked', repeat('b',64)) returning id`, [A])).rows[0].id
+await as(A, () => q(`delete from public.api_tokens where id=$1`, [revokedToken]))
+healthDenied = false
+try { await ingestHealth(healthPayload, revokedToken) } catch { healthDenied = true }
+check('Health revoked token cannot ingest or recreate data', healthDenied)
 
 // --- Chat ---------------------------------------------------------------------------------------
 const chats = async (uid) => (await as(uid, () => q(`select public.chat_list() as l`))).rows[0].l
@@ -186,6 +254,17 @@ check('B cannot delete A avatar', (await as(B, () => q(`delete from storage.obje
 err = null
 try { await as(A, () => q(`update public.profiles set cover_color = 'red' where id=$1`, [A])) } catch (e) { err = e.message }
 check('bad cover color rejected', !!err)
+
+await as(A, () => q(`update public.daily_stats set nap_minutes = 30 where user_id=$1`, [A]))
+check('nap duration saved', (await as(A, () => q(`select nap_minutes from public.daily_stats where user_id=$1`, [A]))).rows[0].nap_minutes === 30)
+await as(A, () => q(`update public.daily_stats set sleep_minutes = 450 where user_id=$1`, [A]))
+check('sleep update preserves naps', (await as(A, () => q(`select nap_minutes from public.daily_stats where user_id=$1`, [A]))).rows[0].nap_minutes === 30)
+check('B cannot change A naps', (await as(B, () => q(`update public.daily_stats set nap_minutes = 60 where user_id=$1`, [A]))).affectedRows === 0)
+for (const minutes of [-1, 961]) {
+  err = null
+  try { await as(A, () => q(`update public.daily_stats set nap_minutes = $1 where user_id=$2`, [minutes, A])) } catch (e) { err = e.message }
+  check(`invalid nap duration ${minutes} rejected`, !!err)
+}
 
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED')
 process.exit(fails ? 1 : 0)
