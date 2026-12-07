@@ -1,0 +1,9 @@
+{
+  "name": "Winner for Life sync",
+  "version": 1,
+  "source_sha256": "d9d1470be9a413626ffa78885f3385ec629759139119dedac55844bbd7cfe12f",
+  "signed_sha256": "083020d4be178ac95eb4ff355fdace732fc87001aaeddbc76c4688a8db7f4520",
+  "signing_mode": "anyone",
+  "signing_service": "https://sign.shortcuty.app/api/v1/sign",
+  "device_tested": false
+}

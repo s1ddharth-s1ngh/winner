@@ -1,0 +1,190 @@
+"""Exercise the generated workflow with synthetic samples. Does not replace an iPhone test."""
+from copy import deepcopy
+from datetime import datetime, timezone
+import importlib.util
+import json
+from pathlib import Path
+import re
+import unittest
+
+spec = importlib.util.spec_from_file_location('builder', Path(__file__).with_name('build-apple-shortcut.py'))
+builder = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(builder)
+
+
+def timestamp(value):
+    return datetime.fromisoformat(value.replace('Z', '+00:00')).timestamp()
+
+
+class Stopped(Exception):
+    pass
+
+
+class Runtime:
+    def __init__(self, samples=None, config=None, saved=None):
+        self.samples = samples or {}
+        self.config = config
+        self.saved = saved
+        self.variables, self.outputs, self.uploads, self.alerts = {}, {}, [], []
+        self.actions = builder.build()['WFWorkflowActions']
+        self.matches = {}
+        stack = []
+        for i, action in enumerate(self.actions):
+            p = action['WFWorkflowActionParameters']
+            if 'WFControlFlowMode' not in p:
+                continue
+            if p['WFControlFlowMode'] == 0:
+                stack.append([i, None])
+            elif p['WFControlFlowMode'] == 1:
+                stack[-1][1] = i
+            else:
+                begin, alternate = stack.pop()
+                self.matches[begin] = (alternate, i)
+        assert not stack
+
+    def value(self, value):
+        if not isinstance(value, dict):
+            return value
+        kind, body = value.get('WFSerializationType'), value.get('Value')
+        if kind == 'WFTextTokenAttachment':
+            if body['Type'] == 'ActionOutput':
+                return self.outputs[body['OutputUUID']]
+            if body['Type'] == 'ExtensionInput':
+                return self.config
+            return self.variables.get(body['VariableName'], '')
+        if kind == 'WFTextTokenString':
+            text = body['string']
+            for position, ref in sorted(body.get('attachmentsByRange', {}).items(), key=lambda item: int(item[0][1:].split(',')[0]), reverse=True):
+                offset = int(position[1:].split(',')[0])
+                item = self.value(builder.ref(ref))
+                if isinstance(item, (dict, list)):
+                    item = json.dumps(item)
+                text = text[:offset] + str('' if item is None else item) + text[offset + 1:]
+            return text
+        if kind == 'WFDictionaryFieldValue':
+            return {self.value(item['WFKey']): self.value(item['WFValue']) for item in body['WFDictionaryFieldValueItems']}
+        return value
+
+    def execute(self, begin=0, end=None, depth=0):
+        i = begin
+        while i < (len(self.actions) if end is None else end):
+            action = self.actions[i]
+            name = action['WFWorkflowActionIdentifier'].removeprefix('is.workflow.actions.')
+            p = action['WFWorkflowActionParameters']
+            v = lambda key: self.value(p.get(key))
+            result = None
+            if name in ('conditional', 'repeat.each'):
+                alternate, close = self.matches[i]
+                if name == 'repeat.each':
+                    key = 'Repeat Item' + (f' {depth + 1}' if depth else '')
+                    for item in v('WFInput') or []:
+                        self.variables[key] = item
+                        self.execute(i + 1, close, depth + 1)
+                else:
+                    left, code = self.value(p['WFInput']['Variable']), p['WFCondition']
+                    numeric = 'WFNumberValue' in p
+                    right = v('WFNumberValue' if numeric else 'WFConditionalActionString')
+                    if numeric:
+                        left, right = float(left or 0), float(right or 0)
+                    conditions = {100: lambda: left is not None and left != '' and left != [], 101: lambda: left is None or left == '' or left == [], 4: lambda: left == right, 5: lambda: left != right, 0: lambda: left < right, 1: lambda: left <= right, 2: lambda: left > right, 3: lambda: left >= right}
+                    if conditions[code]():
+                        self.execute(i + 1, alternate or close, depth)
+                    elif alternate:
+                        self.execute(alternate + 1, close, depth)
+                i = close + 1
+                continue
+            if name == 'gettext': result = v('WFTextActionText')
+            elif name == 'number': result = v('WFNumberActionNumber')
+            elif name == 'setvariable': self.variables[p['WFVariableName']] = v('WFInput')
+            elif name == 'dictionary': result = v('WFItems')
+            elif name == 'detect.dictionary': result = json.loads(v('WFInput')) if isinstance(v('WFInput'), str) else v('WFInput')
+            elif name == 'getvalueforkey': result = (v('WFInput') or {}).get(v('WFDictionaryKey'), '')
+            elif name == 'setvalueforkey':
+                result = deepcopy(v('WFDictionary'))
+                result[v('WFDictionaryKey')] = v('WFDictionaryValue')
+            elif name == 'math':
+                a, b = float(v('WFInput')), float(v('WFMathOperand'))
+                operation = p.get('WFMathOperation', '+')
+                result = {'+': lambda: a + b, '-': lambda: a - b, '\u00f7': lambda: a / b, '\u00d7': lambda: a * b}[operation]()
+            elif name == 'round': result = round(float(v('WFInput')))
+            elif name == 'text.match': result = re.findall(p['WFMatchTextPattern'], str(v('WFText')))
+            elif name == 'documentpicker.open': result = self.saved
+            elif name == 'documentpicker.save': self.saved = v('WFInput')
+            elif name == 'date': result = v('WFDateActionDate')
+            elif name == 'gettimebetweendates': result = timestamp(v('WFInput')) - timestamp(v('WFTimeUntilFromDate'))
+            elif name == 'format.date': result = v('WFDate')
+            elif name == 'filter.health.quantity':
+                kind = p['WFContentItemFilter']['Value']['WFActionParameterFilterTemplates'][0]['Values']['Enumeration']['Value']
+                result = sorted(self.samples.get(kind, []), key=lambda row: row['Start Date'])
+            elif name == 'properties.health.quantity': result = v('WFInput')[p['WFContentItemPropertyName']]
+            elif name == 'downloadurl':
+                assert v('WFURL') == builder.ENDPOINT
+                assert v('WFHTTPHeaders')['Authorization'].startswith('Bearer wfl_')
+                if p['WFHTTPMethod'] == 'GET':
+                    result = {'ok': True, 'since': '2026-12-05T08:00:00Z', 'days': [{'date': day, 'start': timestamp(day + 'T00:00:00Z'), 'end': timestamp(end)} for day, end in [('2026-12-06', '2026-12-07T00:00:00Z'), ('2026-12-07', '2026-12-07T20:00:00Z')]]}
+                else:
+                    self.uploads.append(v('WFJSONValues'))
+                    result = {'ok': True}
+            elif name == 'alert': self.alerts.append(v('WFAlertActionMessage'))
+            elif name == 'exit': raise Stopped()
+            elif name == 'output': self.result = v('WFOutput'); raise Stopped()
+            elif name not in ('comment', 'openurl'): raise AssertionError(name)
+            self.outputs[p['UUID']] = result
+            i += 1
+
+    def run(self):
+        try: self.execute()
+        except Stopped: pass
+        return self
+
+
+CONFIG = json.dumps({'version': 1, 'endpoint': builder.ENDPOINT, 'token': 'wfl_' + 'a' * 64, 'timezone': 'UTC'})
+def sample(start, end, value, source='Watch'):
+    return {'Start Date': start, 'End Date': end, 'Value': value, 'Source': source}
+
+
+class ShortcutTests(unittest.TestCase):
+    def test_no_input_opens_setup_without_uploading(self):
+        self.assertEqual(Runtime().run().uploads, [])
+
+    def test_empty_health_never_sends_fake_zeros_or_receipts(self):
+        run = Runtime(config=CONFIG).run()
+        self.assertEqual(run.uploads, [])
+        self.assertIn('No activity', run.alerts[-1])
+
+    def test_same_day_totals_choose_one_source_and_preserve_missing_fields(self):
+        rows = [sample('2026-12-07T08:00:00Z', '2026-12-07T09:00:00Z', 500), sample('2026-12-07T10:00:00Z', '2026-12-07T11:00:00Z', 400), sample('2026-12-07T08:00:00Z', '2026-12-07T09:00:00Z', 800, 'iPhone'), sample('2026-12-06T10:00:00Z', '2026-12-06T11:00:00Z', 120)]
+        run = Runtime({'Steps': rows}, config=CONFIG).run()
+        self.assertEqual([float(row['steps']) for row in run.uploads], [120, 900])
+        self.assertTrue(all(row['flights'] == '' and row['sleep_minutes'] == '' for row in run.uploads))
+        self.assertEqual(run.result, 'done')
+        self.assertEqual(json.loads(run.saved), json.loads(CONFIG))
+        self.assertEqual(Runtime({'Steps': rows}, saved=run.saved).run().uploads, run.uploads)
+
+    def test_sleep_unions_stages_and_picks_main_session_instead_of_nap(self):
+        rows = [sample('2026-12-06T23:00:00Z', '2026-12-07T07:30:00Z', 'In Bed'), sample('2026-12-06T23:00:00Z', '2026-12-07T07:00:00Z', 'Asleep'), sample('2026-12-06T23:00:00Z', '2026-12-07T03:00:00Z', 'Core'), sample('2026-12-07T03:00:00Z', '2026-12-07T07:00:00Z', 'REM'), sample('2026-12-07T07:00:00Z', '2026-12-07T07:30:00Z', 'Awake'), sample('2026-12-07T14:00:00Z', '2026-12-07T14:30:00Z', 'Asleep')]
+        run = Runtime({'Sleep': rows}, config=CONFIG).run()
+        self.assertEqual(len(run.uploads), 1)
+        self.assertEqual(run.uploads[0]['sleep_minutes'], '480')
+        self.assertEqual(run.uploads[0]['sleep_start'], '2026-12-06T23:00:00Z')
+        self.assertEqual(run.uploads[0]['sleep_end'], '2026-12-07T07:00:00Z')
+
+    def test_italian_stages_exclude_in_bed_and_awake(self):
+        rows = [sample('2026-12-06T23:00:00Z', '2026-12-07T04:00:00Z', 'Sonno profondo'), sample('2026-12-07T04:00:00Z', '2026-12-07T05:00:00Z', 'Sveglio'), sample('2026-12-06T23:00:00Z', '2026-12-07T08:00:00Z', 'A letto')]
+        self.assertEqual(Runtime({'Sleep': rows}, config=CONFIG).run().uploads[0]['sleep_minutes'], '300')
+
+    def test_wrong_endpoint_never_receives_secrets(self):
+        run = Runtime(config=CONFIG.replace(builder.ENDPOINT, 'https://example.test')).run()
+        self.assertFalse(run.uploads)
+        self.assertIsNone(run.saved)
+
+    def test_artifact_contains_no_import_questions_or_health_write_actions(self):
+        workflow = builder.build()
+        self.assertEqual(workflow['WFWorkflowImportQuestions'], [])
+        identifiers = [a['WFWorkflowActionIdentifier'] for a in workflow['WFWorkflowActions']]
+        self.assertFalse(any('.log' in name or 'ask' in name for name in identifiers))
+        self.assertNotIn('wfl_' + 'a' * 64, json.dumps(workflow))
+        self.assertEqual(workflow, builder.build())
+
+
+if __name__ == '__main__': unittest.main()

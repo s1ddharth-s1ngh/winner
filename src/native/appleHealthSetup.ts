@@ -1,6 +1,9 @@
 /** The shared shortcut is a public, credential-free template, configured on its first run. */
 export const APPLE_SHORTCUT_NAME = 'Winner for Life sync'
 
+/** Bundled, signed file keeps installation available without a separately published iCloud link. */
+export const APPLE_SHORTCUT_DOWNLOAD = `${import.meta.env.BASE_URL}shortcuts/Winner%20for%20Life%20sync.shortcut`
+
 export function appleShortcutInstallUrl(value: string | undefined): string | null {
   if (!value) return null
   try {

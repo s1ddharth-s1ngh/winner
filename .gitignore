@@ -6,6 +6,7 @@ dev-dist
 .env.*
 !.env.example
 coverage
+__pycache__/
 .vscode/*
 !.vscode/extensions.json
 .idea

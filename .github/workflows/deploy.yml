@@ -32,6 +32,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: python3 scripts/build-apple-shortcut.py && python3 scripts/test-apple-shortcut.py
       - run: npm test
       - run: npm run build -- --base=/${{ github.event.repository.name }}/
       # GitHub Pages has no SPA fallback: serve the app for unknown paths too.
