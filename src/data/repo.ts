@@ -54,6 +54,8 @@ export interface Repo {
   listTokens(): Promise<ApiToken[]>
   /** Returns the plain token once; only its hash is stored. */
   createToken(label: string): Promise<string>
+  /** Creates a write-only Shortcut connection; the secret is handed straight to Shortcuts. */
+  createAppleHealthConnection(): Promise<{ token: string; connection: ApiToken }>
   revokeToken(id: string): Promise<void>
   listHealthMetrics(): Promise<HealthDaily[]>
   deleteHealthMetrics(): Promise<void>

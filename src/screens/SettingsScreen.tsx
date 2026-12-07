@@ -204,7 +204,7 @@ function DataSources() {
           ]} />
           <p className="mt-3 text-xs text-muted">This selects the setup guide on this device. Manage existing connections below to stop their uploads.</p>
         </Card>
-        {prefs.device === 'iphone' && <AppleHealthCard key={user.id} prefs={prefs} onPrefs={setPrefs} />}
+        {prefs.device === 'iphone' && <AppleHealthCard key={user.id} />}
         {prefs.device === 'android' && <AndroidCard />}
         <GarminCard />
         <Card className="animate-rise" style={rise(4)}>

@@ -1,29 +1,86 @@
-# Apple Salute su iPhone: configurazione e limiti
+# Apple Health: two-step setup
 
-La PWA usa **Comandi Rapidi** per ricevere dati da Salute. Safari e una PWA installata
-non possono richiedere permessi HealthKit. Non esiste un collegamento OAuth a Salute
-né una API iCloud per leggerne i dati dal server. L'installazione dalla Home non
-cambia questo limite.
+## Release status
 
-Il codice include configurazione guidata, ricevitore e verifica degli invii.
-**Non include un comando Apple già firmato/installabile**: va costruito su iPhone.
-Un futuro template condiviso tramite iCloud dovrà essere creato e verificato su un
-dispositivo Apple prima di offrire un pulsante «Installa».
+The app-side flow is implemented. **There is no published, tested Winner shortcut yet.**
+Keep installation disabled until the template below has been built and tested on an iPhone.
+A shortcut-editor URL is not an installer. This workspace runs on Windows; Apple signing
+and an end-to-end Health permission test cannot be performed here.
 
-## Configurazione
+These are maintainer instructions. Users must never build actions, enter server details,
+copy a key, or follow this document to connect.
 
-1. Apri Winner in Safari → Condividi → Aggiungi alla schermata Home. Aprilo e accedi.
-2. Vai in **Profile → Settings → Data sources** e scegli **iPhone**.
-3. Conferma l'invio dei dati scelti. Passi, scale e sonno seguono le regole di
-   condivisione dei gruppi; le misure aggiuntive sono private.
-4. Crea una chiave e copiala: resta visibile solo fino a quando lasci la schermata.
-   Copia anche l'indirizzo server. La chiave può inviare dati, non leggerli.
-   Non condividerla; se la perdi, revocala e ricreala.
-5. Costruisci il comando, eseguilo e torna a Winner.
+## User experience
 
-Una chiave creata non significa che Salute sia collegata. «Waiting for first sync»
-resta fino al primo invio accettato. «Data received» indica una ricevuta del server,
-non che tutti i permessi di Salute siano concessi.
+1. **Add Winner shortcut** opens its public iCloud share link. Confirm **Add Shortcut**.
+2. Return to Winner and tap **Connect Apple Health**. Approve the Health, file and network
+   permissions in Shortcuts. Winner supplies the account configuration automatically.
+
+The shortcut returns to Winner, which displays **Connected** only after a server receipt
+for that specific connection. Installation, a created token, and a success callback are
+not proof that Health data was received. Empty/denied Health access must not send fake zeros.
+Existing shortcuts still support **Sync now**. Automatic scheduling is optional and separate.
+
+## Template configuration contract (version 1)
+
+Publish a credential-free shortcut named exactly **Winner for Life sync**. No import
+questions, Ask for Input actions, manual paste, or account-specific defaults.
+The Connect button invokes Apple's documented `shortcuts://x-callback-url/run-shortcut`
+scheme with `input=text` and this JSON in the URL-encoded `text` parameter:
+
+```json
+{
+  "version": 1,
+  "endpoint": "https://PROJECT.supabase.co/functions/v1/ingest-health",
+  "token": "wfl_<64 lowercase hex characters>",
+  "timezone": "Europe/Rome"
+}
+```
+
+Winner creates a personal write-only token, stores only its SHA-256 hash on the server,
+and passes the secret directly to the installed shortcut. Never log this URL, copy it
+to the clipboard, embed it in the public share link, or return it as shortcut output.
+Browser storage contains only the setup step and connection ID. A retry after a reload
+replaces only that attempt's unused token.
+
+Implement these actions once, inside the shared template:
+
+1. When **Shortcut Input** has a value, use **Get Dictionary from Input**. Require version
+   1, a valid token, the HTTPS Winner endpoint, and a timezone. The public template should
+   allowlist the deployed Winner server instead of uploading to arbitrary endpoints.
+2. Save this dictionary as a private configuration file in the shortcut's app folder,
+   using a fixed name such as `Winner-health.json`. Turn off **Ask Where to Save** and
+   enable overwrite. Reconnecting replaces the previous account configuration. Never
+   include this personal file in the exported or shared public shortcut.
+3. Without input (normal sync or an automation), read and decode the same file. If missing,
+   show "Open Winner and tap Connect Apple Health", then stop. Do not prompt for details.
+4. Read Health and send today's and yesterday's data using the reference below. Use the
+   configured timezone for day boundaries and formatting. POST to `endpoint`, with
+   `Authorization: Bearer <token>` from the saved file.
+5. Treat HTTP errors or a response without `ok: true` as failures. End with **Stop and
+   Output** containing only a harmless fixed string such as `done`. Never output Health
+   data, the input dictionary or the saved file: Apple appends output to `x-success`.
+   Winner supplies `x-success`, `x-cancel`, and `x-error`, preserving the deployment path.
+   A callback may reopen Safari rather than the installed PWA; returning to the original
+   Winner window also refreshes its receipt.
+
+Permissions remain Apple's native confirmations. A website cannot silently install a
+shortcut, accept Health permissions, or create a personal iOS automation.
+
+## Publish once, enable for everyone
+
+Test a clean installation on an iPhone, then share the credential-free shortcut as an
+iCloud link. Set the GitHub Actions repository variable `APPLE_HEALTH_SHORTCUT_URL` to
+`https://www.icloud.com/shortcuts/<32 hex characters>`. The deployment workflow maps it
+to `VITE_APPLE_HEALTH_SHORTCUT_URL`. Use the latter in `.env` for local development.
+Without a link, easy setup stays unavailable and existing connections can still sync.
+Never substitute a fabricated link or an unsigned file.
+
+A generated file first needs Apple's signing process on a Mac
+(`shortcuts sign --mode anyone --input ... --output ...`) and device testing.
+The current installer intentionally accepts only an iCloud share link.
+
+## Health action reference for the template maintainer
 
 ## Costruire il comando
 
@@ -90,9 +147,9 @@ permettono di eliminarne tutto lo storico.
 
 Aggiungi **Ottieni contenuti dell'URL / Get Contents of URL**:
 
-- URL: indirizzo copiato da Winner, termina con `/functions/v1/ingest-health`.
+- URL: valore `endpoint` della configurazione salvata.
 - Metodo **POST**.
-- Intestazione `Authorization`: `Bearer ` seguito dalla chiave personale.
+- Intestazione `Authorization`: `Bearer ` seguito dal valore `token` della configurazione salvata.
 - Corpo **JSON**: i campi del dizionario, con numeri e date nei formati indicati.
 
 Struttura di esempio: sostituisci i valori con variabili, non numeri fissi.
@@ -119,87 +176,35 @@ Non inserire credenziali amministrative Supabase nel comando. Il token personale
 `wfl_…` è verificato tramite hash SHA-256. `verify_jwt = false` è intenzionale perché
 l'autenticazione viene effettuata dal ricevitore.
 
-## Due sincronizzazioni giornaliere
+## Optional scheduling
 
-Scegli due orari diversi nelle impostazioni; i valori iniziali sono **09:00 e 21:00**.
-Sono preferenze per account e dispositivo, non timer iOS creati dal sito.
+Users may create a Time of Day automation in Shortcuts, choose **Winner for Life sync**,
+and select **Run Immediately**. This runs without input and loads the saved configuration.
+The app no longer asks users to save times that it cannot activate. Health can be unavailable
+while the device is locked; **Sync now** remains available.
 
-1. In Comandi Rapidi crea un'automazione **Ora del giorno**, ogni giorno, al primo orario.
-2. Azione **Esegui comando → Winner for Life sync**.
-3. Seleziona **Esegui immediatamente** o disattiva **Chiedi prima di eseguire**.
-   Alcune versioni aggiungono il trigger dall'editor del comando: segui le opzioni
-   di automazione disponibili sul tuo dispositivo.
-4. Ripeti al secondo orario. I trigger usano l'ora locale dell'iPhone.
-5. Torna a Winner e conferma che hai creato entrambe le automazioni.
+## Release verification
 
-Winner non può ispezionarle o modificarle. Cambiando gli orari nell'app, la conferma
-si azzera: aggiorna anche Comandi. Salute può essere illeggibile a telefono bloccato;
-la pianificazione non garantisce due invii riusciti al giorno. Se mancano dati,
-sblocca il telefono e usa **Sync now**.
+The existing backend requires migration `20261207100000_apple_health.sql` and the
+`ingest-health` edge function. This UI change introduces no database migration.
 
-## Apertura dell'app
+- Fresh install: Add Shortcut, return, Connect. No typing, pasting, editing, or file picker.
+- First-run file/network/Health confirmations; partial and denied Health access.
+- No data, phone locked, offline, cancelled install/run, and repeated taps.
+- Safari and installed PWA return, iOS unloading the page, and deployment subpaths.
+- Reload/retry without treating another connection's receipt as success.
+- Reconnect with a different account: configuration overwrite and old-key revocation.
+- Correct days, units, Watch/iPhone totals, and daylight saving changes.
+- Sync now and an automation with no input; no exposed configuration output.
+- Disconnect stops uploads; manual entries remain unchanged.
 
-All'apertura e al ritorno in primo piano, Winner rilegge i dati **già ricevuti dal
-server**. Per nuovi dati usa **Sync now**: apre il comando e verifica la ricevuta
-al ritorno. Riconosce anche invii che aggiornano soltanto ieri. Senza ricevuta non
-mostra successo.
+Automated tests validate the web handoff and receipt logic, not the iOS shortcut itself.
+Keep installation disabled until these device checks pass.
 
-La PWA non può creare un'automazione «quando apro Winner» né eseguire un comando
-silenzioso in background. Consenso HealthKit e lettura diretta all'apertura
-richiedono una build iOS nativa distribuita attraverso un canale Apple.
+## Apple references
 
-## Revoca ed errori
-
-In **Manage connections** revoca la chiave per fermarne gli invii futuri. Elimina
-anche le automazioni in Comandi. I dati precedenti restano. Puoi revocare i permessi
-nelle impostazioni Privacy del comando o Salute.
-
-| Esito | Cosa controllare |
-|---|---|
-| `401` | Chiave mancante, incompleta o revocata; spazio dopo `Bearer`. |
-| `422` | Date reali, fuso orario, unità, limiti e campi del sonno. |
-| `503` | Salvataggio non confermato: riprova la stessa richiesta. |
-| Nessuna ricevuta | Esegui sbloccato, controlla permessi Salute e rete. |
-| Valori manuali saltati | Previsto: le correzioni manuali sono preservate. |
-
-## API Apple pertinenti e fonti
-
-Documentazione verificata il 7 dicembre 2026.
-
-- [Configurare HealthKit](https://developer.apple.com/documentation/xcode/configuring-healthkit-access):
-  capability ed entitlement per il target nativo; non è una API browser.
-- [Autorizzazione](https://developer.apple.com/documentation/healthkit/authorizing-access-to-health-data):
-  `HKHealthStore`, `isHealthDataAvailable`, `requestAuthorization`, consenso per tipo.
-  Un risultato vuoto non dimostra che il permesso di lettura sia stato concesso.
-- [Misure](https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier):
-  `stepCount`, `flightsClimbed`, `distanceWalkingRunning`, `activeEnergyBurned`,
-  `appleExerciseTime`, `restingHeartRate`, `bodyMass`. Il sonno usa la categoria `sleepAnalysis`.
-- Per una futura app nativa: `HKStatisticsCollectionQuery` per aggregati,
-  `HKSampleQuery` per campioni, `HKAnchoredObjectQuery` per modifiche e cancellazioni;
-  `HKObserverQuery` e background delivery per aggiornamenti decisi da iOS,
-  senza garanzia di esecuzione a orari esatti.
-- [Protezione dati](https://developer.apple.com/documentation/healthkit/protecting-user-privacy):
-  il blocco del dispositivo può impedire letture in background.
-- [URL dei comandi](https://support.apple.com/en-is/guide/shortcuts/apd624386f42/10.0/ios/27):
-  `shortcuts://run-shortcut?name=Winner%20for%20Life%20sync` esegue un comando già presente.
-- [Automazioni](https://support.apple.com/en-ph/guide/shortcuts/apd602971e63/ios):
-  trigger supportati e impostazioni di esecuzione senza conferma.
-- [Export Salute](https://support.apple.com/en-me/guide/iphone/iph5ede58c3d/ios):
-  XML manuale, distinto dalla sincronizzazione.
-
-## Rilascio e collaudo su iPhone
-
-Prima del frontend applica `20261207100000_apple_health.sql` con le migrazioni
-precedenti, poi distribuisci la nuova funzione. Aggiornare solo la PWA non basta.
-
-```sh
-npx supabase db push
-npx supabase functions deploy ingest-health --no-verify-jwt
-npm run build
-```
-
-I test locali coprono payload, isolamento account, RLS, merge, revoca e rollback.
-Il test browser usa un server simulato, non HealthKit. Da collaudare su iPhone:
-comando, permessi parziali, sorgenti Watch/iPhone, unità, ora legale, telefono
-bloccato/sbloccato, due automazioni, rete assente, reinvio e ritorno alla PWA.
-Non dichiarare il flusso collaudato su iOS prima di questa verifica.
+- [Run a shortcut with input](https://support.apple.com/en-bw/guide/shortcuts/apd624386f42/10.0/ios/27)
+- [Success, cancellation and error callbacks](https://support.apple.com/en-mk/guide/shortcuts/apdcd7f20a6f/ios)
+- [Signing exported shortcuts on a Mac](https://support.apple.com/en-hk/guide/shortcuts-mac/-apd455c82f02/mac)
+- [HealthKit authorization](https://developer.apple.com/documentation/healthkit/authorizing-access-to-health-data)
+- [Personal automations](https://support.apple.com/en-ph/guide/shortcuts/apd602971e63/ios)

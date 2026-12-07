@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { repo } from '../data/repo'
 import type { ApiToken } from '../domain/types'
-import { IOS_SHORTCUT_URL } from './health'
+import { appleShortcutRunUrl, consumeAppleHealthReturn } from './appleHealthSetup'
 
 export type HealthDevice = 'iphone' | 'android' | 'manual'
 export interface HealthPreferences {
@@ -35,7 +35,10 @@ export const latestAppleSync = (tokens: ApiToken[]) =>
   tokens.reduce<string | null>((last, token) => token.last_used_at && (!last || token.last_used_at > last) ? token.last_used_at : last, null)
 
 export function hasNewAppleSync(before: ApiToken[], after: ApiToken[]): boolean {
-  return after.some((token) => token.last_used_at && token.last_used_at !== before.find((old) => old.id === token.id)?.last_used_at)
+  return before.some((old) => {
+    const receipt = after.find((token) => token.id === old.id)?.last_used_at
+    return receipt && Date.parse(receipt) > (old.last_used_at ? Date.parse(old.last_used_at) : 0)
+  })
 }
 
 /** A return from Shortcuts is not proof of a sync: confirm a server receipt. */
@@ -46,10 +49,10 @@ export function useAppleShortcut(onResult: (message: string, failed: boolean) =>
   useEffect(() => { callback.current = onResult })
   useEffect(() => () => stop.current?.(), [])
 
-  const run = (before: ApiToken[]) => {
+  const run = (before: ApiToken[], url = appleShortcutRunUrl(window.location.href)) => {
     if (stop.current || !before.length) return
     setBusy(true)
-    const started = Date.now()
+    let visibleSince = Date.now()
     let checking = false
     let active = true
     const finish = (message: string, failed: boolean) => {
@@ -64,21 +67,33 @@ export function useAppleShortcut(onResult: (message: string, failed: boolean) =>
         const after = await repo.listTokens()
         if (!active) return
         if (hasNewAppleSync(before, after)) return finish('Apple Health data received', false)
-        if (Date.now() - started > 90_000) finish('No new sync received. Open Shortcuts to check permissions and the connection.', true)
+        if (Date.now() - visibleSince > 90_000) finish('No data received yet. Try again with your iPhone unlocked and allow the permissions in Shortcuts.', true)
       } catch {
         if (active) finish('Could not verify the sync. Check your connection and try again.', true)
       } finally { checking = false }
     }
     const timer = setInterval(() => void check(), 3000)
-    const visible = () => void check()
+    const visible = () => {
+      if (document.visibilityState !== 'visible') return
+      // Give permissions/network time to finish when returning after a long time away.
+      visibleSince = Date.now()
+      const result = consumeAppleHealthReturn()
+      if (result === 'cancelled') return finish('Setup paused. You can try again when you’re ready.', true)
+      if (result === 'error') return finish('The shortcut could not finish. Try again and allow its permissions.', true)
+      void check()
+    }
     document.addEventListener('visibilitychange', visible)
+    window.addEventListener('pageshow', visible)
     stop.current = () => {
       active = false
       clearInterval(timer)
       document.removeEventListener('visibilitychange', visible)
+      window.removeEventListener('pageshow', visible)
       stop.current = null
     }
-    window.location.href = IOS_SHORTCUT_URL
+    try { window.location.href = url }
+    catch { finish('Could not open Shortcuts. Tap again to retry.', true) }
   }
-  return { busy, run }
+  const cancel = () => { stop.current?.(); setBusy(false) }
+  return { busy, run, cancel }
 }

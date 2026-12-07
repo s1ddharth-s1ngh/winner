@@ -24,6 +24,7 @@ jobs:
     env:
       VITE_SUPABASE_URL: https://polaqebdiwycachxrdpb.supabase.co
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_n3SmpM53RBno2D7HoJ3OdA_cBojTLWN
+      VITE_APPLE_HEALTH_SHORTCUT_URL: ${{ vars.APPLE_HEALTH_SHORTCUT_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 // Do not initialize native plugins or a repository in these pure contract tests.
 vi.mock('../data/repo', () => ({ repo: {} }))
-vi.mock('./health', () => ({ IOS_SHORTCUT_URL: 'shortcuts://run-shortcut?name=Winner%20for%20Life%20sync' }))
 import { hasNewAppleSync, latestAppleSync, readHealthPreferences, saveHealthPreferences, validSyncTimes } from './appleHealth'
 import type { ApiToken } from '../domain/types'
 
@@ -14,6 +13,8 @@ describe('Apple Health setup and receipts', () => {
     expect(hasNewAppleSync(before, [token('b', null)])).toBe(false)
     expect(hasNewAppleSync(before, [])).toBe(false)
     expect(hasNewAppleSync(before, [token('a', '2026-12-07T10:00:00Z')])).toBe(true)
+    expect(hasNewAppleSync(before, [token('b', '2026-12-07T10:00:00Z')])).toBe(false)
+    expect(hasNewAppleSync([token('a', '2026-12-07T10:00:00Z')], [token('a', '2026-12-06T10:00:00Z')])).toBe(false)
   })
   it('finds the newest server receipt regardless of token creation order', () => {
     expect(latestAppleSync([token('a', null), token('b', '2026-12-07T10:00:00Z'), token('c', '2026-12-06T10:00:00Z')])).toBe('2026-12-07T10:00:00Z')

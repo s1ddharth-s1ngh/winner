@@ -18,7 +18,7 @@ import { currentStreak, isStudy, qualifiesSleep, qualifiesSteps, type DayScore }
 import { addDays, clock, formatWeekdayLetter, minutesOfDayIn, startOfWeek, timeAgo, type ISODate } from '../lib/dates'
 import { compact, duration, formatNumber, greeting } from '../lib/format'
 import { isIOS } from '../native/health'
-import { useAppleShortcut } from '../native/appleHealth'
+import { latestAppleSync, useAppleShortcut } from '../native/appleHealth'
 
 const SOURCE = { health_connect: 'Health Connect', ios_shortcut: 'iPhone Shortcut', garmin: 'Garmin', manual: 'Manual' } as const
 
@@ -132,12 +132,12 @@ function IosSyncButton() {
   return <IconButton icon={RefreshCw} label="Sync Apple Health" disabled={sync.busy || tokens.loading}
     onClick={() => {
       if (tokens.error) return toast('Could not check your Apple Health connection. Try again.', 'error')
-      if (repo.kind === 'local' || !tokens.data?.length) {
+      if (repo.kind === 'local' || !latestAppleSync(tokens.data ?? [])) {
         toast('Set up Apple Health in Settings first')
         navigate('/settings')
         return
       }
-      sync.run(tokens.data)
+      sync.run(tokens.data ?? [])
     }} className={cx(sync.busy && '[&>svg]:animate-spin')} />
 }
 

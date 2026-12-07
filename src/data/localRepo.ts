@@ -315,6 +315,10 @@ export function createLocalRepo(): Repo {
       return token
     },
 
+    async createAppleHealthConnection() {
+      throw new Error('Apple Health is not available in the local demo.')
+    },
+
     async revokeToken(id) {
       const db = load()
       db.tokens = db.tokens.filter((t) => !(t.id === id && t.user_id === me()))

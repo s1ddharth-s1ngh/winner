@@ -1,39 +1,79 @@
-import { Copy, Heart, KeyRound, RefreshCw, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ArrowUpRight, Check, Heart, RefreshCw, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useLive } from '../app/hooks'
 import { useSession } from '../app/session'
-import { Button, Card, Chip, Field } from '../components/ui'
+import { Button, Card, Chip } from '../components/ui'
 import { useToast } from '../components/toast'
 import { repo } from '../data/repo'
 import { timeAgo } from '../lib/dates'
-import { latestAppleSync, saveHealthPreferences, useAppleShortcut, validSyncTimes, type HealthPreferences } from '../native/appleHealth'
+import { latestAppleSync, useAppleShortcut } from '../native/appleHealth'
+import { appleShortcutInstallUrl, appleShortcutRunUrl, consumeAppleHealthReturn, readAppleSetup, saveAppleSetup, type AppleSetup } from '../native/appleHealthSetup'
 import { isIOS } from '../native/health'
+import type { ApiToken } from '../domain/types'
 
-export default function AppleHealthCard({ prefs, onPrefs }: { prefs: HealthPreferences; onPrefs: (next: HealthPreferences) => void }) {
+const installUrl = appleShortcutInstallUrl(import.meta.env.VITE_APPLE_HEALTH_SHORTCUT_URL)
+
+export default function AppleHealthCard() {
   const { user, profile } = useSession()
   const toast = useToast()
   const [version, setVersion] = useState(0)
   const tokens = useLive(() => repo.listTokens(), [user.id, version])
   const metrics = useLive(() => repo.listHealthMetrics(), [user.id, version])
-  const [fresh, setFresh] = useState<string | null>(null)
+  const [setup, setSetup] = useState(() => readAppleSetup(user.id))
   const [busy, setBusy] = useState(false)
-  const [morning, setMorning] = useState(prefs.morning)
-  const [evening, setEvening] = useState(prefs.evening)
-  const [consent, setConsent] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
   const [now, setNow] = useState(() => Date.now())
+  // Credentials live only in memory until the handoff succeeds or the card unmounts.
+  const prepared = useRef<{ url: string; connection: ApiToken } | null>(null)
+  const preparing = useRef(false)
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => { alive.current = false; prepared.current = null }
+  }, [])
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60_000)
     return () => clearInterval(timer)
   }, [])
   const sync = useAppleShortcut((message, failed) => {
     toast(message, failed ? 'error' : undefined)
+    setNotice(failed ? message : null)
     setVersion((v) => v + 1)
   })
   const ready = repo.kind === 'supabase'
-  const endpoint = ready ? `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ingest-health` : null
+  const iphone = isIOS()
+  const pendingId = setup?.step === 'waiting' ? setup.tokenId : null
+  const pending = tokens.data?.find((token) => token.id === pendingId)
   const last = latestAppleSync(tokens.data ?? [])
-  const installed = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone
-  const dirtyTimes = morning !== prefs.morning || evening !== prefs.evening
+  // An older connection's receipt must not complete a new setup attempt.
+  const connected = !!last && (!setup || !!pending?.last_used_at)
+  const canConnect = ready && iphone && !!installUrl && !tokens.loading && !tokens.error
+
+  const changeSetup = (next: AppleSetup | null) => {
+    saveAppleSetup(user.id, next)
+    setSetup(next)
+    setNotice(null)
+  }
+  useEffect(() => {
+    const result = consumeAppleHealthReturn()
+    if (result === 'cancelled') toast('Setup paused. Tap Connect Apple Health when you’re ready.')
+    if (result === 'error') toast('The shortcut could not finish. Try again and allow its permissions.', 'error')
+  }, [toast])
+  useEffect(() => {
+    if (pending?.last_used_at) {
+      prepared.current = null
+      saveAppleSetup(user.id, null)
+    }
+  }, [pending?.last_used_at, user.id])
+  // Re-check automatically, including after iOS has unloaded the page.
+  useEffect(() => {
+    if (!pendingId || pending?.last_used_at) return
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') setVersion((v) => v + 1)
+    }, 5000)
+    const timeout = setTimeout(() => clearInterval(timer), 120_000)
+    return () => { clearInterval(timer); clearTimeout(timeout) }
+  }, [pendingId, pending?.last_used_at])
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true)
@@ -41,13 +81,43 @@ export default function AppleHealthCard({ prefs, onPrefs }: { prefs: HealthPrefe
     catch (e) { toast((e as Error).message, 'error') }
     finally { setBusy(false) }
   }
-  const copy = async (value: string) => {
-    try { await navigator.clipboard.writeText(value); toast('Copied') }
-    catch { toast('Copy unavailable. Select the text and copy it manually.', 'error') }
+  const connect = async () => {
+    if (!canConnect || preparing.current || sync.busy) return
+    preparing.current = true
+    setBusy(true)
+    setNotice(null)
+    try {
+      if (!prepared.current) {
+        // A discarded setup has no recoverable secret. Revoke only its unused key.
+        if (pendingId) {
+          const current = (await repo.listTokens()).find((token) => token.id === pendingId)
+          if (current?.last_used_at) { setVersion((v) => v + 1); return }
+          if (current) await repo.revokeToken(current.id)
+        }
+        const { token, connection } = await repo.createAppleHealthConnection()
+        if (!alive.current) { await repo.revokeToken(connection.id); return }
+        try {
+          const url = appleShortcutRunUrl(window.location.href, {
+            version: 1,
+            endpoint: `${import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '')}/functions/v1/ingest-health`,
+            token, timezone: profile.timezone,
+          })
+          prepared.current = { url, connection }
+        } catch (error) { await repo.revokeToken(connection.id); throw error }
+      }
+      const handoff = prepared.current
+      changeSetup({ step: 'waiting', tokenId: handoff.connection.id })
+      setVersion((v) => v + 1)
+      sync.run([handoff.connection], handoff.url)
+    } catch {
+      if (alive.current) setNotice('Could not prepare your connection. Check your internet connection and try again.')
+    } finally { preparing.current = false; if (alive.current) setBusy(false) }
   }
-  const persist = (next: HealthPreferences) => {
-    try { saveHealthPreferences(user.id, next); onPrefs(next); toast('Preferences saved on this device') }
-    catch (e) { toast((e as Error).message, 'error') }
+  const addShortcut = () => {
+    if (!canConnect || !installUrl) return
+    // Keep the pending ID so reinstall/reload can still revoke an abandoned key.
+    if (!pendingId) changeSetup({ step: 'connect' })
+    window.location.href = installUrl
   }
 
   return <Card className="p-4">
@@ -55,133 +125,87 @@ export default function AppleHealthCard({ prefs, onPrefs }: { prefs: HealthPrefe
       <span className="rounded-2xl bg-sleep-soft p-3 text-sleep-strong"><Heart className="size-5" /></span>
       <div className="min-w-0 flex-1">
         <h3 className="font-bold">Apple Health</h3>
-        <p className="text-[13px] text-muted">Your iPhone, connected through Shortcuts.</p>
+        <p className="text-[13px] text-muted">Your daily activity, without typing it in.</p>
       </div>
     </div>
-    <div className="mt-3" role="status"><Chip tone={last ? 'steps' : 'brand'}>{last ? 'Data received' : tokens.data?.length ? 'Waiting for first sync' : 'Not connected'}</Chip></div>
-    <p className="mt-3 text-[13px] text-muted">Apple Health cannot connect directly to a website. Set up a shortcut once to send the measurements you choose. When you open Winner, it loads the latest data received; tap Sync now to read Health again.</p>
-    {!ready && <p className="mt-3 rounded-2xl bg-surface-2 p-3 text-sm">You are using the local demo. A connected server is required to receive Apple Health data. You can explore the setup below.</p>}
-    {tokens.error && <p role="alert" className="mt-3 text-sm text-danger">Could not load the connection. {tokens.error} <button className="underline" onClick={() => setVersion((v) => v + 1)}>Retry</button></p>}
-    {last && <p className="mt-3 text-xs text-muted">Last received {timeAgo(last)} · {new Date(last).toLocaleString()}</p>}
-    {last && now - Date.parse(last) > 24 * 60 * 60_000 && <p className="mt-2 text-sm text-muted">No sync in the last 24 hours. Check your automations or sync now with your iPhone unlocked.</p>}
+    <div className="mt-3" role="status"><Chip tone={connected ? 'steps' : 'brand'}>{connected ? 'Connected' : pendingId ? 'Waiting for your first sync' : 'Not connected'}</Chip></div>
+    {tokens.error && <p role="alert" className="mt-3 text-sm text-danger">Could not check your connection. <button className="underline" onClick={() => setVersion((v) => v + 1)}>Try again</button></p>}
 
-    <details className="mt-4 rounded-2xl border border-line p-3" open={!last}>
-      <summary className="cursor-pointer text-sm font-bold">Connect your iPhone</summary>
-      <div className="mt-4 space-y-5 text-[13px]">
-        <section>
-          <h4 className="font-bold">1. Add Winner to your Home Screen</h4>
-          <p className="mt-1 text-muted">{installed ? 'You are already using the installed web app.' : 'Open Winner in Safari, tap Share, then Add to Home Screen. Open it from its new icon and sign in.'}</p>
-        </section>
-        <section>
-          <h4 className="font-bold">2. Create your private connection</h4>
-          <p className="mt-1 text-muted">Steps, stairs and sleep follow your existing group sharing settings. Optional measurements below stay private. The shortcut can only send data; its key cannot read your account.</p>
-          <label className="mt-3 flex items-start gap-2">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-brand" />
-            <span>I want to send my selected Apple Health data to my Winner account.</span>
-          </label>
-          <Button icon={KeyRound} disabled={!ready || !consent || !!tokens.error || tokens.loading || !!fresh} loading={busy} className="mt-3 w-full" onClick={() => void run(async () => {
-            setFresh(await repo.createToken(`Apple Health ${new Date().toLocaleDateString('en-GB')}`))
-          })}>{tokens.data?.length ? 'Create another connection key' : 'Create connection key'}</Button>
-          {fresh && <div className="mt-3 rounded-2xl bg-star-soft p-3">
-            <p className="font-bold text-star-strong">Copy this key now. It is shown only here, until you leave.</p>
-            <code className="mt-2 block select-all break-all text-xs">{fresh}</code>
-            <Button variant="secondary" icon={Copy} className="mt-2 w-full" onClick={() => void copy(fresh)}>Copy connection key</Button>
-          </div>}
-          {endpoint && <div className="mt-3">
-            <p className="font-semibold">Server address</p>
-            <code className="mt-1 block select-all break-all text-xs">{endpoint}</code>
-            <Button variant="secondary" icon={Copy} className="mt-2 w-full" onClick={() => void copy(endpoint)}>Copy server address</Button>
-          </div>}
-        </section>
-        <section>
-          <h4 className="font-bold">3. Build your shortcut</h4>
-          <p className="mt-1 text-muted">In Apple Shortcuts, create a shortcut named exactly <strong>Winner for Life sync</strong>. Follow the instructions below. Allow Health access only for the measurements you want to share.</p>
-          <ShortcutInstructions timezone={profile.timezone} />
-          {isIOS() && <a href="shortcuts://create-shortcut" className="mt-3 inline-block font-semibold text-brand underline">Open the shortcut editor</a>}
-        </section>
-        <section>
-          <h4 className="font-bold">4. Test the connection</h4>
-          <p className="mt-1 text-muted">Run the shortcut with your iPhone unlocked and accept the Health and network permissions. Return here: the status changes only when the server has received your data.</p>
-        </section>
-      </div>
-    </details>
+    {connected ? <>
+      <p className="mt-3 text-[13px] text-muted">Last received {timeAgo(last!)}. Sync whenever you want to bring in your latest activity.</p>
+      {now - Date.parse(last!) > 24 * 60 * 60_000 && <p className="mt-2 text-sm text-muted">It’s been a while. Unlock your iPhone and tap Sync now.</p>}
+      <Button icon={RefreshCw} loading={sync.busy} disabled={!ready || !iphone || !!tokens.error} onClick={() => { setNotice(null); sync.run(tokens.data ?? []) }} className="mt-4 w-full">Sync now</Button>
+    </> : <>
+      {!ready ? <p className="mt-3 text-sm text-muted">Apple Health is available when you sign in to the connected app. This is the local demo.</p>
+        : !iphone ? <p className="mt-3 text-sm text-muted">Open Winner on your iPhone to connect Apple Health.</p>
+          : !installUrl ? <p className="mt-3 text-sm text-muted">Easy setup is not available yet. You can still add your activity in Winner.</p>
+            : <div className="mt-4 rounded-2xl bg-surface-2 p-4">
+              <ol className="space-y-3 text-sm">
+                <li className="flex gap-3"><span className="font-bold text-brand">1</span><span><strong>Add the Winner shortcut</strong><span className="mt-0.5 block text-muted">Tap Add Shortcut when Apple opens it.</span></span></li>
+                <li className="flex gap-3"><span className="font-bold text-brand">2</span><span><strong>Connect and allow access</strong><span className="mt-0.5 block text-muted">Come back here and tap Connect. Approve the permissions you want to share.</span></span></li>
+              </ol>
+              <p className="mt-3 text-xs text-muted">Your account is filled in automatically. Nothing to copy or type.</p>
+              {!setup ? <>
+                <Button icon={ArrowUpRight} className="mt-4 w-full" disabled={!canConnect || busy} onClick={addShortcut}>Add Winner shortcut</Button>
+                <button className="mt-3 w-full text-sm font-semibold text-brand disabled:opacity-50" disabled={!canConnect || busy} onClick={() => changeSetup({ step: 'connect' })}>I already added it</button>
+              </> : <>
+                <Button icon={Check} className="mt-4 w-full" disabled={!canConnect || sync.busy} loading={busy} onClick={() => void connect()}>{pendingId ? 'Try connection again' : 'Connect Apple Health'}</Button>
+                {!sync.busy && <button className="mt-3 w-full text-sm font-semibold text-brand disabled:opacity-50" disabled={!canConnect || busy} onClick={addShortcut}>Add shortcut again</button>}
+              </>}
+              <p className="mt-3 text-xs text-muted">By connecting, you send the Health data you allow to your Winner account. Steps, stairs and sleep follow your group sharing settings. Other measurements stay private.</p>
+            </div>}
+    </>}
 
-    <div className="mt-4 flex flex-wrap gap-2">
-      <Button icon={RefreshCw} loading={sync.busy} disabled={!ready || !isIOS() || !tokens.data?.length || !!tokens.error} onClick={() => sync.run(tokens.data ?? [])} className="flex-1">Sync now</Button>
-      <Button variant="secondary" disabled={busy} onClick={() => setVersion((v) => v + 1)}>Check status</Button>
-    </div>
-    {sync.busy && <p role="status" className="mt-2 text-xs text-muted">Run the shortcut, then return here. Waiting for a server receipt…</p>}
-    {!isIOS() && <p className="mt-2 text-xs text-muted">Open Winner on your iPhone to run the shortcut.</p>}
+    {!connected && !installUrl && ready && iphone && !!tokens.data?.length && <Button
+      icon={RefreshCw} className="mt-4 w-full" loading={sync.busy} disabled={!!tokens.error}
+      onClick={() => sync.run(pending ? [pending] : tokens.data ?? [])}
+    >Run existing shortcut</Button>}
 
-    <details className="mt-4 rounded-2xl border border-line p-3">
-      <summary className="cursor-pointer text-sm font-bold">Sync twice a day</summary>
-      <p className="mt-3 text-[13px] text-muted">Choose two times when you usually use your phone. These are saved on this device as your setup plan; create matching automations in Shortcuts.</p>
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <Field label="First sync" type="time" value={morning} onChange={(e) => setMorning(e.target.value)} />
-        <Field label="Second sync" type="time" value={evening} onChange={(e) => setEvening(e.target.value)} />
-      </div>
-      <p className="mt-2 text-xs text-muted">Automations use your iPhone’s local time. Profile timezone: {profile.timezone}.</p>
-      <Button variant="secondary" className="mt-3 w-full" disabled={!dirtyTimes || !validSyncTimes(morning, evening)} onClick={() => persist({ ...prefs, morning, evening, automationConfirmed: false })}>Save preferred times</Button>
-      <ol className="mt-3 list-decimal space-y-2 pl-5 text-[13px] text-muted">
-        <li>In Shortcuts, add a Time of Day automation for {prefs.morning}, every day.</li>
-        <li>Select Run Shortcut → Winner for Life sync. Choose Run Immediately (or turn off Ask Before Running).</li>
-        <li>Create another daily automation for {prefs.evening} with the same shortcut.</li>
-        <li>Run a test. Health data can be unavailable while the phone is locked. If a run fails, unlock and tap Sync now.</li>
-      </ol>
-      <label className="mt-4 flex items-start gap-2 text-[13px]">
-        <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-brand" checked={prefs.automationConfirmed} disabled={!ready || !last || dirtyTimes} onChange={(e) => persist({ ...prefs, automationConfirmed: e.target.checked })} />
-        <span>I have created both automations in Shortcuts.</span>
-      </label>
-      <p className="mt-2 text-xs text-muted">{prefs.automationConfirmed ? 'Marked as configured by you. Winner cannot verify or change iOS automations.' : 'Automations have not been confirmed. Saving times here does not activate them.'}</p>
-    </details>
+    {sync.busy && <div className="mt-3 text-sm text-muted" role="status">
+      <p>Approve the permissions in Shortcuts. We’ll check for your data when you return.</p>
+      <button className="mt-2 font-semibold text-brand" onClick={() => { sync.cancel(); setNotice('No data received yet. Tap again to reopen Shortcuts.') }}>Shortcuts didn’t open?</button>
+    </div>}
+    {notice && <p role="alert" className="mt-3 text-sm text-muted">{notice}</p>}
+    {!iphone && connected && <p className="mt-2 text-sm text-muted">Open Winner on your iPhone to sync.</p>}
 
-    <details className="mt-4 rounded-2xl border border-line p-3">
-      <summary className="cursor-pointer text-sm font-bold">Your optional measurements</summary>
-      <p className="mt-3 text-[13px] text-muted">Distance, active calories, exercise minutes, resting heart rate and weight. Add only the fields you want in your shortcut. These are private and do not affect rankings.</p>
-      {metrics.error ? <p role="alert" className="mt-2 text-sm text-danger">Could not load measurements. Try Check status.</p> : metrics.loading ? <p className="mt-2 text-sm text-muted">Loading…</p> : !metrics.data?.length ? <p className="mt-2 text-sm text-muted">No optional measurements received yet.</p> : <>
-        {metrics.data.map((day) => <div key={day.date} className="mt-3 border-t border-line pt-3">
-          <p className="text-xs font-semibold text-muted">{day.date}</p>
-          <dl className="mt-2 space-y-1 text-sm">
-            {([
-              ['Distance', day.distance_km, 'km'], ['Active energy', day.active_energy_kcal, 'kcal'],
-              ['Exercise', day.exercise_minutes, 'min'], ['Resting heart rate', day.resting_heart_rate_bpm, 'bpm'], ['Weight', day.weight_kg, 'kg'],
-            ] as const).filter(([, value]) => value !== null).map(([label, value, unit]) => <div key={label} className="flex justify-between gap-2"><dt>{label}</dt><dd className="font-semibold">{value} {unit}</dd></div>)}
-          </dl>
-        </div>)}
-        <Button variant="secondary" icon={Trash2} loading={busy} className="mt-3 w-full" onClick={() => {
-          if (confirm('Delete all optional measurements? Remove their fields from your shortcut to stop future uploads. Steps, stairs and sleep are kept.')) void run(async () => { await repo.deleteHealthMetrics(); toast('Optional measurements deleted') })
-        }}>Delete optional measurements</Button>
-      </>}
-    </details>
+    {connected && <details className="mt-4 rounded-2xl border border-line p-3">
+      <summary className="cursor-pointer text-sm font-bold">Optional: sync automatically</summary>
+      <p className="mt-3 text-[13px] text-muted">In Shortcuts, choose Automation → Time of Day → Winner for Life sync → Run Immediately. Pick a time you usually use your phone.</p>
+      <p className="mt-2 text-xs text-muted">Apple requires this extra step on your iPhone. Sync now works without it. Your phone may need to be unlocked to read Health.</p>
+    </details>}
+
+    {!!metrics.data?.length && <details className="mt-4 rounded-2xl border border-line p-3">
+      <summary className="cursor-pointer text-sm font-bold">Your private measurements</summary>
+      <p className="mt-3 text-[13px] text-muted">Only the measurements you allow. These do not affect rankings.</p>
+      {metrics.error && <p role="alert" className="mt-2 text-sm text-danger">Could not refresh measurements.</p>}
+      {metrics.data.map((day) => <div key={day.date} className="mt-3 border-t border-line pt-3">
+        <p className="text-xs font-semibold text-muted">{day.date}</p>
+        <dl className="mt-2 space-y-1 text-sm">
+          {([
+            ['Distance', day.distance_km, 'km'], ['Active energy', day.active_energy_kcal, 'kcal'],
+            ['Exercise', day.exercise_minutes, 'min'], ['Resting heart rate', day.resting_heart_rate_bpm, 'bpm'], ['Weight', day.weight_kg, 'kg'],
+          ] as const).filter(([, value]) => value !== null).map(([label, value, unit]) => <div key={label} className="flex justify-between gap-2"><dt>{label}</dt><dd className="font-semibold">{value} {unit}</dd></div>)}
+        </dl>
+      </div>)}
+      <Button variant="secondary" icon={Trash2} loading={busy} className="mt-3 w-full" onClick={() => {
+        if (confirm('Delete all private measurements? To stop future uploads, turn off their access in Shortcuts. Steps, stairs and sleep are kept.')) void run(async () => { await repo.deleteHealthMetrics(); toast('Private measurements deleted') })
+      }}>Delete private measurements</Button>
+    </details>}
 
     {!!tokens.data?.length && <details className="mt-4 rounded-2xl border border-line p-3">
       <summary className="cursor-pointer text-sm font-bold">Manage connections</summary>
-      <p className="mt-2 text-xs text-muted">Revoke a key to stop its future uploads. Also delete the matching automations in Shortcuts. Previously received data stays.</p>
+      <p className="mt-2 text-xs text-muted">Disconnect to stop future uploads. Previously received data stays.</p>
       {tokens.data.map((token) => <div key={token.id} className="mt-3 flex items-center gap-2">
         <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{token.label}</p><p className="text-xs text-muted">{token.last_used_at ? `Last received ${timeAgo(token.last_used_at)}` : 'No data received yet'}</p></div>
-        <Button variant="secondary" disabled={busy || sync.busy} aria-label={`Revoke ${token.label}`} onClick={() => {
-          if (confirm(`Revoke ${token.label}? Its shortcut will stop syncing.`)) void run(async () => { await repo.revokeToken(token.id); setFresh(null); toast('Connection revoked') })
-        }}>Revoke</Button>
+        <Button variant="secondary" disabled={busy || sync.busy} aria-label={`Disconnect ${token.label}`} onClick={() => {
+          if (confirm(`Disconnect ${token.label}? Its shortcut will stop syncing.`)) void run(async () => {
+            await repo.revokeToken(token.id)
+            if (token.id === pendingId) { prepared.current = null; changeSetup({ step: 'connect' }) }
+            toast('Disconnected')
+          })
+        }}>Disconnect</Button>
       </div>)}
+      {connected && installUrl && <button className="mt-4 text-sm font-semibold text-brand" onClick={() => changeSetup({ step: 'connect' })}>Connect this iPhone again</button>}
     </details>}
   </Card>
-}
-
-function ShortcutInstructions({ timezone }: { timezone: string }) {
-  return <details className="mt-3 rounded-xl bg-surface-2 p-3">
-    <summary className="cursor-pointer font-semibold">Show the shortcut instructions</summary>
-    <div className="mt-3 space-y-3 text-muted">
-      <p>Use a Dictionary for each day. Format its date as <code>yyyy-MM-dd</code>. Send today and yesterday separately on every run so the next morning completes yesterday’s totals. Your iPhone timezone should match {timezone}.</p>
-      <ol className="list-decimal space-y-2 pl-5">
-        <li>Add Find Health Samples for Steps, from the start of that day up to the start of the next day (or now for today). Select one consistent source, such as your Apple Watch or iPhone, to avoid adding overlapping measurements from multiple devices.</li>
-        <li>Use Calculate Statistics → Sum on their numeric values. Add <code>steps</code> to the Dictionary only when samples exist. Repeat for Flights Climbed → <code>flights</code>.</li>
-        <li>Add <code>date</code> to the Dictionary. Never use zero to represent missing permissions or absent samples.</li>
-        <li>Add Get Contents of URL with the server address above. Method: POST. Header: <code>Authorization</code> with value <code>Bearer YOUR_CONNECTION_KEY</code>. Request body: JSON, using the Dictionary fields.</li>
-        <li>Show the response for your first test. A successful response contains <code>ok: true</code>. A <code>skipped</code> field means a manual entry was kept. On failure, keep the same date and rerun later.</li>
-      </ol>
-      <p><strong>Sleep, optional:</strong> choose one source and one main overnight sleep session ending on that date. Exclude Awake and In Bed. Send its first asleep start as <code>sleep_start</code>, last asleep end as <code>sleep_end</code> (ISO 8601 with timezone), and the sum of non-overlapping asleep stage durations in minutes as <code>sleep_minutes</code>. Do not add duplicate Asleep totals to Core/Deep/REM stages. Omit all sleep fields if no session exists. Do not include naps in that session.</p>
-      <p><strong>Other optional fields:</strong> daily sums for <code>distance_km</code> (Walking + Running Distance, km), <code>active_energy_kcal</code> (Active Energy, kcal), <code>exercise_minutes</code> (Exercise Time, min); the latest sample for <code>resting_heart_rate_bpm</code> (count/min) and <code>weight_kg</code> (kg), dated on the sample’s day. Convert units before sending. Use one source per measurement and omit missing fields.</p>
-      <p>Compare your first totals with Health. Summing raw samples from multiple devices does not reproduce Health’s source prioritisation. To change permissions, open the shortcut’s Privacy settings or Health’s sharing settings.</p>
-    </div>
-  </details>
 }

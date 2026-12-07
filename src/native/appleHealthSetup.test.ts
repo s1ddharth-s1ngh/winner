@@ -1,0 +1,70 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { appleShortcutInstallUrl, appleShortcutRunUrl, consumeAppleHealthReturn, readAppleSetup, saveAppleSetup, type AppleShortcutConfiguration } from './appleHealthSetup'
+
+afterEach(() => vi.unstubAllGlobals())
+const config: AppleShortcutConfiguration = {
+  version: 1, token: `wfl_${'a'.repeat(64)}`,
+  endpoint: 'https://example.supabase.co/functions/v1/ingest-health', timezone: 'Asia/Calcutta',
+}
+
+describe('Apple Health automatic setup', () => {
+  it('only installs from an actual Apple share-link shape', () => {
+    const link = `https://www.icloud.com/shortcuts/${'a'.repeat(32)}`
+    expect(appleShortcutInstallUrl(link)).toBe(link)
+    for (const invalid of [undefined, '', 'shortcuts://create-shortcut', 'https://evil.test/shortcuts/abc', `${link}?token=secret`, `${link}#secret`, link.replace('www.icloud.com', 'www.icloud.com.evil.test'), link.replace('https:', 'http:')]) expect(appleShortcutInstallUrl(invalid)).toBeNull()
+  })
+  it('passes configuration to Shortcuts without asking the user to copy or type it', () => {
+    const url = new URL(appleShortcutRunUrl('https://winner.test/winner/settings?login=secret#private', config))
+    expect(url.protocol).toBe('shortcuts:')
+    expect(url.hostname).toBe('x-callback-url')
+    expect(url.searchParams.get('name')).toBe('Winner for Life sync')
+    expect(url.searchParams.get('input')).toBe('text')
+    expect(JSON.parse(url.searchParams.get('text')!)).toEqual(config)
+    for (const field of ['x-success', 'x-cancel', 'x-error']) {
+      const back = new URL(url.searchParams.get(field)!)
+      expect(back.origin + back.pathname).toBe('https://winner.test/winner/settings')
+      expect([...back.searchParams.keys()]).toEqual(['healthReturn'])
+      expect(back.hash).toBe('')
+      expect(back.href).not.toContain(config.token)
+    }
+  })
+  it('runs an existing shortcut without resending account credentials', () => {
+    const url = new URL(appleShortcutRunUrl('https://winner.test/'))
+    expect(url.searchParams.has('text')).toBe(false)
+    expect(url.searchParams.has('input')).toBe(false)
+  })
+  it('rejects insecure endpoints and invalid credentials before handoff', () => {
+    for (const changed of [{ token: 'invalid' }, { endpoint: 'http://example.test/functions/v1/ingest-health' }, { endpoint: 'https://example.test/other' }, { endpoint: `${config.endpoint}?secret=value` }, { timezone: 'not/a/timezone' }]) {
+      expect(() => appleShortcutRunUrl('https://winner.test/', { ...config, ...changed })).toThrow()
+    }
+    expect(() => appleShortcutRunUrl('javascript:alert(1)', config)).toThrow()
+  })
+  it('resumes per account without persisting the secret', () => {
+    const values = new Map<string, string>()
+    vi.stubGlobal('localStorage', { getItem: (key: string) => values.get(key), setItem: (key: string, value: string) => values.set(key, value), removeItem: (key: string) => values.delete(key) })
+    saveAppleSetup('alice', { step: 'waiting', tokenId: 'connection-id' })
+    expect(readAppleSetup('alice')).toEqual({ step: 'waiting', tokenId: 'connection-id' })
+    expect(readAppleSetup('bob')).toBeNull()
+    expect([...values.values()].join('')).not.toContain('wfl_')
+    saveAppleSetup('alice', null)
+    expect(readAppleSetup('alice')).toBeNull()
+    values.set('wfl:health:setup:alice', '{invalid')
+    expect(readAppleSetup('alice')).toBeNull()
+    values.set('wfl:health:setup:alice', JSON.stringify({ step: 'waiting' }))
+    expect(readAppleSetup('alice')).toBeNull()
+  })
+  it('still works when browser storage is unavailable', () => {
+    vi.stubGlobal('localStorage', { getItem: () => { throw Error() }, setItem: () => { throw Error() } })
+    expect(readAppleSetup('alice')).toBeNull()
+    expect(() => saveAppleSetup('alice', { step: 'connect' })).not.toThrow()
+  })
+  it('strips shortcut output from callback URLs and treats return as navigation only', () => {
+    const replaceState = vi.fn()
+    vi.stubGlobal('window', {
+      location: { href: 'https://winner.test/winner/settings?healthReturn=returned&result=private&errorMessage=private&errorCode=1&keep=yes' },
+      history: { state: { idx: 1 }, replaceState },
+    })
+    expect(consumeAppleHealthReturn()).toBe('returned')
+    expect(replaceState).toHaveBeenCalledWith({ idx: 1 }, '', 'https://winner.test/winner/settings?keep=yes')
+  })
+})

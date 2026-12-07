@@ -171,6 +171,14 @@ export function createSupabaseRepo(url: string, key: string): Repo {
       return token
     },
 
+    async createAppleHealthConnection() {
+      const token = randomToken()
+      const connection = check(await sb.from('api_tokens')
+        .insert({ label: 'Apple Health', token_hash: await sha256(token) })
+        .select('id, label, created_at, last_used_at').single()) as ApiToken
+      return { token, connection }
+    },
+
     async revokeToken(id) {
       check(await sb.from('api_tokens').delete().eq('id', id))
     },
