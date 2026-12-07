@@ -50,11 +50,13 @@ class Stopped(Exception):
 
 
 class Runtime:
-    def __init__(self, samples=None, config=None, saved=None, shortcuts_folder_exists=False):
+    def __init__(self, samples=None, config=None, saved=None, shortcuts_folder_exists=False, context=None):
         self.samples = samples or {}
         self.config = config
         self.saved = saved
         self.shortcuts_folder_exists = shortcuts_folder_exists
+        self.context = context
+        self.health_reads = 0
         self.opened_urls = []
         self.variables, self.outputs, self.uploads, self.alerts = {}, {}, [], []
         self.actions = builder.build()['WFWorkflowActions']
@@ -133,6 +135,7 @@ class Runtime:
                 continue
             if name == 'gettext': result = v('WFTextActionText')
             elif name == 'number': result = v('WFNumberActionNumber')
+            elif name == 'count': result = len(v('Input') or [])
             elif name == 'setvariable': self.variables[p['WFVariableName']] = v('WFInput')
             elif name == 'dictionary': result = v('WFItems')
             elif name == 'detect.dictionary': result = json.loads(v('WFInput')) if isinstance(v('WFInput'), str) else v('WFInput')
@@ -157,14 +160,20 @@ class Runtime:
             elif name == 'gettimebetweendates': result = timestamp(v('WFInput')) - timestamp(v('WFTimeUntilFromDate'))
             elif name == 'format.date': result = v('WFDate')
             elif name == 'filter.health.quantity':
-                kind = p['WFContentItemFilter']['Value']['WFActionParameterFilterTemplates'][0]['Values']['Enumeration']['Value']
-                result = sorted(self.samples.get(kind, []), key=lambda row: row['Start Date'])
+                self.health_reads += 1
+                filters = p['WFContentItemFilter']['Value']['WFActionParameterFilterTemplates']
+                kind = filters[0]['Values']['Enumeration']['Value']
+                date_filter = filters[1]
+                assert date_filter['Operator'] == 1001 and date_filter['Values']['Unit'] == 16
+                cutoff = timestamp('2026-12-07T20:00:00Z') - float(date_filter['Values']['Number']) * 86400
+                result = sorted((row for row in self.samples.get(kind, []) if timestamp(row['Start Date']) >= cutoff), key=lambda row: row['Start Date'])
             elif name == 'properties.health.quantity': result = v('WFInput')[p['WFContentItemPropertyName']]
             elif name == 'downloadurl':
                 assert v('WFURL') == builder.ENDPOINT
                 assert v('WFHTTPHeaders')['Authorization'].startswith('Bearer wfl_')
                 if p['WFHTTPMethod'] == 'GET':
                     result = {'ok': True, 'since': '2026-12-05T08:00:00Z', 'days': [{'date': day, 'start': timestamp(day + 'T00:00:00Z'), 'end': timestamp(end)} for day, end in [('2026-12-06', '2026-12-07T00:00:00Z'), ('2026-12-07', '2026-12-07T20:00:00Z')]]}
+                    if self.context is not None: result = self.context
                 else:
                     self.uploads.append(v('WFJSONValues'))
                     result = {'ok': True}
@@ -231,7 +240,7 @@ class ShortcutTests(unittest.TestCase):
         self.assertEqual(json.loads(run.saved), json.loads(CONFIG))
         resumed = Runtime(saved=run.saved, shortcuts_folder_exists=False).run()
         self.assertEqual(resumed.opened_urls, [])
-        self.assertIn('No activity', resumed.alerts[-1])
+        self.assertIn('[HEALTH-EMPTY]', resumed.alerts[-1])
 
     def test_file_actions_use_the_same_portable_local_root(self):
         actions = {a['WFWorkflowActionIdentifier']: a['WFWorkflowActionParameters'] for a in builder.build()['WFWorkflowActions']}
@@ -260,7 +269,47 @@ class ShortcutTests(unittest.TestCase):
     def test_empty_health_never_sends_fake_zeros_or_receipts(self):
         run = Runtime(config=CONFIG).run()
         self.assertEqual(run.uploads, [])
-        self.assertIn('No activity', run.alerts[-1])
+        self.assertIn('[HEALTH-EMPTY]', run.alerts[-1])
+
+    def test_missing_server_days_is_not_reported_as_empty_health(self):
+        for days in (None, [], [{'date': '2026-12-07'}]):
+            run = Runtime(config=CONFIG, context={'ok': True, 'days': days}).run()
+            self.assertEqual(run.uploads, [])
+            self.assertEqual(run.health_reads, 0)
+            self.assertIn('[SYNC-DATES]', run.alerts[-1])
+
+    def test_broad_query_does_not_upload_old_or_future_samples(self):
+        rows = [sample('2026-12-04T08:00:00Z', '2026-12-04T09:00:00Z', 800), sample('2026-12-07T21:00:00Z', '2026-12-07T21:05:00Z', 100)]
+        run = Runtime({'Steps': rows}, config=CONFIG).run()
+        self.assertEqual(run.uploads, [])
+        self.assertIn('steps 2', run.alerts[-1])
+        self.assertIn('[HEALTH-EXCLUDED]', run.alerts[-1])
+
+    def test_old_history_outside_query_is_not_read(self):
+        rows = [sample('2026-11-01T08:00:00Z', '2026-11-01T09:00:00Z', 800)]
+        run = Runtime({'Steps': rows}, config=CONFIG).run()
+        self.assertEqual(run.uploads, [])
+        self.assertIn('[HEALTH-EMPTY]', run.alerts[-1])
+
+    def test_timezone_boundaries_preserve_overnight_sleep_and_midnight_steps(self):
+        context = {'ok': True, 'days': [
+            {'date': '2026-12-06', 'start': timestamp('2026-12-05T18:30:00Z'), 'end': timestamp('2026-12-06T18:30:00Z')},
+            {'date': '2026-12-07', 'start': timestamp('2026-12-06T18:30:00Z'), 'end': timestamp('2026-12-07T18:30:00Z')},
+        ]}
+        run = Runtime({'Steps': [sample('2026-12-06T18:30:00Z', '2026-12-06T18:35:00Z', 42)],
+                       'Sleep': [sample('2026-12-05T17:30:00Z', '2026-12-06T01:30:00Z', 'Asleep')]}, config=CONFIG, context=context).run()
+        self.assertEqual(len(run.uploads), 2)
+        self.assertEqual(run.uploads[0]['date'], '2026-12-06')
+        self.assertEqual(run.uploads[0]['sleep_minutes'], '480')
+        self.assertEqual(run.uploads[0]['steps'], '')
+        self.assertEqual(float(run.uploads[1]['steps']), 42)
+        self.assertEqual(run.uploads[1]['sleep_minutes'], '')
+
+    def test_unrecognized_sleep_is_distinguished_from_no_samples(self):
+        run = Runtime({'Sleep': [sample('2026-12-06T23:00:00Z', '2026-12-07T07:00:00Z', 'Unknown')]}, config=CONFIG).run()
+        self.assertEqual(run.uploads, [])
+        self.assertIn('sleep 1', run.alerts[-1])
+        self.assertIn('[HEALTH-EXCLUDED]', run.alerts[-1])
 
     def test_same_day_totals_choose_one_source_and_preserve_missing_fields(self):
         rows = [sample('2026-12-07T08:00:00Z', '2026-12-07T09:00:00Z', 500), sample('2026-12-07T10:00:00Z', '2026-12-07T11:00:00Z', 400), sample('2026-12-07T08:00:00Z', '2026-12-07T09:00:00Z', 800, 'iPhone'), sample('2026-12-06T10:00:00Z', '2026-12-06T11:00:00Z', 120)]

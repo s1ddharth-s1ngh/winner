@@ -2,6 +2,16 @@
   "source": "https://github.com/frontboat/shortcutkit/tree/4103bf3f05fdaaeeb2e82bd252ba8e35e979b416",
   "description": "Subset of captured native WorkflowKit parameter classes and enum wire values. HealthKit actions are unavailable in the macOS capture and excluded. Legacy If parameters are tested separately.",
   "actions": {
+    "is.workflow.actions.count": {
+      "parameters": {
+        "Input": "WFVariablePickerParameter",
+        "WFCountType": "WFEnumerationParameter"
+      },
+      "enumerations": {
+        "WFCountType": ["Items", "Characters", "Words", "Sentences", "Lines"]
+      },
+      "required_input": "Input"
+    },
     "is.workflow.actions.alert": {
       "parameters": {
         "WFAlertActionTitle": "WFTextInputParameter",

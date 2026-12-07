@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ENDPOINT = 'https://polaqebdiwycachxrdpb.supabase.co/functions/v1/ingest-health'
 APP = 'https://s1ddharth-s1ngh.github.io/winner/settings'
 NAME = 'Winner for Life sync'
-RELEASE = 3
+RELEASE = 4
 # A portable Files-provider root, without a device bookmark or an iCloud dependency.
 # Both read and save must explicitly select the same location. A missing default
 # Shortcuts folder throws before WFFileErrorIfNotFound can handle a missing file.
@@ -120,7 +120,10 @@ class Workflow:
         return self.action('properties.health.quantity', WFInput=sample, WFContentItemPropertyName=property)
 
     def epoch(self, date):
-        return self.action('gettimebetweendates', WFTimeUntilFromDate=var('Epoch'), WFInput=date, WFTimeUntilUnit='Seconds')
+        return self.action('gettimebetweendates', WFTimeUntilFromDate=var('Epoch'), WFInput=typed(date, 'WFDateContentItem'), WFTimeUntilUnit='Seconds')
+
+    def count(self, value):
+        return self.action('count', Input=value, WFCountType='Items')
 
     def iso(self, date):
         return self.action('format.date', WFDate=date, WFDateFormatStyle='ISO 8601', WFISO8601IncludeTime=True)
@@ -151,8 +154,8 @@ class Workflow:
         self.action('repeat.each', GroupingIdentifier=group, WFControlFlowMode=2)
         self.depth -= 1
 
-    def fail(self, message):
-        self.action('alert', WFAlertActionTitle='Winner', WFAlertActionMessage=string(message), WFAlertActionCancelButtonShown=False)
+    def fail(self, *message):
+        self.action('alert', WFAlertActionTitle=f'Winner • sync v{RELEASE}', WFAlertActionMessage=string(*message), WFAlertActionCancelButtonShown=False)
         self.action('exit')
 
     def dictionary(self):
@@ -162,7 +165,10 @@ class Workflow:
         return self.action('filter.health.quantity', WFContentItemFilter={
             'Value': {'WFActionParameterFilterPrefix': 1, 'WFContentPredicateBoundedDate': False, 'WFActionParameterFilterTemplates': [
                 {'Bounded': True, 'Operator': 4, 'Property': 'Type', 'Removable': False, 'Values': {'Enumeration': {'Value': kind, 'WFSerializationType': 'WFStringSubstitutableState'}}},
-                {'Bounded': True, 'Operator': 2, 'Property': 'Start Date', 'Removable': True, 'Values': {'Date': var('QueryStart')}},
+                # Health's native relative-date row uses calendar unit 16 (days).
+                # Query a broad window without a server-date variable in this picker;
+                # exact profile-timezone boundaries are applied below before sending.
+                {'Bounded': True, 'Operator': 1001, 'Property': 'Start Date', 'Removable': False, 'Values': {'Number': '7', 'Unit': 16}},
             ]}, 'WFSerializationType': 'WFContentPredicateTableTemplate',
         }, WFContentItemSortProperty='Start Date', WFContentItemSortOrder='Oldest First', WFContentItemLimitEnabled=False)
 
@@ -227,7 +233,8 @@ def build():
     with w.condition(w.get(context, 'ok'), 5, 1, numeric=True):
         w.fail('Winner could not verify this connection. Return to Winner and connect again.')
     w.set('Days', w.get(context, 'days'))
-    w.set('QueryStart', w.action('date', WFDateActionMode='Specified Date', WFDateActionDate=w.get(context, 'since')))
+    with w.condition(w.count(var('Days')), 5, 2, numeric=True):
+        w.fail('Winner did not return the two sync dates. Return to Winner and try again. [SYNC-DATES]')
     w.set('Epoch', w.action('date', WFDateActionMode='Specified Date', WFDateActionDate='1970-01-01T00:00:00Z'))
     w.set('Sent', 0)
     # Fetch once per type; bound every date and sleep session using server-provided
@@ -235,11 +242,20 @@ def build():
     w.set('StepSamples', w.samples('Steps'))
     w.set('FlightSamples', w.samples('Flights Climbed'))
     w.set('SleepSamples', w.samples('Sleep'))
+    for name in ('Step', 'Flight', 'Sleep'):
+        w.set(name + 'Count', w.count(var(name + 'Samples')))
+    total = w.math(w.math(var('StepCount'), '+', var('FlightCount')), '+', var('SleepCount'))
+    with w.condition(total, 4, 0, numeric=True):
+        w.fail('Health returned no steps, stairs or sleep samples from the last 7 days. Keep your iPhone unlocked and check Health access for this shortcut. [HEALTH-EMPTY]')
 
     with w.each(var('Days')) as day:
         w.set('Day', day)
         w.set('DayStart', w.get(var('Day'), 'start'))
         w.set('DayEnd', w.get(var('Day'), 'end'))
+        with w.condition(var('DayStart'), 0, 1000000000, numeric=True):
+            w.fail('Winner returned an invalid sync date. No activity was sent. [SYNC-DATES]')
+        with w.condition(var('DayEnd'), 0, var('DayStart'), numeric=True):
+            w.fail('Winner returned an invalid sync window. No activity was sent. [SYNC-DATES]')
         w.set('HasData', 0)
         for field, samples in [('Steps', 'StepSamples'), ('Flights', 'FlightSamples')]:
             w.set(field, '')
@@ -318,7 +334,7 @@ def build():
                 w.fail('Winner could not save your activity. Please return to Winner and try syncing again.')
             w.set('Sent', 1)
     with w.condition(var('Sent'), 4, 0, numeric=True):
-        w.fail('No activity was available to send. Allow Health access for this shortcut and try again with your iPhone unlocked.')
+        w.fail('Health samples were found, but none could be included for today or yesterday in your Winner timezone. Samples: steps ', var('StepCount'), ', stairs ', var('FlightCount'), ', sleep ', var('SleepCount'), '. Check your profile timezone. Sleep needs recognized asleep stages. [HEALTH-EXCLUDED]')
     # A fixed output prevents x-success from leaking any health data or configuration.
     w.action('output', WFOutput=string('done'), WFNoOutputSurfaceBehavior='Do Nothing')
     return {

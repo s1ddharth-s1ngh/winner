@@ -7,6 +7,16 @@ Winner now ships a signed, installable **Winner for Life sync.shortcut** in
 The workflow is generated and tested with synthetic samples; native iPhone execution
 has not yet been verified. `assets/shortcuts/manifest.json` records this explicitly.
 
+Release 4 replaces the Health query's server-date predicate with the native
+"Start Date is in the last 7 days" row (operator 1001, calendar unit 16).
+Exact yesterday/today boundaries are still enforced before uploading; the broader
+read does not import older days. Sample date operands are explicitly typed as dates.
+Missing server days, zero Health samples, and samples excluded during processing
+now have separate, versioned diagnostics. Sample counts stay in the on-device alert,
+never in callback URLs. The deployed server source was checked against the local
+receiver. The owner's empty-result failure has not been reproduced on an iPhone;
+this query compatibility change still needs device confirmation.
+
 Release 3 fixes native parameter serialization on the setup path: Match Text takes
 `text`, not `WFText`; If subjects read from dictionaries are explicitly coerced to
 Text/Number before comparison. Variable values in text/date fields use token strings.
@@ -19,7 +29,7 @@ the previous malformed fields. These checks are not an iPhone runtime.
 There is no configuration file to install by hand. Connect passes account JSON to
 Shortcut Input; the shortcut validates it, writes `Winner-health.json`, and then
 reads Health. Running it directly before Connect follows the no-file branch back to
-Settings. Replace the installed shortcut with release 3, then tap Connect again.
+Settings. Replace the installed shortcut with release 4, then tap Connect again.
 
 Release 2 fixes the missing-location failure reported on the owner's iPhone. File
 actions explicitly use the portable **On My iPhone** provider root, rather than the
@@ -149,6 +159,7 @@ The website cannot create personal automations or accept Apple's permissions for
 - [Apple: signing](https://support.apple.com/en-hk/guide/shortcuts-mac/-apd455c82f02/mac)
 - [Shortcuty signing API](https://github.com/Shortcuty/Signing-Server-API-Documentation)
 - [Native Health action schemas](https://github.com/viticci/shortcuts-playground-plugin/blob/main/codex/skills/shortcuts-playground/HEALTHKIT.md)
+- [iPhone-exported relative Health query example](https://zenn.dev/daimo0120/articles/01c7833a42e9c8?locale=en)
 - [Filter schemas](https://github.com/viticci/shortcuts-playground-plugin/blob/main/codex/skills/shortcuts-playground/FILTERS.md)
 - [Control-flow serialization](https://github.com/electrikmilk/cherri/blob/v2.4.0/shortcutgen.go)
 - [Native local Files read/save references](https://gist.github.com/extratone/6fbdc1f9a7aec97bdbe9fbd3a90d6fd9/9ba7d932b57c551fea0cba2de133d898ac3819cd)
