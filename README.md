@@ -31,12 +31,18 @@ with sample friends is available (invite code `DEMO42`).
 |---|---|
 | `npm run dev` | Dev server |
 | `npm run build` | Typecheck + production build (PWA) |
+| `npm run build:pages` | Build and validate the `/winner/` release for GitHub Pages |
 | `npm test` | Unit tests (scoring, streaks, badges, ranking, ingest validation) |
 | `npm run test:db` | Applies all migrations to in-memory Postgres and checks RLS |
 | `npm run lint` | ESLint |
 | `npm run icons` | Regenerate PWA icons from `public/favicon.svg` |
 
 ## Where things live
+
+GitHub Pages releases use `npm run build:pages`. This keeps the subdirectory in the
+build command itself and checks generated asset URLs and PWA scope before upload.
+Use `npm run build` for root-hosted or native builds. Pages publishing is managed
+by `.github/workflows/deploy.yml`; do not upload a root build to the `gh-pages` branch.
 
 - `src/config/scoring.ts` — every game number (stars, bonuses, streak rules, goals)
 - `src/config/badges.ts` — badge catalogue

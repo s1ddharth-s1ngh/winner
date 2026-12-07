@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:pages": "tsc --noEmit && vite build --base=/winner/ && node scripts/check-pages-build.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",

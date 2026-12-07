@@ -26,7 +26,9 @@ export default defineConfig({
           { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { navigateFallbackDenylist: [/^\/functions\//] },
+      // Shortcut installation must download the signed file, even after the PWA
+      // starts controlling navigation under the GitHub Pages subdirectory.
+      workbox: { navigateFallbackDenylist: [/^\/functions\//, /\/shortcuts\//] },
     }),
   ],
   test: { environment: 'node' },
