@@ -11,7 +11,8 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  # Use a fresh group after GitHub orphaned runs in the original pages queue.
+  group: pages-v2
   cancel-in-progress: true
 
 jobs:
