@@ -138,7 +138,7 @@ export default function AppleHealthCard() {
     </> : <>
       {!ready ? <p className="mt-3 text-sm text-muted">Apple Health is available when you sign in to the connected app. This is the local demo.</p>
         : !iphone ? <p className="mt-3 text-sm text-muted">Open Winner on your iPhone to connect Apple Health.</p>
-          : !installUrl ? <p className="mt-3 text-sm text-muted">Easy setup is not available yet. You can still add your activity in Winner.</p>
+          : !installUrl ? <p className="mt-3 text-sm text-muted">The Winner shortcut is not available to install yet. Apple Health setup will appear here when it’s ready. You can still add activity manually.</p>
             : <div className="mt-4 rounded-2xl bg-surface-2 p-4">
               <ol className="space-y-3 text-sm">
                 <li className="flex gap-3"><span className="font-bold text-brand">1</span><span><strong>Add the Winner shortcut</strong><span className="mt-0.5 block text-muted">Tap Add Shortcut when Apple opens it.</span></span></li>
@@ -155,11 +155,6 @@ export default function AppleHealthCard() {
               <p className="mt-3 text-xs text-muted">By connecting, you send the Health data you allow to your Winner account. Steps, stairs and sleep follow your group sharing settings. Other measurements stay private.</p>
             </div>}
     </>}
-
-    {!connected && !installUrl && ready && iphone && !!tokens.data?.length && <Button
-      icon={RefreshCw} className="mt-4 w-full" loading={sync.busy} disabled={!!tokens.error}
-      onClick={() => sync.run(pending ? [pending] : tokens.data ?? [])}
-    >Run existing shortcut</Button>}
 
     {sync.busy && <div className="mt-3 text-sm text-muted" role="status">
       <p>Approve the permissions in Shortcuts. We’ll check for your data when you return.</p>

@@ -38,7 +38,10 @@ export function appleShortcutRunUrl(returnUrl: string, configuration?: AppleShor
     url.searchParams.set('input', 'text')
     url.searchParams.set('text', JSON.stringify(configuration))
   }
-  return url.href
+  // URLSearchParams serializes spaces as '+' for HTML forms. Apple's custom URL
+  // handler uses percent decoding, so '+' becomes part of the shortcut's name.
+  // Literal plus signs are already %2B and are intentionally left untouched.
+  return url.href.replace(/\+/g, '%20')
 }
 
 export type AppleSetup = { step: 'connect' } | { step: 'waiting'; tokenId: string }

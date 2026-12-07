@@ -33,6 +33,19 @@ describe('Apple Health automatic setup', () => {
     expect(url.searchParams.has('text')).toBe(false)
     expect(url.searchParams.has('input')).toBe(false)
   })
+  it('uses percent-encoded spaces for Apple, which does not decode form-style plus signs', () => {
+    const href = appleShortcutRunUrl('https://winner.test/my+app/settings', config)
+    // Deliberately avoid URLSearchParams: its form decoding masked this iOS regression.
+    const query = Object.fromEntries(href.slice(href.indexOf('?') + 1).split('&').map((part) => {
+      const [key, value] = part.split('=')
+      return [decodeURIComponent(key), decodeURIComponent(value)]
+    }))
+    expect(query.name).toBe('Winner for Life sync')
+    expect(href).toContain('name=Winner%20for%20Life%20sync')
+    expect(href).not.toContain('+')
+    expect(JSON.parse(query.text)).toEqual(config)
+    expect(new URL(query['x-success']).pathname).toBe('/my+app/settings')
+  })
   it('rejects insecure endpoints and invalid credentials before handoff', () => {
     for (const changed of [{ token: 'invalid' }, { endpoint: 'http://example.test/functions/v1/ingest-health' }, { endpoint: 'https://example.test/other' }, { endpoint: `${config.endpoint}?secret=value` }, { timezone: 'not/a/timezone' }]) {
       expect(() => appleShortcutRunUrl('https://winner.test/', { ...config, ...changed })).toThrow()
