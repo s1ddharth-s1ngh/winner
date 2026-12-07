@@ -2,7 +2,7 @@
 export const APPLE_SHORTCUT_NAME = 'Winner for Life sync'
 
 /** Bundled, signed file keeps installation available without a separately published iCloud link. */
-export const APPLE_SHORTCUT_RELEASE = 2
+export const APPLE_SHORTCUT_RELEASE = 3
 export const APPLE_SHORTCUT_DOWNLOAD = `${import.meta.env.BASE_URL}shortcuts/Winner%20for%20Life%20sync.shortcut?v=${APPLE_SHORTCUT_RELEASE}`
 
 export function appleShortcutInstallUrl(value: string | undefined): string | null {

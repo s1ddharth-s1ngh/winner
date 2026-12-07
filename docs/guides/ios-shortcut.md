@@ -7,11 +7,25 @@ Winner now ships a signed, installable **Winner for Life sync.shortcut** in
 The workflow is generated and tested with synthetic samples; native iPhone execution
 has not yet been verified. `assets/shortcuts/manifest.json` records this explicitly.
 
+Release 3 fixes native parameter serialization on the setup path: Match Text takes
+`text`, not `WFText`; If subjects read from dictionaries are explicitly coerced to
+Text/Number before comparison. Variable values in text/date fields use token strings.
+It also uses the native rounding wire value `Ones Place` (shown as Integer in the UI)
+and declares Shortcut Input usage. The 15 Python checks now include a pinned subset
+of independently captured WorkflowKit metadata in
+`scripts/fixtures/shortcut-native-parameters.json`, plus regression cases rejecting
+the previous malformed fields. These checks are not an iPhone runtime.
+
+There is no configuration file to install by hand. Connect passes account JSON to
+Shortcut Input; the shortcut validates it, writes `Winner-health.json`, and then
+reads Health. Running it directly before Connect follows the no-file branch back to
+Settings. Replace the installed shortcut with release 3, then tap Connect again.
+
 Release 2 fixes the missing-location failure reported on the owner's iPhone. File
 actions explicitly use the portable **On My iPhone** provider root, rather than the
 implicit Shortcuts/iCloud folder. The download URL includes the release number so a
-cached release 1 file is not reused. Replace the installed shortcut with release 2,
-then reconnect from Winner. Publishing the website cannot update an installed shortcut.
+cached old file is not reused. Updating from release 1 requires reconnecting from
+Winner. Publishing the website cannot update an installed shortcut.
 
 User flow:
 
@@ -139,3 +153,5 @@ The website cannot create personal automations or accept Apple's permissions for
 - [Control-flow serialization](https://github.com/electrikmilk/cherri/blob/v2.4.0/shortcutgen.go)
 - [Native local Files read/save references](https://gist.github.com/extratone/6fbdc1f9a7aec97bdbe9fbd3a90d6fd9/9ba7d932b57c551fea0cba2de133d898ac3819cd)
 - [File action parameter catalogue](https://studio.shortcuty.app/docs/actions/)
+- [Native parameter encodings](https://github.com/frontboat/shortcutkit/blob/main/docs/shortcut-file-format.md)
+- [Dictionary If typing reproduced on Apple devices](https://github.com/lumpinif/Homebot/blob/main/docs/DESIGN.md#182-shortcut-flow)

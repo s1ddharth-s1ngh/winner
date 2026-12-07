@@ -4,6 +4,7 @@ Native action schemas: Apple Shortcuts exports documented in docs/guides/ios-sho
 Uses only built-in actions; no JavaScript execution or third-party iPhone app.
 """
 from contextlib import contextmanager
+from copy import deepcopy
 from pathlib import Path
 import json
 import plistlib
@@ -13,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ENDPOINT = 'https://polaqebdiwycachxrdpb.supabase.co/functions/v1/ingest-health'
 APP = 'https://s1ddharth-s1ngh.github.io/winner/settings'
 NAME = 'Winner for Life sync'
-RELEASE = 2
+RELEASE = 3
 # A portable Files-provider root, without a device bookmark or an iCloud dependency.
 # Both read and save must explicitly select the same location. A missing default
 # Shortcuts folder throws before WFFileErrorIfNotFound can handle a missing file.
@@ -27,6 +28,18 @@ LOCAL_STORAGE = {
     'displayName': 'On My iPhone',
 }
 
+# Text/date fields serialize variable references as WFTextTokenString. Variable
+# pickers and numeric fields use attachments instead (native WorkflowKit schema).
+TEXT_PARAMETERS = {
+    'conditional': {'WFConditionalActionString'},
+    'text.match': {'text', 'WFMatchTextPattern'},
+    'getvalueforkey': {'WFDictionaryKey'},
+    'setvalueforkey': {'WFDictionaryKey', 'WFDictionaryValue'},
+    'date': {'WFDateActionDate'},
+    'gettimebetweendates': {'WFTimeUntilFromDate', 'WFInput'},
+    'format.date': {'WFDate'},
+}
+
 
 def ref(value):
     return {'Value': value, 'WFSerializationType': 'WFTextTokenAttachment'}
@@ -34,6 +47,15 @@ def ref(value):
 
 def var(name):
     return ref({'Type': 'Variable', 'VariableName': name})
+
+
+def typed(value, content_class):
+    result = deepcopy(value)
+    result['Value'].setdefault('Aggrandizements', []).append({
+        'Type': 'WFCoercionVariableAggrandizement',
+        'CoercionItemClass': content_class,
+    })
+    return result
 
 
 def string(*parts):
@@ -65,6 +87,10 @@ class Workflow:
         return str(uuid.uuid5(uuid.NAMESPACE_URL, f'winner-health-v1/{self.serial}')).upper()
 
     def action(self, action, **params):
+        for key in TEXT_PARAMETERS.get(action, ()):
+            value = params.get(key)
+            if isinstance(value, dict) and value.get('WFSerializationType') == 'WFTextTokenAttachment':
+                params[key] = string(value)
         identity = self.uid()
         params['UUID'] = identity
         self.actions.append({'WFWorkflowActionIdentifier': f'is.workflow.actions.{action}', 'WFWorkflowActionParameters': params})
@@ -102,6 +128,10 @@ class Workflow:
     @contextmanager
     def condition(self, value, operator=100, compare=None, numeric=False):
         group = self.uid()
+        # Dictionary values have no fixed type. Without an explicit coercion iOS
+        # can discard the comparison and report an unfilled parameter on import.
+        if compare is not None:
+            value = typed(value, 'WFNumberContentItem' if numeric else 'WFStringContentItem')
         params = {'GroupingIdentifier': group, 'WFControlFlowMode': 0, 'WFInput': {'Type': 'Variable', 'Variable': value}, 'WFCondition': operator}
         if compare is not None:
             params['WFNumberValue' if numeric else 'WFConditionalActionString'] = compare
@@ -153,7 +183,7 @@ class Workflow:
         # Recognized English/Italian stage labels only. Unknown/awake/in-bed values
         # are omitted instead of being mistaken for sleep. Validate other locales on device.
         value = self.detail(sample, 'Value')
-        return self.action('text.match', WFText=value, WFMatchTextPattern='(?i)^(?:asleep(?:\\s.*)?|core|deep|rem|sonno(?:\\s.*)?|addormentato(?:\\s.*)?|profondo|leggero|principale)$', WFMatchTextCaseSensitive=False)
+        return self.action('text.match', text=value, WFMatchTextPattern='(?i)^(?:asleep(?:\\s.*)?|core|deep|rem|sonno(?:\\s.*)?|addormentato(?:\\s.*)?|profondo|leggero|principale)$', WFMatchTextCaseSensitive=False)
 
     def keep_sleep(self):
         with self.condition(var('SessionSeconds'), 2, var('BestSeconds'), numeric=True):
@@ -183,7 +213,7 @@ def build():
     with w.condition(var('Endpoint'), 5, ENDPOINT):
         w.fail('This shortcut can only connect to Winner. Open Winner to set it up.')
     w.set('Token', w.get(var('Configuration'), 'token'))
-    valid = w.action('text.match', WFText=var('Token'), WFMatchTextPattern='^wfl_[0-9a-f]{64}$', WFMatchTextCaseSensitive=True)
+    valid = w.action('text.match', text=var('Token'), WFMatchTextPattern='^wfl_[0-9a-f]{64}$', WFMatchTextCaseSensitive=True)
     with w.condition(valid, 101):
         w.fail('Open Winner and tap Connect Apple Health to prepare your connection.')
     # Only validated input is persisted, never echoed as shortcut output.
@@ -276,7 +306,7 @@ def build():
                 w.set('SleepStart', w.iso(var('BestStart')))
                 w.set('SleepEnd', w.iso(var('BestEnd')))
                 minutes = w.math(var('BestSeconds'), '/', 60)
-                w.set('SleepMinutes', w.action('round', WFInput=minutes, WFRoundTo='Integer', WFRoundMode='Normal'))
+                w.set('SleepMinutes', w.action('round', WFInput=minutes, WFRoundTo='Ones Place', WFRoundMode='Normal'))
                 w.set('HasData', 1)
 
         with w.condition(var('HasData'), 4, 1, numeric=True):
@@ -296,6 +326,7 @@ def build():
         'WFWorkflowMinimumClientVersion': 900, 'WFWorkflowMinimumClientVersionString': '900',
         'WFWorkflowIcon': {'WFWorkflowIconStartColor': 4282601983, 'WFWorkflowIconGlyphNumber': 61440},
         'WFWorkflowTypes': [], 'WFWorkflowInputContentItemClasses': ['WFStringContentItem'],
+        'WFWorkflowHasShortcutInputVariables': True,
         'WFWorkflowImportQuestions': [], 'WFWorkflowActions': w.actions,
     }
 

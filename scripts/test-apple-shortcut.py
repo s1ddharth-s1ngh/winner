@@ -11,6 +11,35 @@ spec = importlib.util.spec_from_file_location('builder', Path(__file__).with_nam
 builder = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(builder)
 
+NATIVE_SCHEMA = json.loads(Path(__file__).with_name('fixtures').joinpath('shortcut-native-parameters.json').read_text())['actions']
+
+
+def validate_native_parameters(workflow):
+    """Check exported wire shapes against native metadata, not our simulator."""
+    for action in workflow['WFWorkflowActions']:
+        name, params = action['WFWorkflowActionIdentifier'], action['WFWorkflowActionParameters']
+        schema = NATIVE_SCHEMA.get(name)
+        if schema:
+            for key, value in params.items():
+                if key in ('UUID', 'GroupingIdentifier', 'WFControlFlowMode') or (name.endswith('.documentpicker.open') and key == 'WFShowFilePicker'):
+                    continue
+                assert key in schema['parameters'], f'{name}: unknown parameter {key}'
+                kind = schema['parameters'][key]
+                if kind in ('WFTextInputParameter', 'WFDateFieldParameter', 'WFRegexFieldParameter'):
+                    assert isinstance(value, str) or isinstance(value, dict) and value.get('WFSerializationType') == 'WFTextTokenString', f'{name}.{key}: text/date field needs a token string'
+                if key in schema.get('enumerations', {}) and isinstance(value, str):
+                    assert value in schema['enumerations'][key], f'{name}.{key}: invalid wire value {value}'
+            if name.endswith('.text.match'):
+                assert params.get('text'), 'Match Text requires the native text parameter'
+        if name.endswith('.conditional') and params['WFControlFlowMode'] == 0 and params['WFCondition'] not in (100, 101):
+            numeric = 'WFNumberValue' in params
+            subject = params['WFInput']['Variable']['Value']
+            expected = 'WFNumberContentItem' if numeric else 'WFStringContentItem'
+            assert any(a.get('CoercionItemClass') == expected for a in subject.get('Aggrandizements', [])), 'If comparison needs an explicitly typed subject'
+            if not numeric:
+                value = params['WFConditionalActionString']
+                assert isinstance(value, str) or value.get('WFSerializationType') == 'WFTextTokenString', 'If text comparison needs a token string'
+
 
 def timestamp(value):
     return datetime.fromisoformat(value.replace('Z', '+00:00')).timestamp()
@@ -50,10 +79,17 @@ class Runtime:
         kind, body = value.get('WFSerializationType'), value.get('Value')
         if kind == 'WFTextTokenAttachment':
             if body['Type'] == 'ActionOutput':
-                return self.outputs[body['OutputUUID']]
-            if body['Type'] == 'ExtensionInput':
-                return self.config
-            return self.variables.get(body['VariableName'], '')
+                result = self.outputs[body['OutputUUID']]
+            elif body['Type'] == 'ExtensionInput':
+                result = self.config
+            else:
+                result = self.variables.get(body['VariableName'], '')
+            for conversion in body.get('Aggrandizements', []):
+                if conversion.get('CoercionItemClass') == 'WFNumberContentItem':
+                    result = float(result or 0)
+                elif conversion.get('CoercionItemClass') == 'WFStringContentItem':
+                    result = '' if result is None else str(result)
+            return result
         if kind == 'WFTextTokenString':
             text = body['string']
             for position, ref in sorted(body.get('attachmentsByRange', {}).items(), key=lambda item: int(item[0][1:].split(',')[0]), reverse=True):
@@ -109,7 +145,7 @@ class Runtime:
                 operation = p.get('WFMathOperation', '+')
                 result = {'+': lambda: a + b, '-': lambda: a - b, '\u00f7': lambda: a / b, '\u00d7': lambda: a * b}[operation]()
             elif name == 'round': result = round(float(v('WFInput')))
-            elif name == 'text.match': result = re.findall(p['WFMatchTextPattern'], str(v('WFText')))
+            elif name == 'text.match': result = re.findall(p['WFMatchTextPattern'], str(v('text')))
             elif name in ('documentpicker.open', 'documentpicker.save'):
                 folder = p.get('WFFile' if name == 'documentpicker.open' else 'WFFolder', {})
                 location = folder.get('fileLocation', {})
@@ -152,6 +188,38 @@ def sample(start, end, value, source='Watch'):
 
 
 class ShortcutTests(unittest.TestCase):
+    def test_native_parameter_contract(self):
+        validate_native_parameters(builder.build())
+
+    def test_native_contract_rejects_the_previous_missing_match_input(self):
+        workflow = builder.build()
+        action = next(a for a in workflow['WFWorkflowActions'] if a['WFWorkflowActionIdentifier'].endswith('.text.match'))
+        params = action['WFWorkflowActionParameters']
+        params['WFText'] = params.pop('text')
+        with self.assertRaisesRegex(AssertionError, 'unknown parameter WFText'):
+            validate_native_parameters(workflow)
+
+    def test_native_contract_rejects_untyped_dictionary_comparison(self):
+        workflow = builder.build()
+        action = next(a for a in workflow['WFWorkflowActions'] if a['WFWorkflowActionParameters'].get('WFCondition') == 5)
+        del action['WFWorkflowActionParameters']['WFInput']['Variable']['Value']['Aggrandizements']
+        with self.assertRaisesRegex(AssertionError, 'explicitly typed'):
+            validate_native_parameters(workflow)
+
+    def test_invalid_token_does_not_create_a_configuration_file(self):
+        run = Runtime(config=CONFIG.replace('wfl_', 'invalid_')).run()
+        self.assertIsNone(run.saved)
+        self.assertEqual(run.uploads, [])
+        self.assertIn('prepare your connection', run.alerts[-1])
+
+    def test_invalid_version_does_not_create_a_configuration_file(self):
+        config = json.loads(CONFIG)
+        config['version'] = 9
+        run = Runtime(config=json.dumps(config)).run()
+        self.assertIsNone(run.saved)
+        self.assertEqual(run.uploads, [])
+        self.assertIn('update this connection', run.alerts[-1])
+
     def test_no_input_opens_setup_without_uploading(self):
         run = Runtime(shortcuts_folder_exists=False).run()
         self.assertEqual(run.uploads, [])

@@ -1,0 +1,289 @@
+{
+  "source": "https://github.com/frontboat/shortcutkit/tree/4103bf3f05fdaaeeb2e82bd252ba8e35e979b416",
+  "description": "Subset of captured native WorkflowKit parameter classes and enum wire values. HealthKit actions are unavailable in the macOS capture and excluded. Legacy If parameters are tested separately.",
+  "actions": {
+    "is.workflow.actions.alert": {
+      "parameters": {
+        "WFAlertActionTitle": "WFTextInputParameter",
+        "WFAlertActionMessage": "WFTextInputParameter",
+        "WFAlertActionCancelButtonShown": "WFSwitchParameter"
+      }
+    },
+    "is.workflow.actions.comment": {
+      "parameters": {
+        "WFCommentActionText": "WFTextInputParameter"
+      }
+    },
+    "is.workflow.actions.date": {
+      "parameters": {
+        "WFDateActionMode": "WFDateActionPickerModeParameter",
+        "WFDateActionDate": "WFDateFieldParameter",
+        "WFEventOccurrenceMode": "WFEnumerationParameter",
+        "WFEventOccurrenceSpecifiedYear": "WFDateActionYearPickerParameter"
+      },
+      "enumerations": {
+        "WFEventOccurrenceMode": [
+          "Next Occurrence",
+          "Specified Year"
+        ]
+      }
+    },
+    "is.workflow.actions.detect.dictionary": {
+      "parameters": {
+        "WFInput": "WFVariablePickerParameter"
+      },
+      "required_input": "WFInput"
+    },
+    "is.workflow.actions.dictionary": {
+      "parameters": {
+        "WFItems": "WFDictionaryParameter"
+      }
+    },
+    "is.workflow.actions.documentpicker.open": {
+      "parameters": {
+        "WFFileErrorIfNotFound": "WFSwitchParameter",
+        "WFGetFolderContents": "WFSwitchParameter",
+        "WFFile": "WFFilePickerParameter",
+        "WFGetFilePath": "WFTextInputParameter"
+      },
+      "required_input": "WFFile"
+    },
+    "is.workflow.actions.documentpicker.save": {
+      "parameters": {
+        "WFInput": "WFFilePickerParameter",
+        "WFFolder": "WFFilePickerParameter",
+        "WFAskWhereToSave": "WFSwitchParameter",
+        "WFFileDestinationPath": "WFTextInputParameter",
+        "WFSaveFileOverwrite": "WFSwitchParameter"
+      },
+      "required_input": "WFInput"
+    },
+    "is.workflow.actions.downloadurl": {
+      "parameters": {
+        "WFURL": "WFTextInputParameter",
+        "WFHTTPMethod": "WFEnumerationParameter",
+        "ShowHeaders": "WFExpandingParameter",
+        "WFHTTPHeaders": "WFDictionaryParameter",
+        "WFHTTPBodyType": "WFEnumerationParameter",
+        "WFFormValues": "WFDictionaryParameter",
+        "WFJSONValues": "WFDictionaryParameter",
+        "WFRequestVariable": "WFVariablePickerParameter"
+      },
+      "enumerations": {
+        "WFHTTPMethod": [
+          "GET",
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "WFHTTPBodyType": [
+          "JSON",
+          "Form",
+          "File"
+        ]
+      },
+      "required_input": "WFURL"
+    },
+    "is.workflow.actions.format.date": {
+      "parameters": {
+        "WFDateFormatStyle": "WFEnumerationParameter",
+        "WFRelativeDateFormatStyle": "WFEnumerationParameter",
+        "WFTimeFormatStyle": "WFEnumerationParameter",
+        "WFISO8601IncludeTime": "WFSwitchParameter",
+        "WFDateFormat": "WFCustomDateFormatParameter",
+        "WFDate": "WFDateFieldParameter",
+        "WFLocale": "WFLocalePickerParameter"
+      },
+      "enumerations": {
+        "WFDateFormatStyle": [
+          "None",
+          "Short",
+          "Medium",
+          "Long",
+          "Relative",
+          "RFC 2822",
+          "ISO 8601",
+          "Custom"
+        ],
+        "WFRelativeDateFormatStyle": [
+          "Short",
+          "Medium",
+          "Long"
+        ],
+        "WFTimeFormatStyle": [
+          "None",
+          "Short",
+          "Medium",
+          "Long",
+          "Relative"
+        ]
+      },
+      "required_input": "WFDate"
+    },
+    "is.workflow.actions.gettext": {
+      "parameters": {
+        "WFTextActionText": "WFTextInputParameter"
+      }
+    },
+    "is.workflow.actions.gettimebetweendates": {
+      "parameters": {
+        "WFTimeUntilFromDate": "WFDateFieldParameter",
+        "WFInput": "WFDateFieldParameter",
+        "WFTimeUntilUnit": "WFEnumerationParameter"
+      },
+      "enumerations": {
+        "WFTimeUntilUnit": [
+          "Total Time",
+          "Seconds",
+          "Minutes",
+          "Hours",
+          "Days",
+          "Weeks",
+          "Months",
+          "Years"
+        ]
+      },
+      "required_input": "WFInput"
+    },
+    "is.workflow.actions.getvalueforkey": {
+      "parameters": {
+        "WFGetDictionaryValueType": "WFEnumerationParameter",
+        "WFDictionaryKey": "WFTextInputParameter",
+        "WFInput": "WFVariablePickerParameter"
+      },
+      "enumerations": {
+        "WFGetDictionaryValueType": [
+          "Value",
+          "All Keys",
+          "All Values"
+        ]
+      },
+      "required_input": "WFInput"
+    },
+    "is.workflow.actions.math": {
+      "parameters": {
+        "WFInput": "WFNumberFieldParameter",
+        "WFMathOperation": "WFEnumerationParameter",
+        "WFScientificMathOperation": "WFEnumerationParameter",
+        "WFMathOperand": "WFNumberFieldParameter",
+        "WFScientificMathOperand": "WFNumberFieldParameter"
+      },
+      "enumerations": {
+        "WFMathOperation": [
+          "+",
+          "-",
+          "\u00d7",
+          "\u00f7",
+          "\u2026"
+        ],
+        "WFScientificMathOperation": [
+          "Modulus",
+          "x^2",
+          "x^3",
+          "x^y",
+          "e^x",
+          "10^x",
+          "ln(x)",
+          "log(x)",
+          "\u221ax",
+          "\u221bx",
+          "x!",
+          "sin(x)",
+          "cos(x)",
+          "tan(x)",
+          "abs(x)"
+        ]
+      },
+      "required_input": "WFInput"
+    },
+    "is.workflow.actions.number": {
+      "parameters": {
+        "WFNumberActionNumber": "WFNumberFieldParameter"
+      }
+    },
+    "is.workflow.actions.openurl": {
+      "parameters": {
+        "WFInput": "WFTextInputParameter"
+      },
+      "required_input": "WFInput"
+    },
+    "is.workflow.actions.output": {
+      "parameters": {
+        "WFOutput": "WFTextInputParameter",
+        "WFNoOutputSurfaceBehavior": "WFEnumerationParameter",
+        "WFResponse": "WFTextInputParameter"
+      },
+      "enumerations": {
+        "WFNoOutputSurfaceBehavior": [
+          "Respond",
+          "Do Nothing",
+          "Copy to Clipboard"
+        ]
+      }
+    },
+    "is.workflow.actions.repeat.each": {
+      "parameters": {
+        "WFInput": "WFVariablePickerParameter"
+      }
+    },
+    "is.workflow.actions.round": {
+      "parameters": {
+        "WFInput": "WFNumberFieldParameter",
+        "WFRoundTo": "WFEnumerationParameter",
+        "WFRoundMode": "WFEnumerationParameter",
+        "TenToThePowerOf": "WFNumberFieldParameter"
+      },
+      "enumerations": {
+        "WFRoundTo": [
+          "Millions",
+          "Hundred Thousands",
+          "Ten Thousands",
+          "Thousands",
+          "Hundreds Place",
+          "Tens Place",
+          "Ones Place",
+          "Tenths",
+          "Hundredths",
+          "Thousandths",
+          "Ten Thousandths",
+          "Hundred Thousandths",
+          "Millionths",
+          "Ten Millionths",
+          "Hundred Millionths",
+          "Billionths",
+          "10 ^"
+        ],
+        "WFRoundMode": [
+          "Normal",
+          "Always Round Up",
+          "Always Round Down"
+        ]
+      },
+      "required_input": "WFInput"
+    },
+    "is.workflow.actions.setvalueforkey": {
+      "parameters": {
+        "WFDictionaryKey": "WFTextInputParameter",
+        "WFDictionaryValue": "WFTextInputParameter",
+        "WFDictionary": "WFVariablePickerParameter"
+      },
+      "required_input": "WFDictionary"
+    },
+    "is.workflow.actions.setvariable": {
+      "parameters": {
+        "WFInput": "WFVariablePickerParameter",
+        "WFVariableName": "WFVariableFieldParameter"
+      },
+      "required_input": "WFInput"
+    },
+    "is.workflow.actions.text.match": {
+      "parameters": {
+        "text": "WFTextInputParameter",
+        "WFMatchTextPattern": "WFRegexFieldParameter",
+        "WFMatchTextCaseSensitive": "WFSwitchParameter",
+        "ShowWhenRun": "WFSwitchParameter"
+      }
+    }
+  }
+}
