@@ -21,10 +21,12 @@ class Stopped(Exception):
 
 
 class Runtime:
-    def __init__(self, samples=None, config=None, saved=None):
+    def __init__(self, samples=None, config=None, saved=None, shortcuts_folder_exists=False):
         self.samples = samples or {}
         self.config = config
         self.saved = saved
+        self.shortcuts_folder_exists = shortcuts_folder_exists
+        self.opened_urls = []
         self.variables, self.outputs, self.uploads, self.alerts = {}, {}, [], []
         self.actions = builder.build()['WFWorkflowActions']
         self.matches = {}
@@ -108,8 +110,13 @@ class Runtime:
                 result = {'+': lambda: a + b, '-': lambda: a - b, '\u00f7': lambda: a / b, '\u00d7': lambda: a * b}[operation]()
             elif name == 'round': result = round(float(v('WFInput')))
             elif name == 'text.match': result = re.findall(p['WFMatchTextPattern'], str(v('WFText')))
-            elif name == 'documentpicker.open': result = self.saved
-            elif name == 'documentpicker.save': self.saved = v('WFInput')
+            elif name in ('documentpicker.open', 'documentpicker.save'):
+                folder = p.get('WFFile' if name == 'documentpicker.open' else 'WFFolder', {})
+                location = folder.get('fileLocation', {})
+                if location.get('WFFileLocationType') != 'LocalStorage' and not self.shortcuts_folder_exists:
+                    raise RuntimeError("The selected location doesn't exist")
+                if name == 'documentpicker.open': result = self.saved
+                else: self.saved = v('WFInput')
             elif name == 'date': result = v('WFDateActionDate')
             elif name == 'gettimebetweendates': result = timestamp(v('WFInput')) - timestamp(v('WFTimeUntilFromDate'))
             elif name == 'format.date': result = v('WFDate')
@@ -128,6 +135,7 @@ class Runtime:
             elif name == 'alert': self.alerts.append(v('WFAlertActionMessage'))
             elif name == 'exit': raise Stopped()
             elif name == 'output': self.result = v('WFOutput'); raise Stopped()
+            elif name == 'openurl': self.opened_urls.append(v('WFInput'))
             elif name not in ('comment', 'openurl'): raise AssertionError(name)
             self.outputs[p['UUID']] = result
             i += 1
@@ -145,7 +153,41 @@ def sample(start, end, value, source='Watch'):
 
 class ShortcutTests(unittest.TestCase):
     def test_no_input_opens_setup_without_uploading(self):
-        self.assertEqual(Runtime().run().uploads, [])
+        run = Runtime(shortcuts_folder_exists=False).run()
+        self.assertEqual(run.uploads, [])
+        self.assertEqual(run.opened_urls, [builder.APP])
+        self.assertIsNone(run.saved)
+
+    def test_setup_saves_locally_without_a_shortcuts_or_icloud_folder(self):
+        run = Runtime(config=CONFIG, shortcuts_folder_exists=False).run()
+        self.assertEqual(json.loads(run.saved), json.loads(CONFIG))
+        resumed = Runtime(saved=run.saved, shortcuts_folder_exists=False).run()
+        self.assertEqual(resumed.opened_urls, [])
+        self.assertIn('No activity', resumed.alerts[-1])
+
+    def test_file_actions_use_the_same_portable_local_root(self):
+        actions = {a['WFWorkflowActionIdentifier']: a['WFWorkflowActionParameters'] for a in builder.build()['WFWorkflowActions']}
+        read = actions['is.workflow.actions.documentpicker.open']
+        save = actions['is.workflow.actions.documentpicker.save']
+        folder = read['WFFile']
+        self.assertEqual(folder, save['WFFolder'])
+        self.assertEqual(folder['fileLocation'], {
+            'WFFileLocationType': 'LocalStorage',
+            'fileProviderDomainID': 'com.apple.FileProvider.LocalStorage',
+            'relativeSubpath': '',
+        })
+        self.assertEqual(read['WFGetFilePath'], save['WFFileDestinationPath'])
+        self.assertFalse(read['WFFileErrorIfNotFound'])
+        self.assertFalse(save['WFAskWhereToSave'])
+        self.assertTrue(save['WFSaveFileOverwrite'])
+
+    def test_first_if_has_one_complete_input_condition(self):
+        action = builder.build()['WFWorkflowActions'][1]
+        self.assertEqual(action['WFWorkflowActionIdentifier'], 'is.workflow.actions.conditional')
+        params = action['WFWorkflowActionParameters']
+        self.assertEqual(params['WFCondition'], 100)
+        self.assertEqual(params['WFInput']['Variable']['Value'], {'Type': 'ExtensionInput'})
+        self.assertNotIn('WFConditions', params)
 
     def test_empty_health_never_sends_fake_zeros_or_receipts(self):
         run = Runtime(config=CONFIG).run()

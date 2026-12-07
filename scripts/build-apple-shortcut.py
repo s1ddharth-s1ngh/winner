@@ -13,6 +13,19 @@ ROOT = Path(__file__).resolve().parents[1]
 ENDPOINT = 'https://polaqebdiwycachxrdpb.supabase.co/functions/v1/ingest-health'
 APP = 'https://s1ddharth-s1ngh.github.io/winner/settings'
 NAME = 'Winner for Life sync'
+RELEASE = 2
+# A portable Files-provider root, without a device bookmark or an iCloud dependency.
+# Both read and save must explicitly select the same location. A missing default
+# Shortcuts folder throws before WFFileErrorIfNotFound can handle a missing file.
+LOCAL_STORAGE = {
+    'fileLocation': {
+        'WFFileLocationType': 'LocalStorage',
+        'fileProviderDomainID': 'com.apple.FileProvider.LocalStorage',
+        'relativeSubpath': '',
+    },
+    'filename': 'File Provider Storage',
+    'displayName': 'On My iPhone',
+}
 
 
 def ref(value):
@@ -154,11 +167,11 @@ class Workflow:
 
 def build():
     w = Workflow()
-    w.action('comment', WFCommentActionText='Winner for Life. Reads steps, stairs and sleep from Health and sends daily totals only to your Winner account. No Health data is written. Allow only the measurements you want to share. Source: github.com/s1ddharth-s1ngh/winner')
+    w.action('comment', WFCommentActionText=f'Winner for Life — shortcut release {RELEASE}. After adding this shortcut, return to Winner and tap Connect Apple Health. Do not run it from the file preview to set it up. Reads steps, stairs and sleep from Health and sends daily totals only to your Winner account. No Health data is written. Configuration stays on this iPhone. Source: github.com/s1ddharth-s1ngh/winner')
     with w.condition(ref({'Type': 'ExtensionInput'})) as group:
         w.set('Configuration', w.action('detect.dictionary', WFInput=ref({'Type': 'ExtensionInput'})))
         w.otherwise(group)
-        saved = w.action('documentpicker.open', WFGetFilePath='Winner-health.json', WFShowFilePicker=False, WFFileErrorIfNotFound=False, WFFileService='iCloud Drive')
+        saved = w.action('documentpicker.open', WFFile=LOCAL_STORAGE, WFGetFilePath='Winner-health.json', WFShowFilePicker=False, WFFileErrorIfNotFound=False)
         with w.condition(saved, 101):
             w.action('openurl', WFInput=APP)
             w.action('exit')
@@ -176,7 +189,7 @@ def build():
     # Only validated input is persisted, never echoed as shortcut output.
     with w.condition(ref({'Type': 'ExtensionInput'})):
         configuration_text = w.action('gettext', WFTextActionText=string(var('Configuration')))
-        w.action('documentpicker.save', WFInput=configuration_text, WFFileDestinationPath='Winner-health.json', WFAskWhereToSave=False, WFSaveFileOverwrite=True, WFFileService='iCloud Drive')
+        w.action('documentpicker.save', WFInput=configuration_text, WFFolder=LOCAL_STORAGE, WFFileDestinationPath='Winner-health.json', WFAskWhereToSave=False, WFSaveFileOverwrite=True)
 
     headers = fields({'Authorization': ''})
     headers['Value']['WFDictionaryFieldValueItems'][0]['WFValue'] = string('Bearer ', var('Token'))

@@ -35,7 +35,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>WFCommentActionText</key>
-				<string>Winner for Life. Reads steps, stairs and sleep from Health and sends daily totals only to your Winner account. No Health data is written. Allow only the measurements you want to share. Source: github.com/s1ddharth-s1ngh/winner</string>
+				<string>Winner for Life — shortcut release 2. After adding this shortcut, return to Winner and tap Connect Apple Health. Do not run it from the file preview to set it up. Reads steps, stairs and sleep from Health and sends daily totals only to your Winner account. No Health data is written. Configuration stays on this iPhone. Source: github.com/s1ddharth-s1ngh/winner</string>
 				<key>UUID</key>
 				<string>11DF5ACF-631B-5503-B6FE-FD8574B7541C</string>
 			</dict>
@@ -132,14 +132,28 @@
 			<string>is.workflow.actions.documentpicker.open</string>
 			<key>WFWorkflowActionParameters</key>
 			<dict>
+				<key>WFFile</key>
+				<dict>
+					<key>fileLocation</key>
+					<dict>
+						<key>WFFileLocationType</key>
+						<string>LocalStorage</string>
+						<key>fileProviderDomainID</key>
+						<string>com.apple.FileProvider.LocalStorage</string>
+						<key>relativeSubpath</key>
+						<string></string>
+					</dict>
+					<key>filename</key>
+					<string>File Provider Storage</string>
+					<key>displayName</key>
+					<string>On My iPhone</string>
+				</dict>
 				<key>WFGetFilePath</key>
 				<string>Winner-health.json</string>
 				<key>WFShowFilePicker</key>
 				<false/>
 				<key>WFFileErrorIfNotFound</key>
 				<false/>
-				<key>WFFileService</key>
-				<string>iCloud Drive</string>
 				<key>UUID</key>
 				<string>39EB619E-8E6E-516A-B12D-3DA0838BF8DF</string>
 			</dict>
@@ -745,14 +759,28 @@
 					<key>WFSerializationType</key>
 					<string>WFTextTokenAttachment</string>
 				</dict>
+				<key>WFFolder</key>
+				<dict>
+					<key>fileLocation</key>
+					<dict>
+						<key>WFFileLocationType</key>
+						<string>LocalStorage</string>
+						<key>fileProviderDomainID</key>
+						<string>com.apple.FileProvider.LocalStorage</string>
+						<key>relativeSubpath</key>
+						<string></string>
+					</dict>
+					<key>filename</key>
+					<string>File Provider Storage</string>
+					<key>displayName</key>
+					<string>On My iPhone</string>
+				</dict>
 				<key>WFFileDestinationPath</key>
 				<string>Winner-health.json</string>
 				<key>WFAskWhereToSave</key>
 				<false/>
 				<key>WFSaveFileOverwrite</key>
 				<true/>
-				<key>WFFileService</key>
-				<string>iCloud Drive</string>
 				<key>UUID</key>
 				<string>DACA63BA-4FC0-50E4-84D0-D8C3C17DB07B</string>
 			</dict>

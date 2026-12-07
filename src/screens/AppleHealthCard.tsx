@@ -141,7 +141,7 @@ export default function AppleHealthCard() {
         : !iphone ? <p className="mt-3 text-sm text-muted">Open Winner on your iPhone to connect Apple Health.</p>
           : <div className="mt-4 rounded-2xl bg-surface-2 p-4">
               <ol className="space-y-3 text-sm">
-                <li className="flex gap-3"><span className="font-bold text-brand">1</span><span><strong>Add the Winner shortcut</strong><span className="mt-0.5 block text-muted">{sharedInstallUrl ? 'Tap Add Shortcut when Apple opens it.' : 'Open the downloaded file, then tap Add Shortcut. If Safari asks, confirm Download first.'}</span></span></li>
+                <li className="flex gap-3"><span className="font-bold text-brand">1</span><span><strong>Add the Winner shortcut</strong><span className="mt-0.5 block text-muted">{sharedInstallUrl ? 'Tap Add Shortcut when Apple opens it.' : 'Open the downloaded file and add it to Shortcuts. Replace the previous copy if asked. Then return here to connect.'}</span></span></li>
                 <li className="flex gap-3"><span className="font-bold text-brand">2</span><span><strong>Connect and allow access</strong><span className="mt-0.5 block text-muted">Come back here and tap Connect. Approve the permissions you want to share.</span></span></li>
               </ol>
               <p className="mt-3 text-xs text-muted">Your account is filled in automatically. Nothing to copy or type.</p>

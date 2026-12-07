@@ -7,10 +7,17 @@ Winner now ships a signed, installable **Winner for Life sync.shortcut** in
 The workflow is generated and tested with synthetic samples; native iPhone execution
 has not yet been verified. `assets/shortcuts/manifest.json` records this explicitly.
 
+Release 2 fixes the missing-location failure reported on the owner's iPhone. File
+actions explicitly use the portable **On My iPhone** provider root, rather than the
+implicit Shortcuts/iCloud folder. The download URL includes the release number so a
+cached release 1 file is not reused. Replace the installed shortcut with release 2,
+then reconnect from Winner. Publishing the website cannot update an installed shortcut.
+
 User flow:
 
 1. **Add Winner shortcut** downloads the signed file. Open the download and confirm
-   **Add Shortcut** in Apple's app. Safari may require a Download confirmation first.
+   **Add Shortcut** in Apple's app. Replace the previous copy if asked. Safari may
+   require a Download confirmation first. Do not use the play button in Files to set up.
 2. Return to Winner and tap **Connect Apple Health**. Approve the Health, file and
    network permissions. No keys, addresses, account fields, or action editing.
 3. The shortcut returns to Winner. **Connected** appears only after a real data receipt.
@@ -37,9 +44,13 @@ The app passes this JSON as URL-encoded Shortcut Input through Apple's
 The signed public file contains **no user credentials**. Winner creates a personal
 upload token and sends it directly to Shortcuts. The server keeps only its SHA-256 hash.
 The shortcut validates the version, token shape and exact Winner endpoint, then saves
-its configuration to `Shortcuts/Winner-health.json` without a file picker. Reconnecting
+its configuration to `On My iPhone/Winner-health.json` without a file picker. Reconnecting
 replaces that file. Runs without input read the same file, supporting **Sync now** and
 personal automations. If the file is absent, the shortcut opens Winner's Settings.
+Release 1 configurations in iCloud are not migrated or deleted; reconnect once after
+installing release 2. A missing default Shortcuts folder is different from a missing
+file: `WFFileErrorIfNotFound=false` cannot suppress an unavailable folder/provider.
+Use the explicit local root for both `WFFile` (read) and `WFFolder` (save).
 
 The shortcut's only output is the fixed text `done`. Configuration and Health values
 must never be output, because Apple appends output to the success callback URL.
@@ -126,3 +137,5 @@ The website cannot create personal automations or accept Apple's permissions for
 - [Native Health action schemas](https://github.com/viticci/shortcuts-playground-plugin/blob/main/codex/skills/shortcuts-playground/HEALTHKIT.md)
 - [Filter schemas](https://github.com/viticci/shortcuts-playground-plugin/blob/main/codex/skills/shortcuts-playground/FILTERS.md)
 - [Control-flow serialization](https://github.com/electrikmilk/cherri/blob/v2.4.0/shortcutgen.go)
+- [Native local Files read/save references](https://gist.github.com/extratone/6fbdc1f9a7aec97bdbe9fbd3a90d6fd9/9ba7d932b57c551fea0cba2de133d898ac3819cd)
+- [File action parameter catalogue](https://studio.shortcuty.app/docs/actions/)
