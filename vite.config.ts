@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  server: { host: '0.0.0.0' },
   define: { __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '0.0.0') },
   plugins: [
     react(),
@@ -28,7 +29,7 @@ export default defineConfig({
       },
       // Shortcut installation must download the signed file, even after the PWA
       // starts controlling navigation under the GitHub Pages subdirectory.
-      workbox: { navigateFallbackDenylist: [/^\/functions\//, /\/shortcuts\//] },
+      workbox: { importScripts: ['study-notifications.js'], navigateFallbackDenylist: [/^\/functions\//, /\/shortcuts\//] },
     }),
   ],
   test: { environment: 'node' },

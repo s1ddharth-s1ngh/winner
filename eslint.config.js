@@ -4,10 +4,10 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['dist', 'dev-dist', 'android', 'supabase/functions'] },
+  { ignores: ['dist', 'dev-dist', 'android', '.playwright-mcp', 'supabase/functions'] },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, ...tseslint.configs.recommended, reactHooks.configs.flat['recommended-latest']],
-    languageOptions: { ecmaVersion: 2022, globals: globals.browser },
+    languageOptions: { ecmaVersion: 2022, globals: globals.browser, parserOptions: { tsconfigRootDir: import.meta.dirname } },
   },
 )

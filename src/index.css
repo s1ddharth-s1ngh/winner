@@ -1,6 +1,17 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/manrope';
 
+.focus-sky {
+  background: radial-gradient(ellipse at 80% 0%, #71557c55, transparent 65%), radial-gradient(ellipse at 10% 100%, #64466344, transparent 60%), #251f35;
+}
+@keyframes focus-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes focus-twinkle { 0%, 100% { opacity: .3; } 50% { opacity: .9; } }
+.focus-float { animation: focus-float 5s ease-in-out infinite; }
+.focus-twinkle { animation: focus-twinkle 4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .focus-float, .focus-twinkle { animation: none; }
+}
+
 /*
  * Light is the default theme: white surfaces, near-black ink, one pink accent.
  * Dark is pure black with neutral greys (no blue tint) and the same accent.

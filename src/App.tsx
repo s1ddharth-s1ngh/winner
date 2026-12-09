@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import AppShell from './app/AppShell'
 import { ChatProvider } from './app/chat'
+import { FocusProvider } from './app/focus'
 import { SessionProvider, useSessionState } from './app/session'
 import { ToastProvider } from './components/toast'
 import AuthScreen from './screens/AuthScreen'
@@ -33,7 +34,7 @@ function Gate() {
   if (state.status === 'signed-out') return <AuthScreen />
   if (state.session.groups.length === 0) return <Onboarding />
   return (
-    <ChatProvider>
+    <FocusProvider key={state.session.user.id}><ChatProvider>
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<TodayScreen />} />
@@ -50,7 +51,7 @@ function Gate() {
         {/* Full screen, no tab bar: the message box sits at the bottom. */}
         <Route path="chat/:id" element={<Suspense fallback={<Splash />}><ChatThreadScreen /></Suspense>} />
       </Routes>
-    </ChatProvider>
+    </ChatProvider></FocusProvider>
   )
 }
 

@@ -1,5 +1,6 @@
+import { StudyCard } from '../components/StudyCard'
 import { sleepGoals } from '../domain/sleepGoals'
-import { Activity, Bell, BookOpen, ChevronRight, Footprints, MessageCircle, MoonStar, Plus, RefreshCw, Star, Sunrise, Trash2, TrendingUp, Trophy } from 'lucide-react'
+import { Activity, Bell, ChevronRight, Footprints, MessageCircle, MoonStar, Plus, RefreshCw, Star, Sunrise, Trash2, TrendingUp, Trophy } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useChat } from '../app/chat'
@@ -10,7 +11,7 @@ import { useSheets } from '../app/AppShell'
 import { Ring } from '../components/charts'
 import { AnimatedNumber, Avatar, Card, Chip, IconButton, PageHeader, RankBadge, SectionTitle, Skeleton, StarCount, Stars, cx, rise } from '../components/ui'
 import { useToast } from '../components/toast'
-import { FLIGHT_TIERS, GOALS, MAX_FLIGHT_STARS, MAX_SLEEP_STARS, MAX_STEP_STARS, STEP_TIERS, STUDY_BONUS, WORKOUT_BONUS } from '../config/scoring'
+import { FLIGHT_TIERS, GOALS, MAX_FLIGHT_STARS, MAX_SLEEP_STARS, MAX_STEP_STARS, STEP_TIERS, WORKOUT_BONUS } from '../config/scoring'
 import { repo } from '../data/repo'
 import { buildLeaderboard, periodRange } from '../domain/leaderboard'
 import type { Workout } from '../domain/types'
@@ -30,7 +31,7 @@ export default function TodayScreen() {
   const my =useMyData(addDays(today, -59), today)
   const day = my.data?.history.at(-1)
   const stat = my.data?.stats.find((s) => s.date === today)
-  const { openEntry, openWorkout, openStudy } = useSheets()
+  const { openEntry, openWorkout } = useSheets()
 
   const longDate = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: '2-digit', month: 'short', timeZone: profile.timezone }).format(new Date())
 
@@ -79,21 +80,7 @@ export default function TodayScreen() {
           </Slides>
         )}
 
-        {day && <Card className="mt-3 p-5">
-          <div className="flex items-center justify-between gap-3">
-            <Chip tone="brand"><BookOpen className="size-4" /> Study today</Chip>
-            <button type="button" onClick={openStudy} className="rounded-full bg-brand-soft px-3 py-2 text-sm font-semibold text-brand">+ Log study</button>
-          </div>
-          <div className="mt-4 flex items-end justify-between gap-3">
-            <div>
-              <p className="display text-3xl">{duration(day.studyMinutes)}</p>
-              <p className="mt-1 text-sm text-muted">{day.studySessions} {day.studySessions === 1 ? 'session' : 'sessions'}</p>
-            </div>
-            <StarCount value={day.studyStars} />
-          </div>
-          <p className="mt-3 text-xs text-muted">+1★ per {STUDY_BONUS.minutesPerStar} minutes studied each day. Your study time counts toward your overall score.</p>
-          <Link to="/stats?tab=study" className="mt-3 inline-flex items-center text-sm font-semibold text-brand">Study history <ChevronRight className="size-4" /></Link>
-        </Card>}
+        {day && <StudyCard minutes={day.studyMinutes} stars={day.studyStars} />}
 
         <div className="mt-3 grid grid-cols-2 gap-3">
           {my.data ? (

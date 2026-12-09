@@ -334,7 +334,7 @@ function SleepStats({ days, all, span, today }: { days: DayScore[]; all: DayScor
 }
 
 function StudyStats({ days, all, workouts, span, today }: { days: DayScore[]; all: DayScore[]; workouts: Workout[]; span: Span; today: ISODate }) {
-  const { openStudy } = useSheets()
+  const { openStudyLog } = useSheets()
   const done = past(days, today)
   const minutes = done.reduce((sum, d) => sum + d.studyMinutes, 0)
   const stars = done.reduce((sum, d) => sum + d.studyStars, 0)
@@ -355,7 +355,7 @@ function StudyStats({ days, all, workouts, span, today }: { days: DayScore[]; al
         { label: 'Sessions', value: workouts.length, tone: 'brand' },
         { label: 'Bonus stars', value: `${stars}★`, tone: 'star' },
       ]} />
-      <SectionTitle action={<button type="button" onClick={openStudy} className="text-sm font-semibold text-brand">+ Log study</button>}>Study hours</SectionTitle>
+      <SectionTitle action={<button type="button" onClick={openStudyLog} className="text-sm font-semibold text-brand">+ Log study</button>}>Study hours</SectionTitle>
       {workouts.length === 0 ? (
         <Card><EmptyState title="No study logged in this period" text="Add your study time to earn +1★ per completed hour each day." /></Card>
       ) : (

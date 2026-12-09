@@ -281,7 +281,8 @@ export function createLocalRepo(): Repo {
 
     async addWorkout(input: WorkoutInput) {
       const db = load()
-      db.workouts.push({ ...input, id: crypto.randomUUID(), user_id: me(), created_at: new Date().toISOString() })
+      if (input.id && db.workouts.some((w) => w.id === input.id && w.user_id === me())) return
+      db.workouts.push({ ...input, id: input.id ?? crypto.randomUUID(), user_id: me(), created_at: new Date().toISOString() })
       save(db)
     },
 

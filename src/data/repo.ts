@@ -22,7 +22,7 @@ export interface AuthUser {
 }
 
 export type ProfileInput = Partial<Pick<Profile, 'username' | 'avatar_color' | 'avatar_url' | 'cover_color' | 'cover_url' | 'timezone' | 'bedtime_goal' | 'sleep_goal_minutes'>>
-export type WorkoutInput = Pick<Workout, 'date' | 'type' | 'duration_min' | 'note'>
+export type WorkoutInput = Pick<Workout, 'date' | 'type' | 'duration_min' | 'note'> & { id?: string }
 
 /** Everything the UI needs from a backend. Screens never talk to a backend directly. */
 export interface Repo {

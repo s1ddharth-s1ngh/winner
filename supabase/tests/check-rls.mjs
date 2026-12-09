@@ -111,6 +111,18 @@ for (const [type, minutes] of [['Study', 0], ['Study', 1441], ['Gym', 720]]) {
 }
 check('A can delete own study session', (await as(A, () => q(`delete from public.workouts where id=$1`, [study]))).affectedRows === 1)
 
+// A recovered timer retries its client-generated UUID without awarding minutes twice.
+const focusId = '00000000-0000-0000-0000-000000000f01'
+const saveFocus = () => as(A, () => q(`insert into public.workouts (id, date, type, duration_min)
+  values ($1, '2026-11-14', 'Study', 25) on conflict (id) do nothing`, [focusId]))
+await saveFocus()
+await saveFocus()
+check('Focus retry saves one session with the original duration',
+  (await as(A, () => q(`select duration_min from public.workouts where id=$1`, [focusId]))).rows[0].duration_min === 25)
+check('Focus retry does not double-count minutes',
+  Number((await as(A, () => q(`select sum(duration_min) as minutes from public.workouts where id=$1`, [focusId]))).rows[0].minutes) === 25)
+await as(A, () => q(`delete from public.workouts where id=$1`, [focusId]))
+
 await as(A, () => q(`insert into public.api_tokens (label, token_hash) values ('iPhone', repeat('a', 64))`))
 check('B cannot read A tokens', (await as(B, () => q(`select * from public.api_tokens`))).rows.length === 0)
 check('A reads own token', (await as(A, () => q(`select * from public.api_tokens`))).rows.length === 1)

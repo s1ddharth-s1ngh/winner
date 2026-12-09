@@ -152,7 +152,10 @@ export function createSupabaseRepo(url: string, key: string): Repo {
     },
 
     async addWorkout(input: WorkoutInput) {
-      check(await sb.from('workouts').insert(input))
+      // A focus session keeps its UUID across retries, reloads and browser tabs.
+      check(await (input.id
+        ? sb.from('workouts').upsert(input, { onConflict: 'id', ignoreDuplicates: true })
+        : sb.from('workouts').insert(input)))
     },
 
     async deleteWorkout(id) {

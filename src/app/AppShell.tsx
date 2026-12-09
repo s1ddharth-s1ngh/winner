@@ -5,15 +5,17 @@ import { Sheet, cx } from '../components/ui'
 import type { ISODate } from '../lib/dates'
 import EntrySheet from '../screens/sheets/EntrySheet'
 import WorkoutSheet from '../screens/sheets/WorkoutSheet'
+import StudySheet from '../screens/sheets/StudySheet'
+import { FocusMini } from '../components/StudyCard'
 import { useOvertakeWatcher } from './inbox'
 import PendingInvite from './PendingInvite'
 import { useSession } from './session'
 import { useHealthAutoSync } from '../native/health'
 
 // fromChooser: opened from the "Add" chooser, so closing without saving goes back to it.
-type SheetState = null | { kind: 'chooser' } | { kind: 'entry'; date?: ISODate; fromChooser?: boolean } | { kind: 'workout' | 'study'; fromChooser?: boolean }
+type SheetState = null | { kind: 'chooser' } | { kind: 'entry'; date?: ISODate; fromChooser?: boolean } | { kind: 'workout' | 'study' | 'study-log'; fromChooser?: boolean }
 
-const Ctx = createContext<{ openEntry(date?: ISODate): void; openWorkout(): void; openStudy(): void }>({ openEntry() {}, openWorkout() {}, openStudy() {} })
+const Ctx = createContext<{ openEntry(date?: ISODate): void; openWorkout(): void; openStudy(): void; openStudyLog(): void }>({ openEntry() {}, openWorkout() {}, openStudy() {}, openStudyLog() {} })
 export const useSheets = () => useContext(Ctx)
 
 const TABS = [
@@ -25,7 +27,7 @@ const TABS = [
 ]
 
 export default function AppShell() {
-  const [sheet, setSheet] = useState<SheetState>(null)
+  const [sheet, setSheet] = useState<SheetState>(() => new URLSearchParams(location.search).get('study') === '1' ? { kind: 'study' } : null)
   const close = useCallback(() => setSheet(null), [])
   const back = useCallback(() => setSheet((s) => (s && 'fromChooser' in s && s.fromChooser ? { kind: 'chooser' } : null)), [])
   const { user, profile } = useSession()
@@ -33,13 +35,14 @@ export default function AppShell() {
   useHealthAutoSync(user.id, profile.timezone)
 
   return (
-    <Ctx.Provider value={{ openEntry: (date) => setSheet({ kind: 'entry', date }), openWorkout: () => setSheet({ kind: 'workout' }), openStudy: () => setSheet({ kind: 'study' }) }}>
+    <Ctx.Provider value={{ openEntry: (date) => setSheet({ kind: 'entry', date }), openWorkout: () => setSheet({ kind: 'workout' }), openStudy: () => setSheet({ kind: 'study' }), openStudyLog: () => setSheet({ kind: 'study-log' }) }}>
       {/* Scrim behind the status bar on edge-to-edge devices (height is 0 elsewhere). */}
       <div className="fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top)] bg-bg/80 backdrop-blur-xl" />
-      <div className="mx-auto min-h-dvh max-w-md pb-28">
+      <div className="mx-auto min-h-dvh max-w-md pb-44">
         <Outlet />
       </div>
       <PendingInvite />
+      {!sheet && <FocusMini onOpen={() => setSheet({ kind: 'study' })} />}
 
       {/* Flat tab bar: hairline on top, outlined icons, the active tab in the accent color. */}
       <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-[var(--nav-bg)]">
@@ -83,7 +86,7 @@ export default function AppShell() {
           <ChooserOption
             onClick={() => setSheet({ kind: 'study', fromChooser: true })}
             title="Study"
-            text="Log study hours and earn bonus stars"
+            text="Grow a little star with a timer or stopwatch"
             icons={[<BookOpen key="study" className="size-5" />]}
             tone="bg-brand"
           />
@@ -108,7 +111,8 @@ export default function AppShell() {
       </Sheet>
       <EntrySheet open={sheet?.kind === 'entry'} onClose={back} onSaved={close} initialDate={sheet?.kind === 'entry' ? sheet.date : undefined} />
       <WorkoutSheet open={sheet?.kind === 'workout'} onClose={back} onSaved={close} />
-      <WorkoutSheet open={sheet?.kind === 'study'} onClose={back} onSaved={close} study />
+      <StudySheet open={sheet?.kind === 'study'} onClose={back} onManual={() => setSheet({ kind: 'study-log' })} />
+      <WorkoutSheet open={sheet?.kind === 'study-log'} onClose={() => setSheet({ kind: 'study' })} onSaved={close} study />
     </Ctx.Provider>
   )
 }
