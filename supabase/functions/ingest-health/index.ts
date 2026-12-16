@@ -1,7 +1,7 @@
 // GET: profile-timezone day boundaries. POST: ingest daily Health totals.
 // Called by the iOS Shortcut. Auth: "Authorization: Bearer wfl_<64 hex>" personal token (stored hashed).
 // Body: { "steps": 9488, "flights"?: 12, "sleep_start": ISO8601, "sleep_end": ISO8601, "sleep_minutes"?: 455, "date"?: "YYYY-MM-DD" }
-// Idempotent: re-sending the same data just rewrites the same row. Manual entries are never overwritten.
+// Idempotent: re-sending the same data just rewrites the same row. Steps/flights go to the synced side (the higher of entered and synced counts); a manual sleep is never overwritten.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { validate } from './validate.ts'
 import { syncContext } from './context.ts'

@@ -58,27 +58,12 @@ export type AppleSetup = { step: 'add' } | { step: 'connect' } | { step: 'waitin
 const storageKey = (userId: string) => `wfl:health:setup:${userId}`
 
 /**
- * A Home Screen web app has no way back from the file preview that iOS shows for a
- * navigation to the .shortcut file. Fetch it ahead of the tap so the share sheet
- * (which has its own Close button) can be opened inside the tap, as iOS requires.
+ * Browser tab: plain navigation keeps the page. Home Screen app: a new window, so the
+ * file preview does not replace Winner (it has no way back); navigation only if blocked.
  */
-export async function loadShortcutFile(url: string): Promise<File | null> {
-  try {
-    const response = await fetch(url)
-    if (!response.ok) return null
-    const blob = await response.blob()
-    return new File([blob], `${APPLE_SHORTCUT_NAME}.shortcut`, { type: blob.type || 'application/octet-stream' })
-  } catch { return null }
-}
-
-/** Browser tab: plain navigation keeps the page. Home Screen app: share sheet, else a new window. */
-export function openShortcutFile(url: string, file: File | null, standalone = isStandalone()) {
-  if (!standalone) { window.location.href = url; return }
-  const fallback = () => { if (!window.open(url, '_blank')) window.location.href = url }
-  if (file && navigator.canShare?.({ files: [file] })) {
-    // Closing the sheet rejects with AbortError: nothing else to do then.
-    navigator.share({ files: [file] }).catch((error: unknown) => { if ((error as Error)?.name !== 'AbortError') fallback() })
-  } else fallback()
+export function openShortcutFile(url: string, standalone = isStandalone()) {
+  if (standalone && window.open(url, '_blank')) return
+  window.location.href = url
 }
 
 /** Resume after iOS unloads the web app. No credentials are persisted in the browser. */

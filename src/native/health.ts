@@ -5,6 +5,7 @@ import { Health, type HealthSample } from '@capgo/capacitor-health'
 import { useEffect } from 'react'
 import { LIMITS } from '../config/scoring'
 import { repo } from '../data/repo'
+import { statSides } from '../domain/sides'
 import type { DailyStat } from '../domain/types'
 import { addDays, dateIn, todayIn, zonedTimeToInstant } from '../lib/dates'
 
@@ -45,7 +46,7 @@ function asleepMinutes(s: HealthSample): number {
 /**
  * Pulls the last `days` days from Health Connect and upserts them.
  * Steps use an aggregate query (Health Connect de-duplicates phone + watch).
- * Fields the user entered by hand are never overwritten.
+ * A hand-entered steps/flights value is kept next to it and the higher one counts. A hand-entered sleep is never overwritten.
  */
 export async function syncHealth(userId: string, tz: string, days = 3): Promise<number> {
   const today = todayIn(tz)
@@ -54,7 +55,7 @@ export async function syncHealth(userId: string, tz: string, days = 3): Promise<
   const now = new Date()
 
   const existing = new Map((await repo.listStats([userId], fromDate, today)).map((s) => [s.date, s]))
-  const manual = (d: string, field: 'steps_source' | 'flights_source' | 'sleep_source') => existing.get(d)?.[field] === 'manual'
+  const manualSleep = (d: string) => existing.get(d)?.sleep_source === 'manual'
 
   const { samples: stepBuckets } = await Health.queryAggregated({
     dataType: 'steps',
@@ -98,21 +99,21 @@ export async function syncHealth(userId: string, tz: string, days = 3): Promise<
   for (const b of stepBuckets) {
     const date = dateIn(b.startDate, tz)
     const steps = Math.round(b.value)
-    if (date < fromDate || manual(date, 'steps_source') || steps > LIMITS.maxSteps) continue
-    if (existing.get(date)?.steps === steps) continue
+    if (date < fromDate || steps > LIMITS.maxSteps) continue
+    if (statSides(existing.get(date), 'steps').synced === steps) continue
     await repo.saveStats({ date, steps, source: 'health_connect' })
     written++
   }
   for (const [date, total] of flightsByDate) {
     const flights = Math.round(total)
-    if (date < fromDate || manual(date, 'flights_source') || flights > LIMITS.maxFlights) continue
-    if (existing.get(date)?.flights === flights) continue
+    if (date < fromDate || flights > LIMITS.maxFlights) continue
+    if (statSides(existing.get(date), 'flights').synced === flights) continue
     await repo.saveStats({ date, flights, source: 'health_connect' })
     written++
   }
   for (const [date, s] of nights) {
     const minutes = asleepMinutes(s)
-    if (manual(date, 'sleep_source') || minutes <= 0 || minutes > LIMITS.maxSleepMinutes) continue
+    if (manualSleep(date) || minutes <= 0 || minutes > LIMITS.maxSleepMinutes) continue
     const prev: DailyStat | undefined = existing.get(date)
     if (prev?.sleep_start === s.startDate && prev.sleep_minutes === minutes) continue
     await repo.saveStats({ date, sleep_start: s.startDate, sleep_end: s.endDate, sleep_minutes: minutes, source: 'health_connect' })

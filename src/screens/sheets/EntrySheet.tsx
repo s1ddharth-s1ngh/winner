@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { LIMITS, MAX_FLIGHT_STARS, MAX_SLEEP_STARS, MAX_STEP_STARS } from '../../config/scoring'
 import { repo } from '../../data/repo'
 import { bedtimeStars, flightStars, scoreSleep, stepStars } from '../../domain/scoring'
+import { statSides } from '../../domain/sides'
 import type { DailyStat } from '../../domain/types'
 import { addDays, timeIn, zonedTimeToInstant, type ISODate } from '../../lib/dates'
 import { duration, formatNumber } from '../../lib/format'
@@ -13,7 +14,7 @@ import { Button, Chip, Sheet, Stars, cx } from '../../components/ui'
 import { useToast } from '../../components/toast'
 import { DatePicker } from './DatePicker'
 
-const SOURCE_LABEL = { health_connect: 'Health Connect', ios_shortcut: 'iPhone Shortcut', garmin: 'Garmin', manual: 'manual entry' } as const
+const SOURCE_LABEL = { health_connect: 'Health Connect', ios_shortcut: 'Apple Health', garmin: 'Garmin', manual: 'manual entry' } as const
 
 const isFuture = (d: Date) => d.getTime() > Date.now() + 5 * 60_000
 
@@ -61,8 +62,10 @@ export default function EntrySheet({ open, onClose, onSaved, initialDate }: { op
     repo.listStats([user.id], date, date).then(([s]) => {
       if (!alive) return
       setExisting(s ?? null)
-      setSteps(s?.steps != null ? String(s.steps) : '')
-      setFlights(s?.flights != null ? String(s.flights) : '')
+      // Only what was entered by hand: a synced value is shown below and never turned into an entry.
+      const entered = { steps: statSides(s, 'steps').manual, flights: statSides(s, 'flights').manual }
+      setSteps(entered.steps != null ? String(entered.steps) : '')
+      setFlights(entered.flights != null ? String(entered.flights) : '')
       setBed(s?.sleep_start ? timeIn(s.sleep_start, tz) : '')
       setWake(s?.sleep_end ? timeIn(s.sleep_end, tz) : '')
       setNaps(s?.nap_minutes ? String(s.nap_minutes) : '')
@@ -104,8 +107,8 @@ export default function EntrySheet({ open, onClose, onSaved, initialDate }: { op
       await repo.saveStats({
         date,
         source: 'manual',
-        ...(stepsNum !== (existing?.steps ?? null) && { steps: stepsNum }),
-        ...(flightsNum !== (existing?.flights ?? null) && { flights: flightsNum }),
+        ...(stepsNum !== statSides(existing, 'steps').manual && { steps: stepsNum }),
+        ...(flightsNum !== statSides(existing, 'flights').manual && { flights: flightsNum }),
         ...(napMinutes !== (existing?.nap_minutes ?? 0) && { nap_minutes: napMinutes }),
         ...(sleepChanged && (sleep
           ? { sleep_start: sleep.start.toISOString(), sleep_end: sleep.end.toISOString(), sleep_minutes: sleep.minutes }
@@ -120,7 +123,11 @@ export default function EntrySheet({ open, onClose, onSaved, initialDate }: { op
     }
   }
 
-  const synced = [existing?.steps_source, existing?.flights_source, existing?.sleep_source].find((s) => s && s !== 'manual')
+  const syncedSteps = statSides(existing, 'steps').synced
+  const syncedFlights = statSides(existing, 'flights').synced
+  const syncedSleep = existing?.sleep_source && existing.sleep_source !== 'manual' ? existing.sleep_source : null
+  const synced = syncedSteps != null || syncedFlights != null || syncedSleep ? (existing?.synced_source ?? syncedSleep ?? 'ios_shortcut') : null
+  const syncedValues = [syncedSteps != null && `${formatNumber(syncedSteps)} steps`, syncedFlights != null && `${formatNumber(syncedFlights)} flights`].filter(Boolean).join(', ')
 
   return (
     <Sheet open={open} onClose={onClose} title="Steps, stairs & sleep">
@@ -131,7 +138,7 @@ export default function EntrySheet({ open, onClose, onSaved, initialDate }: { op
           <p className="mt-4 flex animate-rise gap-2 rounded-[20px] bg-brand-soft px-3.5 py-3 text-[13px] text-brand">
             <Info className="mt-0.5 size-4 shrink-0" />
             <span>
-              Synced from {SOURCE_LABEL[synced]}. Values you change here are saved as manual entries.
+              Synced from {SOURCE_LABEL[synced]}{syncedValues && `: ${syncedValues}`}. For steps and flights the higher of your entry and the synced value counts. A sleep you enter is never replaced.
             </span>
           </p>
         )}

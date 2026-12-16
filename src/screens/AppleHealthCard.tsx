@@ -7,7 +7,7 @@ import { useToast } from '../components/toast'
 import { repo } from '../data/repo'
 import { timeAgo } from '../lib/dates'
 import { latestAppleSync, useAppleShortcut } from '../native/appleHealth'
-import { APPLE_SHORTCUT_DOWNLOAD, APPLE_SHORTCUT_RELEASE, appleShortcutInstallUrl, appleShortcutRunUrl, consumeAppleHealthReturn, isStandalone, loadShortcutFile, openShortcutFile, readAppleSetup, readAutoSync, saveAppleSetup, saveAutoSync, type AppleSetup } from '../native/appleHealthSetup'
+import { APPLE_SHORTCUT_DOWNLOAD, APPLE_SHORTCUT_RELEASE, appleShortcutInstallUrl, appleShortcutRunUrl, consumeAppleHealthReturn, isStandalone, openShortcutFile, readAppleSetup, readAutoSync, saveAppleSetup, saveAutoSync, type AppleSetup } from '../native/appleHealthSetup'
 import { isIOS } from '../native/health'
 import type { ApiToken } from '../domain/types'
 
@@ -115,16 +115,11 @@ export default function AppleHealthCard() {
       if (alive.current) setNotice('Could not prepare your connection. Check your internet connection and try again.')
     } finally { preparing.current = false; if (alive.current) setBusy(false) }
   }
-  // Ready before the tap: iOS only allows the share sheet inside the tap itself.
-  const shortcutFile = useRef<File | null>(null)
-  useEffect(() => {
-    if (!sharedInstallUrl && iphone && isStandalone()) void loadShortcutFile(installUrl).then((file) => { shortcutFile.current = file })
-  }, [iphone])
   const addShortcut = () => {
     if (!canConnect || !installUrl) return
     // Keep the pending ID so reinstall/reload can still revoke an abandoned key.
     if (!pendingId) changeSetup({ step: 'connect' })
-    openShortcutFile(installUrl, sharedInstallUrl ? null : shortcutFile.current)
+    openShortcutFile(installUrl)
   }
 
   return <Card className="p-4">
@@ -142,13 +137,13 @@ export default function AppleHealthCard() {
       <p className="mt-3 text-[13px] text-muted">Last received {timeAgo(last!)}. Sync whenever you want to bring in your latest activity.</p>
       {now - Date.parse(last!) > 24 * 60 * 60_000 && <p className="mt-2 text-sm text-muted">It’s been a while. Unlock your iPhone and tap Sync now.</p>}
       <Button icon={RefreshCw} loading={sync.busy} disabled={!ready || !iphone || !!tokens.error} onClick={() => { setNotice(null); sync.run(tokens.data ?? []) }} className="mt-4 w-full">Sync now</Button>
-      {isStandalone() && <p className="mt-2 text-xs text-muted">Shortcuts opens for a moment. Switch back to Winner when it finishes.</p>}
+      {isStandalone() && <p className="mt-2 text-xs text-muted">Shortcuts opens for a moment. Switch back to Winner when it finishes.{!auto && ' Turn on Automatic sync below and it will stop opening.'}</p>}
     </> : <>
       {!ready ? <p className="mt-3 text-sm text-muted">Apple Health is available when you sign in to the connected app. This is the local demo.</p>
         : !iphone ? <p className="mt-3 text-sm text-muted">Open Winner on your iPhone to connect Apple Health.</p>
           : <div className="mt-4 rounded-2xl bg-surface-2 p-4">
               <ol className="space-y-3 text-sm">
-                <li className="flex gap-3"><span className="font-bold text-brand">1</span><span><strong>Add the Winner shortcut</strong><span className="mt-0.5 block text-muted">{sharedInstallUrl ? 'Tap Add Shortcut when Apple opens it.' : 'Choose Shortcuts (or Save to Files, then open the file) and tap Add Shortcut. Do not run it from there.'} This is release {APPLE_SHORTCUT_RELEASE}. If you already have a “Winner for Life sync” shortcut, delete it first or choose Replace, so the old release cannot run.</span></span></li>
+                <li className="flex gap-3"><span className="font-bold text-brand">1</span><span><strong>Add the Winner shortcut</strong><span className="mt-0.5 block text-muted">{sharedInstallUrl ? 'Tap Add Shortcut when Apple opens it.' : 'When the file opens, choose the option to add it to Shortcuts, then tap Add Shortcut. Do not run it from there.'} This is release {APPLE_SHORTCUT_RELEASE}. If you already have a “Winner for Life sync” shortcut, delete it first or choose Replace, so the old release cannot run.</span></span></li>
                 <li className="flex gap-3"><span className="font-bold text-brand">2</span><span><strong>Come back and try the connection</strong><span className="mt-0.5 block text-muted">Return to Winner and tap Try connection. Approve the permissions you want to share.</span></span></li>
               </ol>
               <p className="mt-3 text-xs text-muted">Your account is filled in automatically. Nothing to copy or type.</p>

@@ -36,7 +36,7 @@ Updating from release 4: replace the shortcut; the saved configuration stays in
 On My iPhone, so no reconnect is needed. Run Sync now once with Shortcuts in front so
 iOS can ask for Health, file and network permissions; create the "Is Opened" automation
 only after that run, because a background run cannot answer permission prompts.
-A manual hand entry for a day is never overwritten, so test on a day without one.
+A hand-entered steps/flights value is kept beside the synced one and the higher counts (see docs/plan/apple-health-sync.md); a hand-entered sleep is never overwritten.
 
 Release 4 replaces the Health query's server-date predicate with the native
 "Start Date is in the last 7 days" row (operator 1001, calendar unit 16).
@@ -142,7 +142,7 @@ For each day, the shortcut:
 - Omits missing values (empty strings are ignored by the existing receiver). No samples
   never become a fabricated zero. No available measurements means no POST or receipt.
 - Sends daily totals, never increments, in separate POST requests for yesterday/today.
-  The server preserves manual entries and merges accepted fields atomically.
+  The server stores steps/flights on the synced side (the higher of entered and synced counts), keeps a hand-entered sleep, and merges accepted fields atomically.
 
 A successful install or callback is not evidence of Health permissions or a sync.
 Failed requests stop with a short message. Existing revocation stops future uploads;

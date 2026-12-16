@@ -14,14 +14,24 @@ import { useToast } from '../components/toast'
 import { FLIGHT_TIERS, GOALS, MAX_FLIGHT_STARS, MAX_SLEEP_STARS, MAX_STEP_STARS, STEP_TIERS, WORKOUT_BONUS } from '../config/scoring'
 import { repo } from '../data/repo'
 import { buildLeaderboard, periodRange } from '../domain/leaderboard'
-import type { Workout } from '../domain/types'
+import { statSides } from '../domain/sides'
+import type { DailyStat, Workout } from '../domain/types'
 import { currentStreak, isStudy, qualifiesSleep, qualifiesSteps, type DayScore } from '../domain/scoring'
 import { addDays, clock, formatWeekdayLetter, minutesOfDayIn, startOfWeek, timeAgo, type ISODate } from '../lib/dates'
 import { compact, duration, formatNumber, greeting } from '../lib/format'
 import { isIOS } from '../native/health'
 import { latestAppleSync, useAppleShortcut } from '../native/appleHealth'
 
-const SOURCE = { health_connect: 'Health Connect', ios_shortcut: 'iPhone Shortcut', garmin: 'Garmin', manual: 'Manual' } as const
+const SOURCE = { health_connect: 'Health Connect', ios_shortcut: 'Apple Health', garmin: 'Garmin', manual: 'Manual' } as const
+
+/** "Apple Health · 2h ago", or both numbers when you entered a value and a source synced one for the day. */
+function sourceLine(stat: DailyStat | undefined, field: 'steps' | 'flights') {
+  const source = stat?.[`${field}_source` as const]
+  if (!stat || !source) return null
+  const { manual, synced } = statSides(stat, field)
+  if (manual == null || synced == null) return `${SOURCE[source]} · ${timeAgo(stat.updated_at)}`
+  return `You ${formatNumber(manual)} · ${SOURCE[stat.synced_source ?? 'ios_shortcut']} ${formatNumber(synced)} · higher counts`
+}
 
 export default function TodayScreen() {
   const { profile, group } = useSession()
@@ -65,14 +75,14 @@ export default function TodayScreen() {
               kind="steps"
               value={day.steps}
               stars={day.stepsStars}
-              source={stat?.steps_source ? `${SOURCE[stat.steps_source]} · ${timeAgo(stat.updated_at)}` : null}
+              source={sourceLine(stat, 'steps')}
               onAdd={() => openEntry(today)}
             />
             <GoalHero
               kind="flights"
               value={day.flights}
               stars={day.flightsStars}
-              source={stat?.flights_source ? `${SOURCE[stat.flights_source]} · ${timeAgo(stat.updated_at)}` : null}
+              source={sourceLine(stat, 'flights')}
               onAdd={() => openEntry(today)}
             />
             <SleepHero day={day} onAdd={() => openEntry(today)} />

@@ -127,13 +127,15 @@ export function createSupabaseRepo(url: string, key: string): Repo {
     async saveStats(input: StatsInput) {
       // Partial upsert: only the columns present in `row` are written on conflict.
       const row: Record<string, unknown> = { user_id: await uid(), date: input.date }
-      if (input.steps !== undefined) {
-        row.steps = input.steps
-        row.steps_source = input.steps == null ? null : input.source
-      }
-      if (input.flights !== undefined) {
-        row.flights = input.flights
-        row.flights_source = input.flights == null ? null : input.source
+      // Write the raw side only: the daily_stats trigger keeps the higher of entered and synced as steps/flights.
+      for (const field of ['steps', 'flights'] as const) {
+        const value = input[field]
+        if (value === undefined) continue
+        if (input.source === 'manual') row[`${field}_manual`] = value
+        else {
+          row[`${field}_synced`] = value
+          if (value != null) row.synced_source = input.source
+        }
       }
       if (input.sleep_start !== undefined || input.sleep_end !== undefined || input.sleep_minutes !== undefined) {
         if (input.sleep_start !== undefined) row.sleep_start = input.sleep_start

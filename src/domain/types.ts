@@ -40,6 +40,13 @@ export interface DailyStat {
   steps_source: Source | null
   flights: number | null
   flights_source: Source | null
+  /** Raw values behind `steps`/`flights` (the higher one counts). Absent in older records. */
+  steps_manual?: number | null
+  steps_synced?: number | null
+  flights_manual?: number | null
+  flights_synced?: number | null
+  /** Which automatic source (Apple Health, Health Connect, Garmin) wrote the synced values. */
+  synced_source?: Source | null
   sleep_start: string | null
   sleep_end: string | null
   sleep_minutes: number | null

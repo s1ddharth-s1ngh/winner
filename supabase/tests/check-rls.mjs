@@ -152,8 +152,24 @@ const healthPayload = {
   metrics: { date: '2026-11-14', values: { distance_km: 6.5, weight_kg: 72 } },
 }
 const healthResult = (await ingestHealth(healthPayload)).rows[0].result
-check('Health skips manual steps and sleep but accepts flights', healthResult.skipped.length === 2 && healthResult.saved.flights.flights === 12)
-check('Health preserves manual steps', (await q(`select steps from public.daily_stats where user_id=$1 and date='2026-11-14'`, [A])).rows[0].steps === 9000)
+check('Health skips only the hand-entered sleep', healthResult.skipped.length === 1 && healthResult.saved.steps.steps === 12000 && healthResult.saved.flights.flights === 12)
+const dayStats = async () => (await q(`select steps, steps_source, steps_manual, steps_synced, synced_source, flights, flights_source from public.daily_stats where user_id=$1 and date='2026-11-14'`, [A])).rows[0]
+let day = await dayStats()
+check('Health higher than manual steps counts and both stay stored', day.steps === 12000 && day.steps_source === 'ios_shortcut' && day.steps_manual === 9000 && day.steps_synced === 12000)
+check('Health flights with no manual entry count', day.flights === 12 && day.flights_source === 'ios_shortcut')
+await ingestHealth({ steps: { date: '2026-11-14', steps: 5000 } })
+day = await dayStats()
+check('Manual steps higher than Health keep counting', day.steps === 9000 && day.steps_source === 'manual' && day.steps_synced === 5000)
+await as(A, () => q(`update public.daily_stats set steps_manual = 3000 where user_id=$1 and date='2026-11-14'`, [A]))
+day = await dayStats()
+check('Lowering the manual entry below Health lets Health count', day.steps === 5000 && day.steps_source === 'ios_shortcut' && day.steps_manual === 3000)
+await as(A, () => q(`update public.daily_stats set steps_manual = null where user_id=$1 and date='2026-11-14'`, [A]))
+day = await dayStats()
+check('Clearing the manual entry leaves the synced value', day.steps === 5000 && day.steps_manual === null)
+await as(A, () => q(`update public.daily_stats set steps = 4000, steps_source = 'manual' where user_id=$1 and date='2026-11-14'`, [A]))
+day = await dayStats()
+check('An older app writing steps + source is routed to the manual side', day.steps_manual === 4000 && day.steps === 5000)
+await as(A, () => q(`update public.daily_stats set steps_manual = 9000 where user_id=$1 and date='2026-11-14'`, [A]))
 await ingestHealth(healthPayload)
 check('Health repeated upload is idempotent', (await q(`select * from public.health_daily where user_id=$1`, [A])).rows.length === 1)
 await ingestHealth({ metrics: { date: '2026-11-14', values: { active_energy_kcal: 0 } } })
