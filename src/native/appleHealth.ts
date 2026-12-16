@@ -67,7 +67,6 @@ export function useAppleAutoSync(userId: string, available: boolean) {
       stop.current?.()
       const openedAt = Date.now()
       let checking = false
-      let poll: ReturnType<typeof setInterval> | undefined
       let timer: ReturnType<typeof setTimeout> | undefined
       const end = (next: AutoSyncPhase) => {
         stop.current?.()
@@ -89,9 +88,9 @@ export function useAppleAutoSync(userId: string, available: boolean) {
         } catch { /* Offline for a moment: keep waiting until the timeout. */ }
         finally { checking = false }
       }
+      const poll = setInterval(() => void check(), POLL_MS)
       const cancel = () => { clearInterval(poll); clearTimeout(timer); stop.current = null }
       stop.current = cancel
-      poll = setInterval(() => void check(), POLL_MS)
       timer = setTimeout(() => end('late'), TIMEOUT_MS)
       setTesting(mode === 'testing')
       setPhase('syncing')

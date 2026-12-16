@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { appleShortcutInstallUrl, appleShortcutRunUrl, consumeAppleHealthReturn, readAppleSetup, saveAppleSetup, type AppleShortcutConfiguration } from './appleHealthSetup'
+import { appleShortcutInstallUrl, appleShortcutRunUrl, consumeAppleHealthReturn, readAppleSetup, readAutoSync, receiptSince, saveAppleSetup, saveAutoSync, type AppleShortcutConfiguration } from './appleHealthSetup'
 
 afterEach(() => vi.unstubAllGlobals())
 const config: AppleShortcutConfiguration = {
@@ -45,6 +45,37 @@ describe('Apple Health automatic setup', () => {
     expect(href).not.toContain('+')
     expect(JSON.parse(query.text)).toEqual(config)
     expect(new URL(query['x-success']).pathname).toBe('/my+app/settings')
+  })
+  it('leaves out the https callbacks for the Home Screen app, which would open Safari', () => {
+    const url = new URL(appleShortcutRunUrl('https://winner.test/winner/', config, false))
+    for (const field of ['x-success', 'x-cancel', 'x-error']) expect(url.searchParams.has(field)).toBe(false)
+    expect(JSON.parse(url.searchParams.get('text')!)).toEqual(config)
+  })
+  it('accepts a receipt that is newer than the moment Winner opened, within clock skew', () => {
+    const open = Date.parse('2026-12-16T10:00:00Z')
+    const at = (iso: string | null) => [{ last_used_at: iso }]
+    expect(receiptSince(at('2026-12-16T10:00:05Z'), open)).toBe(true)
+    expect(receiptSince(at('2026-12-16T09:59:50Z'), open)).toBe(true)
+    expect(receiptSince(at('2026-12-16T09:59:30Z'), open)).toBe(false)
+    expect(receiptSince(at(null), open)).toBe(false)
+    expect(receiptSince([], open)).toBe(false)
+  })
+  it('remembers the automation state per account and ignores junk', () => {
+    const values = new Map<string, string>()
+    vi.stubGlobal('localStorage', { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => values.set(key, value), removeItem: (key: string) => values.delete(key) })
+    expect(readAutoSync('alice')).toBeNull()
+    saveAutoSync('alice', 'testing')
+    expect(readAutoSync('alice')).toBe('testing')
+    expect(readAutoSync('bob')).toBeNull()
+    saveAutoSync('alice', 'on')
+    expect(readAutoSync('alice')).toBe('on')
+    values.set('wfl:health:auto:alice', 'maybe')
+    expect(readAutoSync('alice')).toBeNull()
+    saveAutoSync('alice', null)
+    expect(values.size).toBe(0)
+    vi.stubGlobal('localStorage', { getItem: () => { throw Error() }, setItem: () => { throw Error() }, removeItem: () => { throw Error() } })
+    expect(readAutoSync('alice')).toBeNull()
+    expect(() => saveAutoSync('alice', 'on')).not.toThrow()
   })
   it('rejects insecure endpoints and invalid credentials before handoff', () => {
     for (const changed of [{ token: 'invalid' }, { endpoint: 'http://example.test/functions/v1/ingest-health' }, { endpoint: 'https://example.test/other' }, { endpoint: `${config.endpoint}?secret=value` }, { timezone: 'not/a/timezone' }]) {

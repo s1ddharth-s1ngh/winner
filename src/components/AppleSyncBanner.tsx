@@ -1,5 +1,5 @@
 import { Check, Heart, X } from 'lucide-react'
-import { useRef } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import type { AutoSyncPhase } from '../native/appleHealth'
 import { cx } from './ui'
@@ -7,9 +7,8 @@ import { cx } from './ui'
 /** Apple-style pill that drops in from the top while Winner waits for Apple Health. */
 export default function AppleSyncBanner({ phase, testing, onDismiss }: { phase: AutoSyncPhase; testing: boolean; onDismiss: () => void }) {
   // Keep the last visible content while the pill slides away.
-  const shown = useRef<Exclude<AutoSyncPhase, 'idle'>>('syncing')
-  if (phase !== 'idle') shown.current = phase
-  const p = shown.current
+  const [p, setP] = useState<Exclude<AutoSyncPhase, 'idle'>>('syncing')
+  if (phase !== 'idle' && phase !== p) setP(phase)
   const open = phase !== 'idle'
 
   const title = p === 'done' ? 'Apple Health synced' : p === 'late' ? 'Couldn’t reach Apple Health' : 'Syncing Apple Health'
