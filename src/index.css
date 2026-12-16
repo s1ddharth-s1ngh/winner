@@ -205,6 +205,8 @@
   html {
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
+    /* Owner request: zoom is disabled everywhere (no double-tap zoom). */
+    touch-action: manipulation;
     background: var(--bg);
   }
   body {
