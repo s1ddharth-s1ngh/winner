@@ -47,7 +47,7 @@ export default function AppShell() {
         <Outlet />
       </div>
       <PendingInvite />
-      <AppleSyncBanner phase={appleSync.phase} testing={appleSync.testing} onDismiss={appleSync.dismiss} />
+      <AppleSyncBanner phase={appleSync.phase} testing={appleSync.testing} kept={appleSync.kept} onDismiss={appleSync.dismiss} />
       {!sheet && <FocusMini onOpen={() => setSheet({ kind: 'study' })} />}
 
       {/* Flat tab bar: hairline on top, outlined icons, the active tab in the accent color. */}

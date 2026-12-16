@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { repo } from '../data/repo'
 import type { ApiToken } from '../domain/types'
+import { todayIn } from '../lib/dates'
 import { appleShortcutRunUrl, consumeAppleHealthReturn, isStandalone, readAutoSync, receiptSince, saveAutoSync } from './appleHealthSetup'
 
 export type HealthDevice = 'iphone' | 'android' | 'manual'
@@ -41,6 +42,19 @@ export function hasNewAppleSync(before: ApiToken[], after: ApiToken[]): boolean 
   })
 }
 
+/**
+ * A receipt only proves a request arrived. The server never overwrites hand-entered
+ * values, so a "synced" check mark would hide that nothing changed for those fields.
+ */
+export async function manualKept(): Promise<boolean> {
+  const user = await repo.getUser()
+  const profile = user && await repo.getProfile(user.id)
+  if (!user || !profile) return false
+  const today = todayIn(profile.timezone)
+  const [row] = await repo.listStats([user.id], today, today)
+  return [row?.steps_source, row?.flights_source, row?.sleep_source].includes('manual')
+}
+
 /** A manual run owns the feedback for a while: the automatic watcher stays quiet. */
 let manualRunAt = 0
 
@@ -58,6 +72,7 @@ const AFTER_MANUAL_MS = 2 * 60_000
 export function useAppleAutoSync(userId: string, available: boolean) {
   const [phase, setPhase] = useState<AutoSyncPhase>('idle')
   const [testing, setTesting] = useState(false)
+  const [kept, setKept] = useState(false)
   const stop = useRef<(() => void) | null>(null)
   useEffect(() => {
     if (!available) return
@@ -84,7 +99,10 @@ export function useAppleAutoSync(userId: string, available: boolean) {
           const tokens = await repo.listTokens()
           if (stop.current !== cancel) return
           if (!tokens.length) end('idle')
-          else if (receiptSince(tokens, openedAt)) end('done')
+          else if (receiptSince(tokens, openedAt)) {
+            const hand = await manualKept().catch(() => false)
+            if (stop.current === cancel) { setKept(hand); end('done') }
+          }
         } catch { /* Offline for a moment: keep waiting until the timeout. */ }
         finally { checking = false }
       }
@@ -106,7 +124,7 @@ export function useAppleAutoSync(userId: string, available: boolean) {
       stop.current?.()
     }
   }, [userId, available])
-  return { phase, testing, dismiss: () => { stop.current?.(); setPhase('idle') } }
+  return { phase, testing, kept, dismiss: () => { stop.current?.(); setPhase('idle') } }
 }
 
 /** A return from Shortcuts is not proof of a sync: confirm a server receipt. */
@@ -135,7 +153,11 @@ export function useAppleShortcut(onResult: (message: string, failed: boolean) =>
       try {
         const after = await repo.listTokens()
         if (!active) return
-        if (hasNewAppleSync(before, after)) return finish('Apple Health data received', false)
+        if (hasNewAppleSync(before, after)) {
+          const hand = await manualKept().catch(() => false)
+          if (!active) return
+          return finish(hand ? 'Apple Health data received. Your hand-entered values for today were kept.' : 'Apple Health data received', false)
+        }
         if (Date.now() - visibleSince > 90_000) finish('No data received yet. Try again with your iPhone unlocked and allow the permissions in Shortcuts.', true)
       } catch {
         if (active) finish('Could not verify the sync. Check your connection and try again.', true)
