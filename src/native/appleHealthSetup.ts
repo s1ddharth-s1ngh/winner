@@ -22,7 +22,12 @@ export interface AppleShortcutConfiguration {
   timezone: string
 }
 
-export function appleShortcutRunUrl(returnUrl: string, configuration?: AppleShortcutConfiguration): string {
+/** Home Screen web app: an https x-callback from Shortcuts would open Safari, not this app. */
+export const isStandalone = () =>
+  (navigator as Navigator & { standalone?: boolean }).standalone === true || window.matchMedia?.('(display-mode: standalone)').matches === true
+
+/** `callbacks: false` (Home Screen app) leaves Shortcuts alone after the run instead of jumping to Safari. */
+export function appleShortcutRunUrl(returnUrl: string, configuration?: AppleShortcutConfiguration, callbacks = true): string {
   const back = new URL(returnUrl)
   if (!['https:', 'http:'].includes(back.protocol)) throw new Error('Open Winner in your browser to connect Apple Health.')
   // Never forward invite, login, callback output or other URL parameters to Shortcuts.
@@ -30,7 +35,7 @@ export function appleShortcutRunUrl(returnUrl: string, configuration?: AppleShor
   back.hash = ''
   const url = new URL('shortcuts://x-callback-url/run-shortcut')
   url.searchParams.set('name', APPLE_SHORTCUT_NAME)
-  for (const [key, state] of [['x-success', 'returned'], ['x-cancel', 'cancelled'], ['x-error', 'error']]) {
+  for (const [key, state] of callbacks ? [['x-success', 'returned'], ['x-cancel', 'cancelled'], ['x-error', 'error']] : []) {
     back.searchParams.set('healthReturn', state)
     url.searchParams.set(key, back.href)
   }
@@ -66,6 +71,32 @@ export function saveAppleSetup(userId: string, value: AppleSetup | null) {
     if (value) localStorage.setItem(storageKey(userId), JSON.stringify(value))
     else localStorage.removeItem(storageKey(userId))
   } catch { /* The current page still works without storage. */ }
+}
+
+/** 'testing': the owner says the iPhone automation exists, not yet proven. 'on': a receipt arrived while watching. */
+export type AutoSyncMode = 'testing' | 'on'
+const autoKey = (userId: string) => `wfl:health:auto:${userId}`
+
+export function readAutoSync(userId: string): AutoSyncMode | null {
+  try {
+    const value = localStorage.getItem(autoKey(userId))
+    return value === 'testing' || value === 'on' ? value : null
+  } catch { return null }
+}
+
+export function saveAutoSync(userId: string, mode: AutoSyncMode | null) {
+  try {
+    if (mode) localStorage.setItem(autoKey(userId), mode)
+    else localStorage.removeItem(autoKey(userId))
+  } catch { /* The current page still works without storage. */ }
+}
+
+/**
+ * True when a server receipt is at least as new as `sinceMs`. The tolerance covers
+ * phone/server clock skew and an automation that finished before the app looked.
+ */
+export function receiptSince(tokens: { last_used_at: string | null }[], sinceMs: number, skewMs = 15_000): boolean {
+  return tokens.some((token) => token.last_used_at !== null && Date.parse(token.last_used_at) >= sinceMs - skewMs)
 }
 
 /** Callback flags describe navigation, never proof that any Health data was received. */

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { repo } from '../data/repo'
 import type { ApiToken } from '../domain/types'
-import { appleShortcutRunUrl, consumeAppleHealthReturn } from './appleHealthSetup'
+import { appleShortcutRunUrl, consumeAppleHealthReturn, isStandalone, readAutoSync, receiptSince, saveAutoSync } from './appleHealthSetup'
 
 export type HealthDevice = 'iphone' | 'android' | 'manual'
 export interface HealthPreferences {
@@ -41,6 +41,75 @@ export function hasNewAppleSync(before: ApiToken[], after: ApiToken[]): boolean 
   })
 }
 
+/** A manual run owns the feedback for a while: the automatic watcher stays quiet. */
+let manualRunAt = 0
+
+export type AutoSyncPhase = 'idle' | 'syncing' | 'done' | 'late'
+const POLL_MS = 2_500
+const TIMEOUT_MS = 45_000
+const DONE_MS = 1_800
+const AFTER_MANUAL_MS = 2 * 60_000
+
+/**
+ * Every time Winner comes to the front, wait for the iPhone automation to deliver a
+ * receipt. The page cannot start Shortcuts silently: iOS runs it (Personal Automation,
+ * "Winner is opened", Run Immediately) and this only observes the server receipt.
+ */
+export function useAppleAutoSync(userId: string, available: boolean) {
+  const [phase, setPhase] = useState<AutoSyncPhase>('idle')
+  const [testing, setTesting] = useState(false)
+  const stop = useRef<(() => void) | null>(null)
+  useEffect(() => {
+    if (!available) return
+    const watch = () => {
+      const mode = readAutoSync(userId)
+      if (!mode || document.visibilityState !== 'visible' || Date.now() - manualRunAt < AFTER_MANUAL_MS) return
+      stop.current?.()
+      const openedAt = Date.now()
+      let checking = false
+      let poll: ReturnType<typeof setInterval> | undefined
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const end = (next: AutoSyncPhase) => {
+        stop.current?.()
+        setPhase(next)
+        if (next === 'done') {
+          saveAutoSync(userId, 'on')
+          stop.current = () => { clearTimeout(timer); stop.current = null }
+          timer = setTimeout(() => { stop.current = null; setPhase('idle') }, DONE_MS)
+        }
+      }
+      const check = async () => {
+        if (checking) return
+        checking = true
+        try {
+          const tokens = await repo.listTokens()
+          if (stop.current !== cancel) return
+          if (!tokens.length) end('idle')
+          else if (receiptSince(tokens, openedAt)) end('done')
+        } catch { /* Offline for a moment: keep waiting until the timeout. */ }
+        finally { checking = false }
+      }
+      const cancel = () => { clearInterval(poll); clearTimeout(timer); stop.current = null }
+      stop.current = cancel
+      poll = setInterval(() => void check(), POLL_MS)
+      timer = setTimeout(() => end('late'), TIMEOUT_MS)
+      setTesting(mode === 'testing')
+      setPhase('syncing')
+      void check()
+    }
+    const onVisible = () => { if (document.visibilityState === 'visible') watch() }
+    watch()
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('pageshow', onVisible)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('pageshow', onVisible)
+      stop.current?.()
+    }
+  }, [userId, available])
+  return { phase, testing, dismiss: () => { stop.current?.(); setPhase('idle') } }
+}
+
 /** A return from Shortcuts is not proof of a sync: confirm a server receipt. */
 export function useAppleShortcut(onResult: (message: string, failed: boolean) => void) {
   const [busy, setBusy] = useState(false)
@@ -49,8 +118,9 @@ export function useAppleShortcut(onResult: (message: string, failed: boolean) =>
   useEffect(() => { callback.current = onResult })
   useEffect(() => () => stop.current?.(), [])
 
-  const run = (before: ApiToken[], url = appleShortcutRunUrl(window.location.href)) => {
+  const run = (before: ApiToken[], url = appleShortcutRunUrl(window.location.href, undefined, !isStandalone())) => {
     if (stop.current || !before.length) return
+    manualRunAt = Date.now()
     setBusy(true)
     let visibleSince = Date.now()
     let checking = false

@@ -1,15 +1,43 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/manrope';
 
+/* Night sky: tiny static stars, a violet aurora behind the star and a deep indigo base. */
 .focus-sky {
-  background: radial-gradient(ellipse at 80% 0%, #71557c55, transparent 65%), radial-gradient(ellipse at 10% 100%, #64466344, transparent 60%), #251f35;
+  background:
+    radial-gradient(1.5px 1.5px at 14% 24%, #fff 50%, transparent 52%),
+    radial-gradient(1px 1px at 31% 14%, #ffffffcc 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 47% 82%, #ffffffaa 50%, transparent 52%),
+    radial-gradient(1px 1px at 58% 12%, #fff 50%, transparent 52%),
+    radial-gradient(1px 1px at 8% 70%, #ffffffbb 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 92% 58%, #ffffffcc 50%, transparent 52%),
+    radial-gradient(1px 1px at 38% 52%, #ffffff88 50%, transparent 52%),
+    radial-gradient(ellipse 60% 70% at 80% 40%, #8a5fb066, transparent 70%),
+    radial-gradient(ellipse at 0% 100%, #5b3d7a55, transparent 60%),
+    linear-gradient(160deg, #2c2347, #1d1830);
+  box-shadow: inset 0 0 0 1px #ffffff14, 0 10px 30px -12px #1d183099;
 }
 @keyframes focus-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
 @keyframes focus-twinkle { 0%, 100% { opacity: .3; } 50% { opacity: .9; } }
+/* One-shot bounce each time the star reaches a new growth stage. */
+@keyframes focus-pop { 0% { transform: scale(1); } 30% { transform: scale(1.28); } 55% { transform: scale(.94); } 100% { transform: scale(1); } }
+/* Sparks fly out of the star from its centre; --a sets the direction. */
+@keyframes focus-burst { 0% { transform: rotate(var(--a)) translateY(-28px) scale(1); opacity: 0; } 15% { opacity: 1; } 100% { transform: rotate(var(--a)) translateY(-112px) scale(.2); opacity: 0; } }
+@keyframes focus-spin { to { transform: rotate(360deg); } }
+@keyframes focus-breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.07); opacity: .8; } }
+@keyframes focus-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes focus-zzz { 0% { transform: translate(0, 6px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(8px, -16px); opacity: 0; } }
 .focus-float { animation: focus-float 5s ease-in-out infinite; }
 .focus-twinkle { animation: focus-twinkle 4s ease-in-out infinite; }
+.focus-pop { animation: focus-pop .9s cubic-bezier(.3, 1.4, .5, 1); transform-origin: 140px 125px; }
+.focus-burst { animation: focus-burst 1.3s ease-out both; transform-origin: 140px 125px; }
+.focus-rays { animation: focus-spin 50s linear infinite; transform-origin: 140px 125px; }
+.focus-orbit { animation: focus-spin 26s linear infinite; transform-origin: 140px 125px; }
+.focus-breathe { animation: focus-breathe 4.5s ease-in-out infinite; transform-origin: 140px 125px; }
+.focus-blink { animation: focus-blink 5.5s infinite; transform-box: fill-box; transform-origin: center; }
+.focus-zzz { animation: focus-zzz 3.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .focus-float, .focus-twinkle { animation: none; }
+  .focus-float, .focus-twinkle, .focus-pop, .focus-burst, .focus-rays, .focus-orbit, .focus-breathe, .focus-blink, .focus-zzz { animation: none; }
+  .focus-burst { opacity: 0; }
 }
 
 /*
@@ -170,6 +198,24 @@
   --animate-pop: pop 380ms cubic-bezier(0.2, 0.8, 0.2, 1.2);
   --animate-rise: rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-sync-bar: sync-bar 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  --animate-beat: beat 1.3s ease-in-out infinite;
+  --animate-fill: fill 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  @keyframes sync-bar {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(250%); }
+  }
+  @keyframes beat {
+    0%, 100% { transform: scale(1); }
+    18% { transform: scale(1.2); }
+    36% { transform: scale(1); }
+    54% { transform: scale(1.12); }
+  }
+  @keyframes fill {
+    from { transform: scaleX(0.35); }
+    to { transform: scaleX(1); }
+  }
 
   @keyframes sheet-in {
     from { transform: translateY(100%); }

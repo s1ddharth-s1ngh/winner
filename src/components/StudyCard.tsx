@@ -1,19 +1,59 @@
-import { ArrowUpRight, BookOpen, Play, Sparkles } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Check, History, Pause, PencilLine, Play, Sparkles, Square } from 'lucide-react'
 import { Link } from 'react-router'
 import { useFocus } from '../app/focus'
 import { useSheets } from '../app/AppShell'
-import { elapsedFocus, focusClock } from '../domain/focus'
+import { STUDY_BONUS } from '../config/scoring'
+import { elapsedFocus, focusClock, focusProgress } from '../domain/focus'
 import { duration } from '../lib/format'
 import { FocusStar } from './FocusStar'
 
+const solid = 'inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#f7db9b] px-5 text-[15px] font-bold text-[#392b42] transition hover:bg-[#ffe9ba] active:scale-[.98]'
+const ghost = 'inline-flex h-11 items-center justify-center gap-2 rounded-full bg-white/10 px-4 text-sm font-semibold text-white ring-1 ring-white/15 transition hover:bg-white/15 active:scale-[.98]'
+
 export function StudyCard({ minutes, stars }: { minutes: number; stars: number }) {
-  const { openStudy } = useSheets()
-  const { session, now } = useFocus()
+  const { openStudy, openStudyLog } = useSheets()
+  const { session, now, change } = useFocus()
   const elapsed = session ? elapsedFocus(session, now) : 0
-  return <section className="focus-sky relative mt-3 overflow-hidden rounded-[26px] p-5 text-white" aria-label="Study space">
-    <div className="flex items-center justify-between text-xs"><span className="inline-flex items-center gap-1.5 text-[#eadcf6]"><BookOpen className="size-3.5" /> Your study space</span><span className="text-[#cebadd]">{duration(minutes)} today · {stars}★</span></div>
-    <div className="mt-3 flex items-center justify-between gap-2"><div><h2 className="text-[23px] leading-tight font-bold tracking-tight">{session ? session.status === 'finished' ? 'You made time to shine.' : 'Your little star is growing.' : 'Small steps.\nBrighter stars.'}</h2><p className="mt-2 max-w-52 text-xs leading-relaxed text-[#d8c9e5]">{session ? `${focusClock(elapsed)} studied · ${session.status === 'paused' ? 'Taking a breath' : session.status === 'finished' ? 'Ready to save' : 'Keep going, you’ve got this'}` : 'A quiet moment for your next big thing.'}</p></div><FocusStar small progress={session ? Math.min(1, elapsed / (session.mode === 'timer' ? session.targetMs : 3600_000)) : .35} resting={session?.status === 'paused'} /></div>
-    <div className="mt-4 flex items-center justify-between gap-3"><button type="button" onClick={openStudy} className="inline-flex h-11 items-center gap-2 rounded-full bg-[#f7db9b] px-5 text-sm font-bold text-[#392b42] transition hover:bg-[#ffe9ba]">{session ? <Sparkles className="size-4" /> : <Play className="size-4" />}{session ? 'Back to my star' : 'Study now'}</button><Link to="/stats?tab=study" className="inline-flex items-center gap-1 text-xs font-semibold text-[#e1d3ed]">History <ArrowUpRight className="size-3.5" /></Link></div>
+  const finished = session?.status === 'finished'
+  const paused = session?.status === 'paused'
+  const perStar = STUDY_BONUS.minutesPerStar
+  // Without a session the star shows how close today's study is to the next full-hour star.
+  const progress = session ? focusProgress(session, elapsed) : minutes === 0 ? 0 : ((minutes - 1) % perStar + 1) / perStar
+  const clock = focusClock(session?.mode === 'timer' && !finished ? session.targetMs - elapsed : elapsed)
+
+  return <section className="focus-sky relative mt-3 overflow-hidden rounded-[28px] p-5 text-white" aria-label="Study space">
+    <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[#eadcf6]"><BookOpen className="size-3.5" /> Study</span>
+      <span className="inline-flex items-center gap-1.5 text-[#e3d3f0]"><span>{duration(minutes)} today</span><span className="rounded-full bg-[#f7db9b]/20 px-2 py-0.5 text-[#f7db9b]">{stars}★</span></span>
+    </div>
+
+    <div className="mt-2 flex items-center justify-between gap-1">
+      <div className="min-w-0 flex-1">
+        {session ? <>
+          <p className="text-[11px] font-bold tracking-[.14em] text-[#cebadd] uppercase">{finished ? 'Session complete' : paused ? 'Paused' : session.mode === 'timer' ? 'Time left' : 'Time studied'}</p>
+          <p role="timer" className="mt-1 font-mono text-[38px] leading-none font-medium tracking-[-.05em] tabular-nums">{clock}</p>
+          <p className="mt-2 text-xs leading-relaxed text-[#d8c9e5]">{finished ? 'Great work. Save it to earn your stars.' : paused ? 'Your star is resting. Resume when ready.' : 'Your star is growing. Keep going!'}</p>
+        </> : <>
+          <h2 className="text-[23px] leading-tight font-bold tracking-tight whitespace-pre-line">{'Small steps.\nBrighter stars.'}</h2>
+          <p className="mt-2 text-xs leading-relaxed text-[#d8c9e5]">{minutes === 0 ? `Study today and your star starts to grow. You earn 1★ for every full hour.` : `${duration(perStar - minutes % perStar)} more to earn your next ★.`}</p>
+        </>}
+      </div>
+      <FocusStar small progress={progress} idle={!session} resting={paused} />
+    </div>
+
+    <div className="mt-3 grid gap-2">
+      <button type="button" onClick={openStudy} className={solid}>
+        {finished ? <Check className="size-[18px]" /> : session ? <Sparkles className="size-[18px]" /> : <Play className="size-[18px]" />}
+        {finished ? 'Save study time' : session ? `Open ${session.mode === 'timer' ? 'timer' : 'stopwatch'}` : 'Start studying'}
+      </button>
+      {!session ? <div className="grid grid-cols-2 gap-2">
+        <button type="button" onClick={openStudyLog} className={ghost}><PencilLine className="size-4" /> Log time</button>
+        <Link to="/stats?tab=study" className={ghost}><History className="size-4" /> History</Link>
+      </div> : !finished && <div className="grid grid-cols-2 gap-2">
+        <button type="button" onClick={() => change(paused ? 'resume' : 'pause')} className={ghost}>{paused ? <Play className="size-4" /> : <Pause className="size-4" />}{paused ? 'Resume' : 'Pause'}</button>
+        <button type="button" onClick={() => change('finish')} className={ghost}><Square className="size-4" /> Finish</button>
+      </div>}
+    </div>
   </section>
 }
 

@@ -10,10 +10,14 @@ import { FocusMini } from '../components/StudyCard'
 import { useOvertakeWatcher } from './inbox'
 import PendingInvite from './PendingInvite'
 import { useSession } from './session'
-import { useHealthAutoSync } from '../native/health'
+import { useHealthAutoSync, isIOS } from '../native/health'
+import { repo } from '../data/repo'
+import { useAppleAutoSync } from '../native/appleHealth'
+import AppleSyncBanner from '../components/AppleSyncBanner'
 
 // fromChooser: opened from the "Add" chooser, so closing without saving goes back to it.
-type SheetState = null | { kind: 'chooser' } | { kind: 'entry'; date?: ISODate; fromChooser?: boolean } | { kind: 'workout' | 'study' | 'study-log'; fromChooser?: boolean }
+// from: the sheet that opened the study log, so closing it without saving goes back there (and nowhere when opened from a screen).
+type SheetState = null | { kind: 'chooser' } | { kind: 'entry'; date?: ISODate; fromChooser?: boolean } | { kind: 'workout' | 'study'; fromChooser?: boolean } | { kind: 'study-log'; from?: SheetState }
 
 const Ctx = createContext<{ openEntry(date?: ISODate): void; openWorkout(): void; openStudy(): void; openStudyLog(): void }>({ openEntry() {}, openWorkout() {}, openStudy() {}, openStudyLog() {} })
 export const useSheets = () => useContext(Ctx)
@@ -33,6 +37,7 @@ export default function AppShell() {
   const { user, profile } = useSession()
   useOvertakeWatcher()
   useHealthAutoSync(user.id, profile.timezone)
+  const appleSync = useAppleAutoSync(user.id, repo.kind === 'supabase' && isIOS())
 
   return (
     <Ctx.Provider value={{ openEntry: (date) => setSheet({ kind: 'entry', date }), openWorkout: () => setSheet({ kind: 'workout' }), openStudy: () => setSheet({ kind: 'study' }), openStudyLog: () => setSheet({ kind: 'study-log' }) }}>
@@ -42,6 +47,7 @@ export default function AppShell() {
         <Outlet />
       </div>
       <PendingInvite />
+      <AppleSyncBanner phase={appleSync.phase} testing={appleSync.testing} onDismiss={appleSync.dismiss} />
       {!sheet && <FocusMini onOpen={() => setSheet({ kind: 'study' })} />}
 
       {/* Flat tab bar: hairline on top, outlined icons, the active tab in the accent color. */}
@@ -86,7 +92,7 @@ export default function AppShell() {
           <ChooserOption
             onClick={() => setSheet({ kind: 'study', fromChooser: true })}
             title="Study"
-            text="Grow a little star with a timer or stopwatch"
+            text="Start a timer or stopwatch, or log time you already studied"
             icons={[<BookOpen key="study" className="size-5" />]}
             tone="bg-brand"
           />
@@ -111,8 +117,8 @@ export default function AppShell() {
       </Sheet>
       <EntrySheet open={sheet?.kind === 'entry'} onClose={back} onSaved={close} initialDate={sheet?.kind === 'entry' ? sheet.date : undefined} />
       <WorkoutSheet open={sheet?.kind === 'workout'} onClose={back} onSaved={close} />
-      <StudySheet open={sheet?.kind === 'study'} onClose={back} onManual={() => setSheet({ kind: 'study-log' })} />
-      <WorkoutSheet open={sheet?.kind === 'study-log'} onClose={() => setSheet({ kind: 'study' })} onSaved={close} study />
+      <StudySheet open={sheet?.kind === 'study'} onClose={back} onManual={() => setSheet((s) => ({ kind: 'study-log', from: s }))} />
+      <WorkoutSheet open={sheet?.kind === 'study-log'} onClose={() => setSheet((s) => (s?.kind === 'study-log' ? s.from ?? null : null))} onSaved={close} study />
     </Ctx.Provider>
   )
 }

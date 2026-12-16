@@ -54,6 +54,16 @@ export function focusClock(ms: number): string {
   return seconds >= 3600 ? `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}` : `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`
 }
 
+/** 0–1 growth of the star. A stopwatch has no end, so it is "full grown" after one hour (= one star). */
+export function focusProgress(s: Pick<FocusSession, 'mode' | 'targetMs'>, elapsedMs: number): number {
+  return Math.max(0, Math.min(1, elapsedMs / (s.mode === 'timer' ? s.targetMs : 3_600_000)))
+}
+
+/** Visible growth stage: 0–3 while growing, 4 when fully grown. */
+export function focusStage(progress: number): number {
+  return progress >= 1 ? 4 : Math.max(0, Math.floor(progress * 4))
+}
+
 export function focusMessage(progress: number): string {
   if (progress >= 1) return 'Look at you. A little brighter than before.'
   if (progress >= .75) return 'You’re so close. Let your little star shine.'

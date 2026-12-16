@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changeFocus, elapsedFocus, focusClock, MAX_FOCUS_MS, parseFocus, startFocus } from './focus'
+import { changeFocus, elapsedFocus, focusClock, focusProgress, focusStage, MAX_FOCUS_MS, parseFocus, startFocus } from './focus'
 
 const now = Date.parse('2026-12-09T12:00:00Z')
 const timer = () => startFocus('timer', 25, 'Maths', 'Europe/Rome', now)
@@ -44,6 +44,12 @@ describe('study clock', () => {
     expect(() => startFocus('timer', 0, '', 'UTC', now)).toThrow()
     expect(() => startFocus('timer', 1.5, '', 'UTC', now)).toThrow()
     expect(() => startFocus('timer', 241, '', 'UTC', now)).toThrow()
+  })
+  it('grows the star by timer target or by one hour for a stopwatch, in four stages plus a full one', () => {
+    expect(focusProgress(timer(), 10 * 60_000)).toBeCloseTo(.4)
+    expect(focusProgress({ mode: 'stopwatch', targetMs: MAX_FOCUS_MS }, 30 * 60_000)).toBe(.5)
+    expect(focusProgress({ mode: 'stopwatch', targetMs: MAX_FOCUS_MS }, 5 * 3_600_000)).toBe(1)
+    expect([0, .24, .25, .74, .99, 1].map(focusStage)).toEqual([0, 0, 1, 2, 3, 4])
   })
   it('does not go negative after clock corrections and formats long sessions', () => {
     expect(elapsedFocus(timer(), now - 1000)).toBe(0)

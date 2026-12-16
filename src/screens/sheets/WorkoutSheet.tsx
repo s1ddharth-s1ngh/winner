@@ -9,6 +9,7 @@ import { duration } from '../../lib/format'
 import { DatePicker } from './DatePicker'
 
 const PRESETS = [15, 30, 45, 60, 90, 120]
+const STUDY_PRESETS = [30, 60, 90, 120, 180, 240]
 
 export default function WorkoutSheet({ open, onClose, onSaved, study = false }: { open: boolean; onClose: () => void; onSaved: () => void; study?: boolean }) {
   const today = useToday()
@@ -49,7 +50,7 @@ export default function WorkoutSheet({ open, onClose, onSaved, study = false }: 
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title={study ? 'Log study' : 'Workout or hobby'}>
+    <Sheet open={open} onClose={onClose} title={study ? 'Log study time' : 'Workout or hobby'}>
       <form onSubmit={submit} className={study ? undefined : 'theme-hobby'}>
         <DatePicker value={date} onChange={setDate} today={today} />
 
@@ -80,9 +81,18 @@ export default function WorkoutSheet({ open, onClose, onSaved, study = false }: 
         </>}
 
         <h3 className="mt-6 mb-2.5 flex items-center justify-between text-[13px] font-semibold text-ink-2">
-          Duration <span className="display text-xl text-hobby-strong">{duration(minutes || 0)}</span>
+          {study ? 'How long did you study?' : 'Duration'} <span className={cx('display text-xl', study ? 'text-brand' : 'text-hobby-strong')}>{duration(minutes || 0)}</span>
         </h3>
-        {study ? (
+        {study ? <>
+          <div className="flex flex-wrap gap-2">
+            {STUDY_PRESETS.map((m) => (
+              <button key={m} type="button" aria-pressed={minutes === m} onClick={() => setMinutes(m)}
+                className={cx('h-10 min-w-14 rounded-full px-3 text-sm font-semibold transition', minutes === m ? 'bg-brand text-white' : 'bg-surface-2 text-ink-2 ring-1 ring-line')}>
+                {duration(m)}
+              </button>
+            ))}
+          </div>
+          <p className="mt-4 mb-2 text-xs text-muted">Or set the exact time:</p>
           <div className="grid grid-cols-2 gap-3">
             <label className="text-sm font-semibold">
               Hours
@@ -97,7 +107,7 @@ export default function WorkoutSheet({ open, onClose, onSaved, study = false }: 
                 className="mt-2 w-full rounded-2xl bg-surface-2 px-4 py-3 ring-1 ring-line" />
             </label>
           </div>
-        ) : <div className="flex flex-wrap gap-2">
+        </> : <div className="flex flex-wrap gap-2">
           {PRESETS.map((m) => (
             <button
               key={m}
@@ -138,7 +148,7 @@ export default function WorkoutSheet({ open, onClose, onSaved, study = false }: 
         </p>
         {error && <p className="mt-4 rounded-[20px] bg-danger-soft px-4 py-3 text-sm font-medium text-danger">{error}</p>}
         <Button type="submit" loading={busy} className="mt-5 w-full">
-          Log {activity.toLowerCase()}
+          {study ? 'Save study time' : `Log ${activity.toLowerCase()}`}
         </Button>
       </form>
     </Sheet>
