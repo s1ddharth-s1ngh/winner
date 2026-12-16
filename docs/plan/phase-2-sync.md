@@ -24,6 +24,23 @@
       `garmin_secrets` (no RLS policy, server only); imports steps, floors, sleep and activities (→ workouts,
       idempotent via `external_id`). pg_cron calls it every 3 hours. Unit + RLS + stubbed smoke test only.
 
+## Apple Health auto-sync — status 2026-12-16
+Done in the app (unit tested, built, banner screenshotted in desktop Chrome, not on a phone):
+`useAppleAutoSync` + `AppleSyncBanner`, no https callbacks from the Home Screen app,
+guided automation setup in the Apple Health card. See `docs/guides/ios-shortcut.md`.
+
+Open, blocked on evidence: why "Sync now" reports success but nothing changes with shortcut
+release 4. The owner opens Winner from the Home Screen icon. Suspects, none confirmed:
+(a) the saved `Winner-health.json` is not readable on no-input runs, so only the first run
+(with the config as input) works, and that branch ends in `openurl` (Safari);
+(b) the server receipt is advanced but values are skipped (manual entries) or unchanged;
+(c) the x-success https callback lands in Safari, a different session from the Home Screen app.
+Next: with read-only access to project `polaqebdiwycachxrdpb` (MCP `supabase-winner`,
+needs `/mcp` login after a restart) read `api_tokens.last_used_at`, `daily_stats.*_source`
+and the `ingest-health` logs around a Sync now. Then ship ONE new shortcut release
+(RELEASE bump, `[NO-CONFIG]` alert instead of `openurl`, rebuild, test, re-sign, manifest hashes).
+Signing uploads to a third-party API and publishing pushes to Pages: ask the owner first.
+
 ## Next — needs the owner
 - Garmin: migration, function and cron are live (2026-11-19). Set `GARMIN_ENC_KEY` in the dashboard,
   then connect a real key and check the values (response shapes come from the Garmin Swagger docs, not from real data).

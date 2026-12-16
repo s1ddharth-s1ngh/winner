@@ -148,8 +148,27 @@ picker; partial Health permissions; first POST/receipt; callback to Safari/PWA; 
 and running without input; source totals; overnight sleep; offline/locked-phone errors;
 account reconnect; revocation. Do not mark `device_tested` true before these pass.
 
-Automatic scheduling stays optional: create a Time of Day personal automation, choose
-**Winner for Life sync**, and select **Run Immediately**. The phone may need to be unlocked.
+## Automatic sync on open
+
+A web app cannot read HealthKit or start a Shortcut silently: any `shortcuts://` link
+brings the Shortcuts app to the front, and an https `x-success` callback opens Safari,
+not the Home Screen app. So the **iPhone** starts the sync and Winner only watches:
+
+1. One-time, by hand (Settings → Apple Health → Automatic sync): Shortcuts → Automation →
+   **App** → Winner → **Is Opened** → Run Shortcut **Winner for Life sync** → **Run
+   Immediately**, Notify When Run off. Fallback: a **Time of Day** automation. Whether a
+   Home Screen web app appears in the App list has not been checked on a device.
+2. "I created it, test it" stores `wfl:health:auto:<user>` = `testing`.
+3. Every time Winner comes to the front, `useAppleAutoSync` (src/native/appleHealth.ts)
+   shows `AppleSyncBanner` and polls `api_tokens.last_used_at` every 2.5 s for up to 45 s.
+   A receipt newer than the moment Winner opened ends it with a check mark and stores `on`.
+   No receipt: a quiet "Couldn't reach Apple Health" pill with a Settings link, no toast.
+4. The banner bar is indeterminate on purpose: the shortcut reports no progress, only the
+   final receipt. A manual Sync now silences the watcher for two minutes.
+
+Manual runs from the Home Screen app use no x-callback URLs (Shortcuts opens and stays
+open; switch back to Winner). Safari tabs keep the callbacks.
+
 The website cannot create personal automations or accept Apple's permissions for users.
 
 ## Schema and signing references
