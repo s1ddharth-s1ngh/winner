@@ -355,7 +355,7 @@ function StudyStats({ days, all, workouts, span, today }: { days: DayScore[]; al
         { label: 'Sessions', value: workouts.length, tone: 'brand' },
         { label: 'Bonus stars', value: `${stars}★`, tone: 'star' },
       ]} />
-      <SectionTitle action={<button type="button" onClick={openStudyLog} className="text-sm font-semibold text-brand">+ Log study</button>}>Study hours</SectionTitle>
+      <SectionTitle action={<button type="button" onClick={openStudyLog} className="inline-flex h-9 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white">+ Log study time</button>}>Study hours</SectionTitle>
       {workouts.length === 0 ? (
         <Card><EmptyState title="No study logged in this period" text="Add your study time to earn +1★ per completed hour each day." /></Card>
       ) : (
