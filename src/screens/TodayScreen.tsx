@@ -565,7 +565,7 @@ function MiniRanking({ today }: { today: ISODate }) {
   const { user, group } = useSession()
   const range = periodRange('today', today)
   const { data } = useGroupData(range.from, range.to)
-  const rows = data ? buildLeaderboard(data.data, 'steps', range, today) : []
+  const rows = data ? buildLeaderboard(data.data, 'overall', range, today) : []
   const meIndex = rows.findIndex((r) => r.profile.id === user.id)
   const shown = rows.slice(0, 3)
   if (meIndex >= 3) shown.push(rows[meIndex])
@@ -583,7 +583,7 @@ function MiniRanking({ today }: { today: ISODate }) {
         </span>
       </SectionTitle>
       <Card className="divide-y divide-line overflow-hidden">
-        <p className="px-4 pt-3 pb-2 text-[11px] font-bold tracking-[0.08em] text-faint uppercase">Steps today</p>
+        <p className="px-4 pt-3 pb-2 text-[11px] font-bold tracking-[0.08em] text-faint uppercase">Stars today</p>
         {!data
           ? Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="m-3 h-10" />)
           : shown.map((r, i) => (
@@ -599,7 +599,7 @@ function MiniRanking({ today }: { today: ISODate }) {
                   {r.profile.username}
                   {r.profile.id === user.id && <span className="ml-1.5 text-xs font-semibold text-brand">You</span>}
                 </span>
-                {r.rank ? <span className="font-bold tabular">{compact(r.steps)}</span> : <span className="text-[13px] font-medium text-faint">No steps yet</span>}
+                {r.rank ? <span className="font-bold"><StarCount value={r.totalStars} /></span> : <span className="text-[13px] font-medium text-faint">No data yet</span>}
               </Link>
             ))}
       </Card>
