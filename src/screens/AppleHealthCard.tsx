@@ -7,7 +7,7 @@ import { useToast } from '../components/toast'
 import { repo } from '../data/repo'
 import { timeAgo } from '../lib/dates'
 import { latestAppleSync, useAppleShortcut } from '../native/appleHealth'
-import { APPLE_SHORTCUT_DOWNLOAD, appleShortcutInstallUrl, appleShortcutRunUrl, consumeAppleHealthReturn, isStandalone, readAppleSetup, readAutoSync, saveAppleSetup, saveAutoSync, type AppleSetup } from '../native/appleHealthSetup'
+import { APPLE_SHORTCUT_DOWNLOAD, APPLE_SHORTCUT_RELEASE, appleShortcutInstallUrl, appleShortcutRunUrl, consumeAppleHealthReturn, isStandalone, loadShortcutFile, openShortcutFile, readAppleSetup, readAutoSync, saveAppleSetup, saveAutoSync, type AppleSetup } from '../native/appleHealthSetup'
 import { isIOS } from '../native/health'
 import type { ApiToken } from '../domain/types'
 
@@ -115,11 +115,16 @@ export default function AppleHealthCard() {
       if (alive.current) setNotice('Could not prepare your connection. Check your internet connection and try again.')
     } finally { preparing.current = false; if (alive.current) setBusy(false) }
   }
+  // Ready before the tap: iOS only allows the share sheet inside the tap itself.
+  const shortcutFile = useRef<File | null>(null)
+  useEffect(() => {
+    if (!sharedInstallUrl && iphone && isStandalone()) void loadShortcutFile(installUrl).then((file) => { shortcutFile.current = file })
+  }, [iphone])
   const addShortcut = () => {
     if (!canConnect || !installUrl) return
     // Keep the pending ID so reinstall/reload can still revoke an abandoned key.
     if (!pendingId) changeSetup({ step: 'connect' })
-    window.location.href = installUrl
+    openShortcutFile(installUrl, sharedInstallUrl ? null : shortcutFile.current)
   }
 
   return <Card className="p-4">
@@ -143,15 +148,14 @@ export default function AppleHealthCard() {
         : !iphone ? <p className="mt-3 text-sm text-muted">Open Winner on your iPhone to connect Apple Health.</p>
           : <div className="mt-4 rounded-2xl bg-surface-2 p-4">
               <ol className="space-y-3 text-sm">
-                <li className="flex gap-3"><span className="font-bold text-brand">1</span><span><strong>Add the Winner shortcut</strong><span className="mt-0.5 block text-muted">{sharedInstallUrl ? 'Tap Add Shortcut when Apple opens it.' : 'Open the downloaded file and add it to Shortcuts. Replace the previous copy if asked. Then return here to connect.'}</span></span></li>
-                <li className="flex gap-3"><span className="font-bold text-brand">2</span><span><strong>Connect and allow access</strong><span className="mt-0.5 block text-muted">Come back here and tap Connect. Approve the permissions you want to share.</span></span></li>
+                <li className="flex gap-3"><span className="font-bold text-brand">1</span><span><strong>Add the Winner shortcut</strong><span className="mt-0.5 block text-muted">{sharedInstallUrl ? 'Tap Add Shortcut when Apple opens it.' : 'Choose Shortcuts (or Save to Files, then open the file) and tap Add Shortcut. Do not run it from there.'} This is release {APPLE_SHORTCUT_RELEASE}. If you already have a “Winner for Life sync” shortcut, delete it first or choose Replace, so the old release cannot run.</span></span></li>
+                <li className="flex gap-3"><span className="font-bold text-brand">2</span><span><strong>Come back and try the connection</strong><span className="mt-0.5 block text-muted">Return to Winner and tap Try connection. Approve the permissions you want to share.</span></span></li>
               </ol>
               <p className="mt-3 text-xs text-muted">Your account is filled in automatically. Nothing to copy or type.</p>
-              {!setup ? <>
+              {!setup || setup.step === 'add' ? <>
                 <Button icon={ArrowUpRight} className="mt-4 w-full" disabled={!canConnect || busy} onClick={addShortcut}>Add Winner shortcut</Button>
-                <button className="mt-3 w-full text-sm font-semibold text-brand disabled:opacity-50" disabled={!canConnect || busy} onClick={() => changeSetup({ step: 'connect' })}>I already added it</button>
               </> : <>
-                <Button icon={Check} className="mt-4 w-full" disabled={!canConnect || sync.busy} loading={busy} onClick={() => void connect()}>{pendingId ? 'Try connection again' : 'Connect Apple Health'}</Button>
+                <Button icon={Check} className="mt-4 w-full" disabled={!canConnect || sync.busy} loading={busy} onClick={() => void connect()}>Try connection</Button>
                 {!sync.busy && <button className="mt-3 w-full text-sm font-semibold text-brand disabled:opacity-50" disabled={!canConnect || busy} onClick={addShortcut}>Add shortcut again</button>}
               </>}
               <p className="mt-3 text-xs text-muted">By connecting, you send the Health data you allow to your Winner account. Steps, stairs and sleep follow your group sharing settings. Other measurements stay private.</p>
@@ -212,12 +216,12 @@ export default function AppleHealthCard() {
         <Button variant="secondary" disabled={busy || sync.busy} aria-label={`Disconnect ${token.label}`} onClick={() => {
           if (confirm(`Disconnect ${token.label}? Its shortcut will stop syncing.`)) void run(async () => {
             await repo.revokeToken(token.id)
-            if (token.id === pendingId) { prepared.current = null; changeSetup({ step: 'connect' }) }
+            if (token.id === pendingId) { prepared.current = null; changeSetup({ step: 'add' }) }
             toast('Disconnected')
           })
         }}>Disconnect</Button>
       </div>)}
-      {connected && installUrl && <button className="mt-4 text-sm font-semibold text-brand" onClick={() => changeSetup({ step: 'connect' })}>Connect this iPhone again</button>}
+      {connected && installUrl && <button className="mt-4 text-sm font-semibold text-brand" onClick={() => changeSetup({ step: 'add' })}>Connect this iPhone again</button>}
     </details>}
   </Card>
 }

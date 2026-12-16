@@ -7,7 +7,7 @@ Winner now ships a signed, installable **Winner for Life sync.shortcut** in
 The workflow is generated and tested with synthetic samples; native iPhone execution
 has not yet been verified. `assets/shortcuts/manifest.json` records this explicitly.
 
-Release 5 (source prepared, **not yet signed or published**) fixes the device failure
+Release 5 (signed 2026-12-16, in `public/shortcuts/`; not yet device-tested) fixes the device failure
 "No Key Provided / No key was provided to the Get Dictionary Value action", read from
 the owner's iPhone on 2026-12-16. Sleep samples return an empty `Source`; the sleep pass
 used it as a dictionary key, so any run with a sleep sample in the window aborted before
@@ -25,6 +25,12 @@ the first POST. That is why sleep never synced and why Connect on 12-09 sent not
   link, which opens Safari from the Home Screen app and would fire on every automation run.
 - The simulator now raises on an empty dictionary key, and a regression test reproduces
   the device error on release 4.
+
+The manifest briefly said release 5 while the served file was still the signed release 4,
+so every install kept failing with the same alert (alerts from the shortcut itself are
+titled "Winner • sync vN"; any other alert comes from iOS). `signed_from_sha256` now records
+the unsigned hash the signing service received (its `input_sha256`), and a test requires it
+to equal `source_sha256`: a rebuilt release that was not re-signed fails CI.
 
 Updating from release 4: replace the shortcut; the saved configuration stays in
 On My iPhone, so no reconnect is needed. Run Sync now once with Shortcuts in front so
@@ -65,11 +71,17 @@ Winner. Publishing the website cannot update an installed shortcut.
 
 User flow:
 
-1. **Add Winner shortcut** downloads the signed file. Open the download and confirm
-   **Add Shortcut** in Apple's app. Replace the previous copy if asked. Safari may
-   require a Download confirmation first. Do not use the play button in Files to set up.
-2. Return to Winner and tap **Connect Apple Health**. Approve the Health, file and
+1. **Add Winner shortcut** (step `add`, then `connect`). In a Home Screen app it opens the
+   iOS share sheet (Winner fetches the file beforehand; the sheet has its own Close button),
+   because navigating the app to the file leaves a black preview with no way back. If the
+   share sheet is unavailable it falls back to `window.open`. In Safari it is a plain download.
+   Confirm **Add Shortcut** in Apple's app. Delete or replace any older copy: the run URL
+   calls the shortcut by name, so a leftover "Winner for Life sync" would still run.
+   Do not use the play button to set up.
+2. Return to Winner and tap **Try connection**. Approve the Health, file and
    network permissions. No keys, addresses, account fields, or action editing.
+   There is no "I already added it" shortcut: Connect is only offered after step 1, and
+   Disconnect / "Connect this iPhone again" return to step 1.
 3. The shortcut returns to Winner. **Connected** appears only after a real data receipt.
 
 The optional `VITE_APPLE_HEALTH_SHORTCUT_URL` / GitHub repository variable
@@ -151,7 +163,8 @@ installation, configuration, or Health sync after this one-time release step.
 
 Sign a regenerated template with Apple's `shortcuts sign --mode anyone` on an iCloud
 Mac, or POST the unsigned file to `https://sign.shortcuty.app/api/v1/sign`. Verify the
-`AEA1` header and the source/signed SHA-256 receipt, then update the manifest hashes.
+`AEA1` header and the source/signed SHA-256 receipt (`?response=json` returns `input_sha256` and
+`signed_sha256`), then update `signed_sha256` and `signed_from_sha256` in the manifest.
 Signing proves the file can be imported; it does not prove all actions execute correctly.
 
 CI regenerates the source, exercises its control flow against synthetic Health samples,

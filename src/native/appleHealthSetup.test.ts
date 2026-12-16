@@ -96,6 +96,9 @@ describe('Apple Health automatic setup', () => {
     expect(readAppleSetup('alice')).toBeNull()
     values.set('wfl:health:setup:alice', JSON.stringify({ step: 'waiting' }))
     expect(readAppleSetup('alice')).toBeNull()
+    // Install first: a reset or a new connection starts here, never at Connect.
+    saveAppleSetup('alice', { step: 'add' })
+    expect(readAppleSetup('alice')).toEqual({ step: 'add' })
   })
   it('still works when browser storage is unavailable', () => {
     vi.stubGlobal('localStorage', { getItem: () => { throw Error() }, setItem: () => { throw Error() } })
