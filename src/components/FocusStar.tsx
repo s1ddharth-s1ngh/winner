@@ -50,7 +50,7 @@ export function FocusStar({ progress, resting = false, idle = false, small = fal
         <circle key={i} cx="140" cy="125" r={i % 2 ? 2.5 : 3.5} fill={i % 3 ? '#ffe49a' : '#ffffff'} opacity="0" className="focus-burst" style={{ '--a': `${i * (360 / bursts)}deg`, animationDelay: `${(i % 3) * 60}ms` } as CSSProperties} />)}
     </g>
 
-    <g style={{ transformOrigin: '140px 125px', transform: `scale(${idle ? .8 + p * .2 : .62 + p * .38})`, transition: 'transform 1s linear' }}>
+    <g style={{ transformOrigin: '140px 125px', transform: `scale(${idle ? .78 + p * .16 : .6 + p * .34})`, transition: 'transform 1s linear' }}>
       <g className={resting ? '' : 'focus-float'}>
         <g key={`pop-${stage}-${idle}`} className={idle ? '' : 'focus-pop'} opacity={idle ? .82 : 1}>
           <path d="M130 55 Q140 36 150 55 L167 91 L206 96 Q228 98 211 115 L182 143 L189 184 Q192 204 174 194 L140 175 L106 194 Q88 204 91 184 L98 143 L69 115 Q52 98 74 96 L113 91Z" fill={`url(#${id}-star)`} stroke="#fff0bd" strokeWidth="2" strokeLinejoin="round" />
