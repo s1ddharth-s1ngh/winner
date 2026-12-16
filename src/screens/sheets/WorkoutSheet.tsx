@@ -9,7 +9,7 @@ import { duration } from '../../lib/format'
 import { DatePicker } from './DatePicker'
 
 const PRESETS = [15, 30, 45, 60, 90, 120]
-const STUDY_PRESETS = [30, 60, 90, 120, 180, 240]
+const STUDY_PRESETS = [30, 60, 90, 120, 180]
 
 export default function WorkoutSheet({ open, onClose, onSaved, study = false }: { open: boolean; onClose: () => void; onSaved: () => void; study?: boolean }) {
   const today = useToday()
