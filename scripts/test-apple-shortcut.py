@@ -139,8 +139,11 @@ class Runtime:
             elif name == 'setvariable': self.variables[p['WFVariableName']] = v('WFInput')
             elif name == 'dictionary': result = v('WFItems')
             elif name == 'detect.dictionary': result = json.loads(v('WFInput')) if isinstance(v('WFInput'), str) else v('WFInput')
-            elif name == 'getvalueforkey': result = (v('WFInput') or {}).get(v('WFDictionaryKey'), '')
+            elif name == 'getvalueforkey':
+                if v('WFDictionaryKey') in (None, ''): raise RuntimeError('No key was provided to the Get Dictionary Value action.')
+                result = (v('WFInput') or {}).get(v('WFDictionaryKey'), '')
             elif name == 'setvalueforkey':
+                if v('WFDictionaryKey') in (None, ''): raise RuntimeError('No key was provided to the Set Dictionary Value action.')
                 result = deepcopy(v('WFDictionary'))
                 result[v('WFDictionaryKey')] = v('WFDictionaryValue')
             elif name == 'math':
@@ -232,7 +235,8 @@ class ShortcutTests(unittest.TestCase):
     def test_no_input_opens_setup_without_uploading(self):
         run = Runtime(shortcuts_folder_exists=False).run()
         self.assertEqual(run.uploads, [])
-        self.assertEqual(run.opened_urls, [builder.APP])
+        self.assertEqual(run.opened_urls, [])  # an https link would open Safari from the Home Screen app
+        self.assertIn('not connected yet', run.alerts[-1])
         self.assertIsNone(run.saved)
 
     def test_setup_saves_locally_without_a_shortcuts_or_icloud_folder(self):
@@ -279,7 +283,7 @@ class ShortcutTests(unittest.TestCase):
             self.assertIn('[SYNC-DATES]', run.alerts[-1])
 
     def test_broad_query_does_not_upload_old_or_future_samples(self):
-        rows = [sample('2026-12-04T08:00:00Z', '2026-12-04T09:00:00Z', 800), sample('2026-12-07T21:00:00Z', '2026-12-07T21:05:00Z', 100)]
+        rows = [sample('2026-12-05T08:00:00Z', '2026-12-05T09:00:00Z', 800), sample('2026-12-07T21:00:00Z', '2026-12-07T21:05:00Z', 100)]
         run = Runtime({'Steps': rows}, config=CONFIG).run()
         self.assertEqual(run.uploads, [])
         self.assertIn('steps 2', run.alerts[-1])
@@ -331,6 +335,20 @@ class ShortcutTests(unittest.TestCase):
     def test_italian_stages_exclude_in_bed_and_awake(self):
         rows = [sample('2026-12-06T23:00:00Z', '2026-12-07T04:00:00Z', 'Sonno profondo'), sample('2026-12-07T04:00:00Z', '2026-12-07T05:00:00Z', 'Sveglio'), sample('2026-12-06T23:00:00Z', '2026-12-07T08:00:00Z', 'A letto')]
         self.assertEqual(Runtime({'Sleep': rows}, config=CONFIG).run().uploads[0]['sleep_minutes'], '300')
+
+    def test_empty_source_does_not_abort_sleep_or_steps(self):
+        # Regression: sleep samples returned an empty Source and "No key was provided" aborted the run.
+        sleep = [sample('2026-12-06T23:00:00Z', '2026-12-07T07:00:00Z', 'Asleep', '')]
+        steps = [sample('2026-12-07T08:00:00Z', '2026-12-07T09:00:00Z', 500, ''), sample('2026-12-07T10:00:00Z', '2026-12-07T11:00:00Z', 400, 'iPhone')]
+        run = Runtime({'Sleep': sleep, 'Steps': steps}, config=CONFIG).run()
+        self.assertEqual(run.result, 'done')
+        self.assertEqual(run.uploads[0]['sleep_minutes'], '480')
+        self.assertEqual(float(run.uploads[0]['steps']), 500)
+
+    def test_sleep_of_two_sources_counts_each_minute_once(self):
+        rows = [sample('2026-12-06T23:00:00Z', '2026-12-07T06:00:00Z', 'Core', 'Watch'), sample('2026-12-06T23:30:00Z', '2026-12-07T07:00:00Z', 'Asleep', 'iPhone')]
+        run = Runtime({'Sleep': rows}, config=CONFIG).run()
+        self.assertEqual(run.uploads[0]['sleep_minutes'], '480')
 
     def test_wrong_endpoint_never_receives_secrets(self):
         run = Runtime(config=CONFIG.replace(builder.ENDPOINT, 'https://example.test')).run()

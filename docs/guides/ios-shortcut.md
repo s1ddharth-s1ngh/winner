@@ -7,6 +7,31 @@ Winner now ships a signed, installable **Winner for Life sync.shortcut** in
 The workflow is generated and tested with synthetic samples; native iPhone execution
 has not yet been verified. `assets/shortcuts/manifest.json` records this explicitly.
 
+Release 5 (source prepared, **not yet signed or published**) fixes the device failure
+"No Key Provided / No key was provided to the Get Dictionary Value action", read from
+the owner's iPhone on 2026-12-16. Sleep samples return an empty `Source`; the sleep pass
+used it as a dictionary key, so any run with a sleep sample in the window aborted before
+the first POST. That is why sleep never synced and why Connect on 12-09 sent nothing
+(on 12-07/08 the window held no sleep samples). Changes:
+
+- Sleep no longer uses `Source`: asleep intervals of all sources are unioned, so an
+  iPhone and a Watch covering one night count once. (This replaces the "most asleep
+  samples" source choice described under Data handling.) The sleep tail
+  (session pick, ISO dates, rounding, POST with sleep fields) has never run on a device.
+- Steps/flights group an empty `Source` under `Unknown` instead of aborting.
+- The Health window is the last **3** days instead of 7: fewer samples to loop over.
+  Three days still reach yesterday's start minus the 16 h overnight allowance.
+- With no saved configuration the shortcut shows an alert instead of opening an https
+  link, which opens Safari from the Home Screen app and would fire on every automation run.
+- The simulator now raises on an empty dictionary key, and a regression test reproduces
+  the device error on release 4.
+
+Updating from release 4: replace the shortcut; the saved configuration stays in
+On My iPhone, so no reconnect is needed. Run Sync now once with Shortcuts in front so
+iOS can ask for Health, file and network permissions; create the "Is Opened" automation
+only after that run, because a background run cannot answer permission prompts.
+A manual hand entry for a day is never overwritten, so test on a day without one.
+
 Release 4 replaces the Health query's server-date predicate with the native
 "Start Date is in the last 7 days" row (operator 1001, calendar unit 16).
 Exact yesterday/today boundaries are still enforced before uploading; the broader
@@ -29,7 +54,8 @@ the previous malformed fields. These checks are not an iPhone runtime.
 There is no configuration file to install by hand. Connect passes account JSON to
 Shortcut Input; the shortcut validates it, writes `Winner-health.json`, and then
 reads Health. Running it directly before Connect follows the no-file branch back to
-Settings. Replace the installed shortcut with release 4, then tap Connect again.
+Settings. Replace the installed shortcut with the latest release, then tap Connect again
+(not needed when upgrading from release 4 to 5: the saved file is kept).
 
 Release 2 fixes the missing-location failure reported on the owner's iPhone. File
 actions explicitly use the portable **On My iPhone** provider root, rather than the
@@ -70,7 +96,7 @@ upload token and sends it directly to Shortcuts. The server keeps only its SHA-2
 The shortcut validates the version, token shape and exact Winner endpoint, then saves
 its configuration to `On My iPhone/Winner-health.json` without a file picker. Reconnecting
 replaces that file. Runs without input read the same file, supporting **Sync now** and
-personal automations. If the file is absent, the shortcut opens Winner's Settings.
+personal automations. If the file is absent, the shortcut shows an alert (release 5; earlier releases opened Winner's Settings).
 Release 1 configurations in iCloud are not migrated or deleted; reconnect once after
 installing release 2. A missing default Shortcuts folder is different from a missing
 file: `WFFileErrorIfNotFound=false` cannot suppress an unavailable folder/provider.
@@ -96,8 +122,8 @@ For each day, the shortcut:
 - Adds steps/flights separately per source and uses the highest single-source total.
   This avoids adding overlapping iPhone and Watch totals, but may differ from Health's
   merged source-priority total. Compare the first results with Health on the device.
-- Chooses the sleep source with the most asleep samples by duration that day. It merges
-  overlapping asleep intervals, splits sessions at gaps over three hours, and selects
+- Merges overlapping asleep intervals of all sources (release 5; release 4 chose one
+  source), splits sessions at gaps over three hours, and selects
   the longest session ending on that day. Awake and In Bed are not counted. Sessions
   over 16 hours are omitted. English and Italian asleep/stage labels are recognized;
   unknown labels are omitted and need a device-verified mapping for another locale.

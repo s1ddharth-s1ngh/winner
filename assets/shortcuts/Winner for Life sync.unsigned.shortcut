@@ -37,7 +37,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>WFCommentActionText</key>
-				<string>Winner for Life — shortcut release 4. After adding this shortcut, return to Winner and tap Connect Apple Health. Do not run it from the file preview to set it up. Reads steps, stairs and sleep from Health and sends daily totals only to your Winner account. No Health data is written. Configuration stays on this iPhone. Source: github.com/s1ddharth-s1ngh/winner</string>
+				<string>Winner for Life — shortcut release 5. After adding this shortcut, return to Winner and tap Connect Apple Health. Do not run it from the file preview to set it up. Reads steps, stairs and sleep from Health and sends daily totals only to your Winner account. No Health data is written. Configuration stays on this iPhone. Source: github.com/s1ddharth-s1ngh/winner</string>
 				<key>UUID</key>
 				<string>11DF5ACF-631B-5503-B6FE-FD8574B7541C</string>
 			</dict>
@@ -196,11 +196,25 @@
 		</dict>
 		<dict>
 			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.openurl</string>
+			<string>is.workflow.actions.alert</string>
 			<key>WFWorkflowActionParameters</key>
 			<dict>
-				<key>WFInput</key>
-				<string>https://s1ddharth-s1ngh.github.io/winner/settings</string>
+				<key>WFAlertActionTitle</key>
+				<string>Winner • sync v5</string>
+				<key>WFAlertActionMessage</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>string</key>
+						<string>Winner is not connected yet. Open Winner, go to Settings &gt; Apple Health and tap Connect Apple Health.</string>
+						<key>attachmentsByRange</key>
+						<dict/>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenString</string>
+				</dict>
+				<key>WFAlertActionCancelButtonShown</key>
+				<false/>
 				<key>UUID</key>
 				<string>DC91FD25-685A-5616-991F-2FAEF6EE7347</string>
 			</dict>
@@ -364,7 +378,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>WFAlertActionTitle</key>
-				<string>Winner • sync v4</string>
+				<string>Winner • sync v5</string>
 				<key>WFAlertActionMessage</key>
 				<dict>
 					<key>Value</key>
@@ -504,7 +518,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>WFAlertActionTitle</key>
-				<string>Winner • sync v4</string>
+				<string>Winner • sync v5</string>
 				<key>WFAlertActionMessage</key>
 				<dict>
 					<key>Value</key>
@@ -668,7 +682,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>WFAlertActionTitle</key>
-				<string>Winner • sync v4</string>
+				<string>Winner • sync v5</string>
 				<key>WFAlertActionMessage</key>
 				<dict>
 					<key>Value</key>
@@ -964,7 +978,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>WFAlertActionTitle</key>
-				<string>Winner • sync v4</string>
+				<string>Winner • sync v5</string>
 				<key>WFAlertActionMessage</key>
 				<dict>
 					<key>Value</key>
@@ -1131,7 +1145,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>WFAlertActionTitle</key>
-				<string>Winner • sync v4</string>
+				<string>Winner • sync v5</string>
 				<key>WFAlertActionMessage</key>
 				<dict>
 					<key>Value</key>
@@ -1293,7 +1307,7 @@
 								<key>Values</key>
 								<dict>
 									<key>Number</key>
-									<string>7</string>
+									<string>3</string>
 									<key>Unit</key>
 									<integer>16</integer>
 								</dict>
@@ -1385,7 +1399,7 @@
 								<key>Values</key>
 								<dict>
 									<key>Number</key>
-									<string>7</string>
+									<string>3</string>
 									<key>Unit</key>
 									<integer>16</integer>
 								</dict>
@@ -1477,7 +1491,7 @@
 								<key>Values</key>
 								<dict>
 									<key>Number</key>
-									<string>7</string>
+									<string>3</string>
 									<key>Unit</key>
 									<integer>16</integer>
 								</dict>
@@ -1785,13 +1799,13 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>WFAlertActionTitle</key>
-				<string>Winner • sync v4</string>
+				<string>Winner • sync v5</string>
 				<key>WFAlertActionMessage</key>
 				<dict>
 					<key>Value</key>
 					<dict>
 						<key>string</key>
-						<string>Health returned no steps, stairs or sleep samples from the last 7 days. Keep your iPhone unlocked and check Health access for this shortcut. [HEALTH-EMPTY]</string>
+						<string>Health returned no steps, stairs or sleep samples from the last 3 days. Keep your iPhone unlocked and check Health access for this shortcut. [HEALTH-EMPTY]</string>
 						<key>attachmentsByRange</key>
 						<dict/>
 					</dict>
@@ -2023,7 +2037,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>WFAlertActionTitle</key>
-				<string>Winner • sync v4</string>
+				<string>Winner • sync v5</string>
 				<key>WFAlertActionMessage</key>
 				<dict>
 					<key>Value</key>
@@ -2123,7 +2137,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>WFAlertActionTitle</key>
-				<string>Winner • sync v4</string>
+				<string>Winner • sync v5</string>
 				<key>WFAlertActionMessage</key>
 				<dict>
 					<key>Value</key>
@@ -2594,6 +2608,122 @@
 		</dict>
 		<dict>
 			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.setvariable</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFVariableName</key>
+				<string>SourceName</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>ActionOutput</string>
+						<key>OutputUUID</key>
+						<string>42B9A418-BFB0-5BA6-8E06-F3F40EE4F0C4</string>
+						<key>OutputName</key>
+						<string>Result</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>B1B2FBA6-EDA3-588C-8611-315BE8E154AF</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>BBCA250F-1022-5329-8C73-09133B78F8D5</string>
+				<key>WFControlFlowMode</key>
+				<integer>0</integer>
+				<key>WFInput</key>
+				<dict>
+					<key>Type</key>
+					<string>Variable</string>
+					<key>Variable</key>
+					<dict>
+						<key>Value</key>
+						<dict>
+							<key>Type</key>
+							<string>Variable</string>
+							<key>VariableName</key>
+							<string>SourceName</string>
+						</dict>
+						<key>WFSerializationType</key>
+						<string>WFTextTokenAttachment</string>
+					</dict>
+				</dict>
+				<key>WFCondition</key>
+				<integer>101</integer>
+				<key>UUID</key>
+				<string>E35E1427-73B7-5F6D-BEEF-205DBD269280</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.gettext</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFTextActionText</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>string</key>
+						<string>Unknown</string>
+						<key>attachmentsByRange</key>
+						<dict/>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenString</string>
+				</dict>
+				<key>UUID</key>
+				<string>A523B7F3-AD81-541D-A25D-E1D24F585108</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.setvariable</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFVariableName</key>
+				<string>SourceName</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>ActionOutput</string>
+						<key>OutputUUID</key>
+						<string>A523B7F3-AD81-541D-A25D-E1D24F585108</string>
+						<key>OutputName</key>
+						<string>Result</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>99EC5EC5-4CCD-5794-A6C8-4969FE2F914C</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>BBCA250F-1022-5329-8C73-09133B78F8D5</string>
+				<key>WFControlFlowMode</key>
+				<integer>2</integer>
+				<key>UUID</key>
+				<string>6B1DA70A-A630-5D6B-876E-0C231E11858E</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
 			<string>is.workflow.actions.getvalueforkey</string>
 			<key>WFWorkflowActionParameters</key>
 			<dict>
@@ -2620,11 +2750,9 @@
 							<key>{0, 1}</key>
 							<dict>
 								<key>Type</key>
-								<string>ActionOutput</string>
-								<key>OutputUUID</key>
-								<string>42B9A418-BFB0-5BA6-8E06-F3F40EE4F0C4</string>
-								<key>OutputName</key>
-								<string>Result</string>
+								<string>Variable</string>
+								<key>VariableName</key>
+								<string>SourceName</string>
 							</dict>
 						</dict>
 					</dict>
@@ -2634,7 +2762,7 @@
 				<key>WFGetDictionaryValueType</key>
 				<string>Value</string>
 				<key>UUID</key>
-				<string>B1B2FBA6-EDA3-588C-8611-315BE8E154AF</string>
+				<string>B34E97F5-4DD3-5CCE-8486-F7240E70C3AA</string>
 			</dict>
 		</dict>
 		<dict>
@@ -2651,7 +2779,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>B1B2FBA6-EDA3-588C-8611-315BE8E154AF</string>
+						<string>B34E97F5-4DD3-5CCE-8486-F7240E70C3AA</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -2659,7 +2787,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>BBCA250F-1022-5329-8C73-09133B78F8D5</string>
+				<string>5F3D362A-041E-506C-A110-D39EB28DDFCA</string>
 			</dict>
 		</dict>
 		<dict>
@@ -2668,7 +2796,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>E35E1427-73B7-5F6D-BEEF-205DBD269280</string>
+				<string>CE15C9FB-68E7-50BF-BA95-2E826ED4A18C</string>
 				<key>WFControlFlowMode</key>
 				<integer>0</integer>
 				<key>WFInput</key>
@@ -2691,7 +2819,7 @@
 				<key>WFCondition</key>
 				<integer>101</integer>
 				<key>UUID</key>
-				<string>A523B7F3-AD81-541D-A25D-E1D24F585108</string>
+				<string>013ACC90-C394-5BEE-8338-EBF46DA3E847</string>
 			</dict>
 		</dict>
 		<dict>
@@ -2702,7 +2830,7 @@
 				<key>WFNumberActionNumber</key>
 				<integer>0</integer>
 				<key>UUID</key>
-				<string>99EC5EC5-4CCD-5794-A6C8-4969FE2F914C</string>
+				<string>640329A2-E2E4-58A8-BDAB-2140416D22D6</string>
 			</dict>
 		</dict>
 		<dict>
@@ -2719,7 +2847,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>99EC5EC5-4CCD-5794-A6C8-4969FE2F914C</string>
+						<string>640329A2-E2E4-58A8-BDAB-2140416D22D6</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -2727,7 +2855,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>6B1DA70A-A630-5D6B-876E-0C231E11858E</string>
+				<string>57486FC5-B51D-5F49-8187-273705FE72C2</string>
 			</dict>
 		</dict>
 		<dict>
@@ -2736,11 +2864,11 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>E35E1427-73B7-5F6D-BEEF-205DBD269280</string>
+				<string>CE15C9FB-68E7-50BF-BA95-2E826ED4A18C</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 				<key>UUID</key>
-				<string>B34E97F5-4DD3-5CCE-8486-F7240E70C3AA</string>
+				<string>F601AC3B-0D27-5055-A0B9-025E84FB1722</string>
 			</dict>
 		</dict>
 		<dict>
@@ -2775,7 +2903,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>5F3D362A-041E-506C-A110-D39EB28DDFCA</string>
+				<string>DECFCAF1-9D29-5C73-813E-A46B1128FEB6</string>
 			</dict>
 		</dict>
 		<dict>
@@ -2792,7 +2920,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>5F3D362A-041E-506C-A110-D39EB28DDFCA</string>
+						<string>DECFCAF1-9D29-5C73-813E-A46B1128FEB6</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -2800,7 +2928,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>CE15C9FB-68E7-50BF-BA95-2E826ED4A18C</string>
+				<string>75826ABD-BE5B-5FAE-85BF-8D1A6CBF240B</string>
 			</dict>
 		</dict>
 		<dict>
@@ -2831,11 +2959,9 @@
 							<key>{0, 1}</key>
 							<dict>
 								<key>Type</key>
-								<string>ActionOutput</string>
-								<key>OutputUUID</key>
-								<string>42B9A418-BFB0-5BA6-8E06-F3F40EE4F0C4</string>
-								<key>OutputName</key>
-								<string>Result</string>
+								<string>Variable</string>
+								<key>VariableName</key>
+								<string>SourceName</string>
 							</dict>
 						</dict>
 					</dict>
@@ -2863,7 +2989,7 @@
 					<string>WFTextTokenString</string>
 				</dict>
 				<key>UUID</key>
-				<string>013ACC90-C394-5BEE-8338-EBF46DA3E847</string>
+				<string>8ADE474D-43E5-5BA6-AB32-E0033EDDF05D</string>
 			</dict>
 		</dict>
 		<dict>
@@ -2880,7 +3006,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>013ACC90-C394-5BEE-8338-EBF46DA3E847</string>
+						<string>8ADE474D-43E5-5BA6-AB32-E0033EDDF05D</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -2888,7 +3014,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>640329A2-E2E4-58A8-BDAB-2140416D22D6</string>
+				<string>BDE6F5D4-C741-534B-8B51-18463DD025AC</string>
 			</dict>
 		</dict>
 		<dict>
@@ -2897,7 +3023,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>57486FC5-B51D-5F49-8187-273705FE72C2</string>
+				<string>BE240A5A-4EA1-59D8-B547-3A5433B6DDE5</string>
 				<key>WFControlFlowMode</key>
 				<integer>0</integer>
 				<key>WFInput</key>
@@ -2941,7 +3067,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>F601AC3B-0D27-5055-A0B9-025E84FB1722</string>
+				<string>3A1453E9-2989-502D-A877-F54A278D6572</string>
 			</dict>
 		</dict>
 		<dict>
@@ -2964,7 +3090,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>DECFCAF1-9D29-5C73-813E-A46B1128FEB6</string>
+				<string>3AC0C536-40FE-54B8-A8AC-3BF6207DCD93</string>
 			</dict>
 		</dict>
 		<dict>
@@ -2987,7 +3113,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>75826ABD-BE5B-5FAE-85BF-8D1A6CBF240B</string>
+				<string>AD4DBCA9-E970-564D-B7FD-B0C96BB0CCF7</string>
 			</dict>
 		</dict>
 		<dict>
@@ -2998,104 +3124,6 @@
 				<key>WFNumberActionNumber</key>
 				<integer>1</integer>
 				<key>UUID</key>
-				<string>8ADE474D-43E5-5BA6-AB32-E0033EDDF05D</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>HasData</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>ActionOutput</string>
-						<key>OutputUUID</key>
-						<string>8ADE474D-43E5-5BA6-AB32-E0033EDDF05D</string>
-						<key>OutputName</key>
-						<string>Result</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>BDE6F5D4-C741-534B-8B51-18463DD025AC</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>57486FC5-B51D-5F49-8187-273705FE72C2</string>
-				<key>WFControlFlowMode</key>
-				<integer>2</integer>
-				<key>UUID</key>
-				<string>BE240A5A-4EA1-59D8-B547-3A5433B6DDE5</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>DB588450-7626-55CD-8F17-F03E185852E7</string>
-				<key>WFControlFlowMode</key>
-				<integer>2</integer>
-				<key>UUID</key>
-				<string>3A1453E9-2989-502D-A877-F54A278D6572</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>759B31AD-9AA2-5AD2-ACBC-85FBDA0DF533</string>
-				<key>WFControlFlowMode</key>
-				<integer>2</integer>
-				<key>UUID</key>
-				<string>3AC0C536-40FE-54B8-A8AC-3BF6207DCD93</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.repeat.each</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>2BC97CD2-C6E3-5CC3-A92A-5385B2870FC0</string>
-				<key>WFControlFlowMode</key>
-				<integer>2</integer>
-				<key>UUID</key>
-				<string>AD4DBCA9-E970-564D-B7FD-B0C96BB0CCF7</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.gettext</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFTextActionText</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>string</key>
-						<string></string>
-						<key>attachmentsByRange</key>
-						<dict/>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenString</string>
-				</dict>
-				<key>UUID</key>
 				<string>072C8B94-0DEE-522C-9AC2-FF6B6687B03B</string>
 			</dict>
 		</dict>
@@ -3105,7 +3133,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>WFVariableName</key>
-				<string>Flights</string>
+				<string>HasData</string>
 				<key>WFInput</key>
 				<dict>
 					<key>Value</key>
@@ -3126,6 +3154,104 @@
 		</dict>
 		<dict>
 			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>BE240A5A-4EA1-59D8-B547-3A5433B6DDE5</string>
+				<key>WFControlFlowMode</key>
+				<integer>2</integer>
+				<key>UUID</key>
+				<string>F2EF6635-DEC7-5DD5-8599-A783C84FC36E</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>DB588450-7626-55CD-8F17-F03E185852E7</string>
+				<key>WFControlFlowMode</key>
+				<integer>2</integer>
+				<key>UUID</key>
+				<string>DC870DDC-069E-533F-BC43-A46A19997F6A</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>759B31AD-9AA2-5AD2-ACBC-85FBDA0DF533</string>
+				<key>WFControlFlowMode</key>
+				<integer>2</integer>
+				<key>UUID</key>
+				<string>82379A3E-C4B5-56D1-B239-AF48DD0FB82A</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.repeat.each</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>2BC97CD2-C6E3-5CC3-A92A-5385B2870FC0</string>
+				<key>WFControlFlowMode</key>
+				<integer>2</integer>
+				<key>UUID</key>
+				<string>ED1C9070-E7B9-5B3B-AD8F-B39D522776C9</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.gettext</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFTextActionText</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>string</key>
+						<string></string>
+						<key>attachmentsByRange</key>
+						<dict/>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenString</string>
+				</dict>
+				<key>UUID</key>
+				<string>F5DF8A34-70FF-56CA-B765-F0547265EC7B</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.setvariable</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFVariableName</key>
+				<string>Flights</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>ActionOutput</string>
+						<key>OutputUUID</key>
+						<string>F5DF8A34-70FF-56CA-B765-F0547265EC7B</string>
+						<key>OutputName</key>
+						<string>Result</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>346D67EB-2011-5501-9245-2D09AA287D88</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
 			<string>is.workflow.actions.dictionary</string>
 			<key>WFWorkflowActionParameters</key>
 			<dict>
@@ -3140,7 +3266,7 @@
 					<string>WFDictionaryFieldValue</string>
 				</dict>
 				<key>UUID</key>
-				<string>F2EF6635-DEC7-5DD5-8599-A783C84FC36E</string>
+				<string>B99F2E64-B177-5F93-9574-8020AD363DE4</string>
 			</dict>
 		</dict>
 		<dict>
@@ -3157,7 +3283,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>F2EF6635-DEC7-5DD5-8599-A783C84FC36E</string>
+						<string>B99F2E64-B177-5F93-9574-8020AD363DE4</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -3165,7 +3291,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>DC870DDC-069E-533F-BC43-A46A19997F6A</string>
+				<string>603A2B75-13BC-568D-B5EF-E0908076BDEB</string>
 			</dict>
 		</dict>
 		<dict>
@@ -3176,7 +3302,7 @@
 				<key>WFNumberActionNumber</key>
 				<integer>0</integer>
 				<key>UUID</key>
-				<string>82379A3E-C4B5-56D1-B239-AF48DD0FB82A</string>
+				<string>6F0ED3D2-3E4C-51A3-B7EA-701EF7668CD4</string>
 			</dict>
 		</dict>
 		<dict>
@@ -3193,174 +3319,9 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>82379A3E-C4B5-56D1-B239-AF48DD0FB82A</string>
+						<string>6F0ED3D2-3E4C-51A3-B7EA-701EF7668CD4</string>
 						<key>OutputName</key>
 						<string>Result</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>ED1C9070-E7B9-5B3B-AD8F-B39D522776C9</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.repeat.each</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>F5DF8A34-70FF-56CA-B765-F0547265EC7B</string>
-				<key>WFControlFlowMode</key>
-				<integer>0</integer>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>FlightSamples</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>346D67EB-2011-5501-9245-2D09AA287D88</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.properties.health.quantity</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>Repeat Item 2</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>WFContentItemPropertyName</key>
-				<string>Start Date</string>
-				<key>UUID</key>
-				<string>B99F2E64-B177-5F93-9574-8020AD363DE4</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.gettimebetweendates</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFTimeUntilFromDate</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>string</key>
-						<string>￼</string>
-						<key>attachmentsByRange</key>
-						<dict>
-							<key>{0, 1}</key>
-							<dict>
-								<key>Type</key>
-								<string>Variable</string>
-								<key>VariableName</key>
-								<string>Epoch</string>
-							</dict>
-						</dict>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenString</string>
-				</dict>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>string</key>
-						<string>￼</string>
-						<key>attachmentsByRange</key>
-						<dict>
-							<key>{0, 1}</key>
-							<dict>
-								<key>Type</key>
-								<string>ActionOutput</string>
-								<key>OutputUUID</key>
-								<string>B99F2E64-B177-5F93-9574-8020AD363DE4</string>
-								<key>OutputName</key>
-								<string>Result</string>
-								<key>Aggrandizements</key>
-								<array>
-									<dict>
-										<key>Type</key>
-										<string>WFCoercionVariableAggrandizement</string>
-										<key>CoercionItemClass</key>
-										<string>WFDateContentItem</string>
-									</dict>
-								</array>
-							</dict>
-						</dict>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenString</string>
-				</dict>
-				<key>WFTimeUntilUnit</key>
-				<string>Seconds</string>
-				<key>UUID</key>
-				<string>603A2B75-13BC-568D-B5EF-E0908076BDEB</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>6F0ED3D2-3E4C-51A3-B7EA-701EF7668CD4</string>
-				<key>WFControlFlowMode</key>
-				<integer>0</integer>
-				<key>WFInput</key>
-				<dict>
-					<key>Type</key>
-					<string>Variable</string>
-					<key>Variable</key>
-					<dict>
-						<key>Value</key>
-						<dict>
-							<key>Type</key>
-							<string>ActionOutput</string>
-							<key>OutputUUID</key>
-							<string>603A2B75-13BC-568D-B5EF-E0908076BDEB</string>
-							<key>OutputName</key>
-							<string>Result</string>
-							<key>Aggrandizements</key>
-							<array>
-								<dict>
-									<key>Type</key>
-									<string>WFCoercionVariableAggrandizement</string>
-									<key>CoercionItemClass</key>
-									<string>WFNumberContentItem</string>
-								</dict>
-							</array>
-						</dict>
-						<key>WFSerializationType</key>
-						<string>WFTextTokenAttachment</string>
-					</dict>
-				</dict>
-				<key>WFCondition</key>
-				<integer>3</integer>
-				<key>WFNumberValue</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>DayStart</string>
 					</dict>
 					<key>WFSerializationType</key>
 					<string>WFTextTokenAttachment</string>
@@ -3371,7 +3332,7 @@
 		</dict>
 		<dict>
 			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
+			<string>is.workflow.actions.repeat.each</string>
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
@@ -3380,42 +3341,12 @@
 				<integer>0</integer>
 				<key>WFInput</key>
 				<dict>
-					<key>Type</key>
-					<string>Variable</string>
-					<key>Variable</key>
-					<dict>
-						<key>Value</key>
-						<dict>
-							<key>Type</key>
-							<string>ActionOutput</string>
-							<key>OutputUUID</key>
-							<string>603A2B75-13BC-568D-B5EF-E0908076BDEB</string>
-							<key>OutputName</key>
-							<string>Result</string>
-							<key>Aggrandizements</key>
-							<array>
-								<dict>
-									<key>Type</key>
-									<string>WFCoercionVariableAggrandizement</string>
-									<key>CoercionItemClass</key>
-									<string>WFNumberContentItem</string>
-								</dict>
-							</array>
-						</dict>
-						<key>WFSerializationType</key>
-						<string>WFTextTokenAttachment</string>
-					</dict>
-				</dict>
-				<key>WFCondition</key>
-				<integer>0</integer>
-				<key>WFNumberValue</key>
-				<dict>
 					<key>Value</key>
 					<dict>
 						<key>Type</key>
 						<string>Variable</string>
 						<key>VariableName</key>
-						<string>DayEnd</string>
+						<string>FlightSamples</string>
 					</dict>
 					<key>WFSerializationType</key>
 					<string>WFTextTokenAttachment</string>
@@ -3442,784 +3373,9 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>WFContentItemPropertyName</key>
-				<string>Source</string>
+				<string>Start Date</string>
 				<key>UUID</key>
 				<string>046246BB-1844-5FF3-B3EE-4307845B213A</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.properties.health.quantity</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>Repeat Item 2</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>WFContentItemPropertyName</key>
-				<string>Value</string>
-				<key>UUID</key>
-				<string>74A9C56F-B632-573C-9F40-797D98993271</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.getvalueforkey</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>SourceTotals</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>WFDictionaryKey</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>string</key>
-						<string>￼</string>
-						<key>attachmentsByRange</key>
-						<dict>
-							<key>{0, 1}</key>
-							<dict>
-								<key>Type</key>
-								<string>ActionOutput</string>
-								<key>OutputUUID</key>
-								<string>046246BB-1844-5FF3-B3EE-4307845B213A</string>
-								<key>OutputName</key>
-								<string>Result</string>
-							</dict>
-						</dict>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenString</string>
-				</dict>
-				<key>WFGetDictionaryValueType</key>
-				<string>Value</string>
-				<key>UUID</key>
-				<string>4800B995-834E-5921-8D40-D4781BF2290D</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>PreviousTotal</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>ActionOutput</string>
-						<key>OutputUUID</key>
-						<string>4800B995-834E-5921-8D40-D4781BF2290D</string>
-						<key>OutputName</key>
-						<string>Result</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>ECE12DB3-933C-51A8-B34B-1942B629B363</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>543F0948-2E8A-5570-A422-401FFFBC95D9</string>
-				<key>WFControlFlowMode</key>
-				<integer>0</integer>
-				<key>WFInput</key>
-				<dict>
-					<key>Type</key>
-					<string>Variable</string>
-					<key>Variable</key>
-					<dict>
-						<key>Value</key>
-						<dict>
-							<key>Type</key>
-							<string>Variable</string>
-							<key>VariableName</key>
-							<string>PreviousTotal</string>
-						</dict>
-						<key>WFSerializationType</key>
-						<string>WFTextTokenAttachment</string>
-					</dict>
-				</dict>
-				<key>WFCondition</key>
-				<integer>101</integer>
-				<key>UUID</key>
-				<string>09A27CD9-209C-5160-BE4E-4C8F584BE88C</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.number</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFNumberActionNumber</key>
-				<integer>0</integer>
-				<key>UUID</key>
-				<string>2C5F9F84-7346-562D-97DE-AA65D8EF8C11</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>PreviousTotal</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>ActionOutput</string>
-						<key>OutputUUID</key>
-						<string>2C5F9F84-7346-562D-97DE-AA65D8EF8C11</string>
-						<key>OutputName</key>
-						<string>Result</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>021B4F29-2F7B-52BF-9664-00E70A26411A</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>543F0948-2E8A-5570-A422-401FFFBC95D9</string>
-				<key>WFControlFlowMode</key>
-				<integer>2</integer>
-				<key>UUID</key>
-				<string>59C7F383-5AD8-570B-90F4-269798FF2327</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.math</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>PreviousTotal</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>WFMathOperand</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>ActionOutput</string>
-						<key>OutputUUID</key>
-						<string>74A9C56F-B632-573C-9F40-797D98993271</string>
-						<key>OutputName</key>
-						<string>Result</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>740B4B33-C8D7-5A02-B1F5-1AFB4EE544B3</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>SourceTotal</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>ActionOutput</string>
-						<key>OutputUUID</key>
-						<string>740B4B33-C8D7-5A02-B1F5-1AFB4EE544B3</string>
-						<key>OutputName</key>
-						<string>Result</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>E19B5E8F-0013-5C7D-8894-A2C4B72D4B0A</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvalueforkey</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFDictionary</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>SourceTotals</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>WFDictionaryKey</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>string</key>
-						<string>￼</string>
-						<key>attachmentsByRange</key>
-						<dict>
-							<key>{0, 1}</key>
-							<dict>
-								<key>Type</key>
-								<string>ActionOutput</string>
-								<key>OutputUUID</key>
-								<string>046246BB-1844-5FF3-B3EE-4307845B213A</string>
-								<key>OutputName</key>
-								<string>Result</string>
-							</dict>
-						</dict>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenString</string>
-				</dict>
-				<key>WFDictionaryValue</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>string</key>
-						<string>￼</string>
-						<key>attachmentsByRange</key>
-						<dict>
-							<key>{0, 1}</key>
-							<dict>
-								<key>Type</key>
-								<string>Variable</string>
-								<key>VariableName</key>
-								<string>SourceTotal</string>
-							</dict>
-						</dict>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenString</string>
-				</dict>
-				<key>UUID</key>
-				<string>A405BB38-A393-55E1-BCAE-5F025A012835</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>SourceTotals</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>ActionOutput</string>
-						<key>OutputUUID</key>
-						<string>A405BB38-A393-55E1-BCAE-5F025A012835</string>
-						<key>OutputName</key>
-						<string>Result</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>3B93F005-3431-558E-8070-8B617A884A01</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>F5A0506B-6EC0-5CD5-B235-8F1CC217A7C9</string>
-				<key>WFControlFlowMode</key>
-				<integer>0</integer>
-				<key>WFInput</key>
-				<dict>
-					<key>Type</key>
-					<string>Variable</string>
-					<key>Variable</key>
-					<dict>
-						<key>Value</key>
-						<dict>
-							<key>Type</key>
-							<string>Variable</string>
-							<key>VariableName</key>
-							<string>SourceTotal</string>
-							<key>Aggrandizements</key>
-							<array>
-								<dict>
-									<key>Type</key>
-									<string>WFCoercionVariableAggrandizement</string>
-									<key>CoercionItemClass</key>
-									<string>WFNumberContentItem</string>
-								</dict>
-							</array>
-						</dict>
-						<key>WFSerializationType</key>
-						<string>WFTextTokenAttachment</string>
-					</dict>
-				</dict>
-				<key>WFCondition</key>
-				<integer>3</integer>
-				<key>WFNumberValue</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>LargestTotal</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>92F74428-9A7B-5D32-A1F0-90719532EEBC</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>LargestTotal</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>SourceTotal</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>AABDBA45-5850-5406-AF3F-C0587E81230E</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>Flights</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>SourceTotal</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>CD441E3E-55F6-500B-ADB3-E5A3035073CF</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.number</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFNumberActionNumber</key>
-				<integer>1</integer>
-				<key>UUID</key>
-				<string>B3472ED9-38CA-5339-9CF5-C7C9387B5041</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>HasData</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>ActionOutput</string>
-						<key>OutputUUID</key>
-						<string>B3472ED9-38CA-5339-9CF5-C7C9387B5041</string>
-						<key>OutputName</key>
-						<string>Result</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>EBE66968-95FF-55E9-8238-69C6BB3533B6</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>F5A0506B-6EC0-5CD5-B235-8F1CC217A7C9</string>
-				<key>WFControlFlowMode</key>
-				<integer>2</integer>
-				<key>UUID</key>
-				<string>9A9D55AE-CAD9-5A3E-8B88-78B8179BDE7D</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>6469E08C-CF40-5376-BD02-9C7D8E4812C6</string>
-				<key>WFControlFlowMode</key>
-				<integer>2</integer>
-				<key>UUID</key>
-				<string>A15F9D85-F11E-58E4-9418-AD27C890FE4A</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>6F0ED3D2-3E4C-51A3-B7EA-701EF7668CD4</string>
-				<key>WFControlFlowMode</key>
-				<integer>2</integer>
-				<key>UUID</key>
-				<string>97E59760-6ECA-5BCF-9AD4-69D274B50D4F</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.repeat.each</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>F5DF8A34-70FF-56CA-B765-F0547265EC7B</string>
-				<key>WFControlFlowMode</key>
-				<integer>2</integer>
-				<key>UUID</key>
-				<string>B0EE4AFA-EA0B-575A-8C4D-E27B53249F4A</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.gettext</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFTextActionText</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>string</key>
-						<string></string>
-						<key>attachmentsByRange</key>
-						<dict/>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenString</string>
-				</dict>
-				<key>UUID</key>
-				<string>E6E0E207-5ACA-5ACA-AA00-C68AB35F0DBB</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>SleepSource</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>ActionOutput</string>
-						<key>OutputUUID</key>
-						<string>E6E0E207-5ACA-5ACA-AA00-C68AB35F0DBB</string>
-						<key>OutputName</key>
-						<string>Result</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>FFA6336A-C807-5608-B80E-DC1D333675B3</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.dictionary</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFItems</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>WFDictionaryFieldValueItems</key>
-						<array/>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFDictionaryFieldValue</string>
-				</dict>
-				<key>UUID</key>
-				<string>DF89DCE3-8D93-5D5A-BA80-EE58C295645B</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>SourceTotals</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>ActionOutput</string>
-						<key>OutputUUID</key>
-						<string>DF89DCE3-8D93-5D5A-BA80-EE58C295645B</string>
-						<key>OutputName</key>
-						<string>Result</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>87FCA1BB-BE7C-5E1F-A459-169D50A444DE</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.number</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFNumberActionNumber</key>
-				<integer>0</integer>
-				<key>UUID</key>
-				<string>9A9C5E48-BEE9-5AAB-B96D-FE4A2AB47E89</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>LargestTotal</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>ActionOutput</string>
-						<key>OutputUUID</key>
-						<string>9A9C5E48-BEE9-5AAB-B96D-FE4A2AB47E89</string>
-						<key>OutputName</key>
-						<string>Result</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>A77F17F9-6093-5EC2-A2AB-060DD8333FE3</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.repeat.each</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>9FB339FC-7855-5A7D-8CC1-7356EF396CB8</string>
-				<key>WFControlFlowMode</key>
-				<integer>0</integer>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>SleepSamples</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>FC430B62-1A06-5830-89A6-C4A280D46159</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.properties.health.quantity</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>Repeat Item 2</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>WFContentItemPropertyName</key>
-				<string>Value</string>
-				<key>UUID</key>
-				<string>EB9DFC28-958A-5C8E-85A6-D25BBFA16148</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.text.match</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>text</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>string</key>
-						<string>￼</string>
-						<key>attachmentsByRange</key>
-						<dict>
-							<key>{0, 1}</key>
-							<dict>
-								<key>Type</key>
-								<string>ActionOutput</string>
-								<key>OutputUUID</key>
-								<string>EB9DFC28-958A-5C8E-85A6-D25BBFA16148</string>
-								<key>OutputName</key>
-								<string>Result</string>
-							</dict>
-						</dict>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenString</string>
-				</dict>
-				<key>WFMatchTextPattern</key>
-				<string>(?i)^(?:asleep(?:\s.*)?|core|deep|rem|sonno(?:\s.*)?|addormentato(?:\s.*)?|profondo|leggero|principale)$</string>
-				<key>WFMatchTextCaseSensitive</key>
-				<false/>
-				<key>UUID</key>
-				<string>651ED9A0-7B07-5BA9-80A2-2DC3CA8A31FB</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>30B46073-D166-5DEB-B482-4524002C304D</string>
-				<key>WFControlFlowMode</key>
-				<integer>0</integer>
-				<key>WFInput</key>
-				<dict>
-					<key>Type</key>
-					<string>Variable</string>
-					<key>Variable</key>
-					<dict>
-						<key>Value</key>
-						<dict>
-							<key>Type</key>
-							<string>ActionOutput</string>
-							<key>OutputUUID</key>
-							<string>651ED9A0-7B07-5BA9-80A2-2DC3CA8A31FB</string>
-							<key>OutputName</key>
-							<string>Result</string>
-						</dict>
-						<key>WFSerializationType</key>
-						<string>WFTextTokenAttachment</string>
-					</dict>
-				</dict>
-				<key>WFCondition</key>
-				<integer>100</integer>
-				<key>UUID</key>
-				<string>465CC1A2-F2B2-5064-938D-F5990083D826</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.properties.health.quantity</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>Repeat Item 2</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>WFContentItemPropertyName</key>
-				<string>End Date</string>
-				<key>UUID</key>
-				<string>9D0A3FDA-1F1F-5586-A5E8-DCC8608F1DB6</string>
 			</dict>
 		</dict>
 		<dict>
@@ -4260,7 +3416,7 @@
 								<key>Type</key>
 								<string>ActionOutput</string>
 								<key>OutputUUID</key>
-								<string>9D0A3FDA-1F1F-5586-A5E8-DCC8608F1DB6</string>
+								<string>046246BB-1844-5FF3-B3EE-4307845B213A</string>
 								<key>OutputName</key>
 								<string>Result</string>
 								<key>Aggrandizements</key>
@@ -4281,7 +3437,7 @@
 				<key>WFTimeUntilUnit</key>
 				<string>Seconds</string>
 				<key>UUID</key>
-				<string>A7B7F96A-8141-584A-8A55-6C9E4B02D156</string>
+				<string>74A9C56F-B632-573C-9F40-797D98993271</string>
 			</dict>
 		</dict>
 		<dict>
@@ -4290,7 +3446,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>D187D4DC-899C-5676-BE65-761F8D4ADA2B</string>
+				<string>4800B995-834E-5921-8D40-D4781BF2290D</string>
 				<key>WFControlFlowMode</key>
 				<integer>0</integer>
 				<key>WFInput</key>
@@ -4304,7 +3460,7 @@
 							<key>Type</key>
 							<string>ActionOutput</string>
 							<key>OutputUUID</key>
-							<string>A7B7F96A-8141-584A-8A55-6C9E4B02D156</string>
+							<string>74A9C56F-B632-573C-9F40-797D98993271</string>
 							<key>OutputName</key>
 							<string>Result</string>
 							<key>Aggrandizements</key>
@@ -4336,7 +3492,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>00AD4854-FB75-5E45-8510-28A27AE744D6</string>
+				<string>ECE12DB3-933C-51A8-B34B-1942B629B363</string>
 			</dict>
 		</dict>
 		<dict>
@@ -4345,7 +3501,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>3D4C925A-DE17-5262-8A56-A322A09D692D</string>
+				<string>543F0948-2E8A-5570-A422-401FFFBC95D9</string>
 				<key>WFControlFlowMode</key>
 				<integer>0</integer>
 				<key>WFInput</key>
@@ -4359,7 +3515,7 @@
 							<key>Type</key>
 							<string>ActionOutput</string>
 							<key>OutputUUID</key>
-							<string>A7B7F96A-8141-584A-8A55-6C9E4B02D156</string>
+							<string>74A9C56F-B632-573C-9F40-797D98993271</string>
 							<key>OutputName</key>
 							<string>Result</string>
 							<key>Aggrandizements</key>
@@ -4391,131 +3547,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>E3847549-0904-502C-A8C3-CDDA105B0386</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.properties.health.quantity</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>Repeat Item 2</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>WFContentItemPropertyName</key>
-				<string>Start Date</string>
-				<key>UUID</key>
-				<string>8029BE17-A075-5BA9-9BA2-9027CC757AAD</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.gettimebetweendates</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFTimeUntilFromDate</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>string</key>
-						<string>￼</string>
-						<key>attachmentsByRange</key>
-						<dict>
-							<key>{0, 1}</key>
-							<dict>
-								<key>Type</key>
-								<string>Variable</string>
-								<key>VariableName</key>
-								<string>Epoch</string>
-							</dict>
-						</dict>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenString</string>
-				</dict>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>string</key>
-						<string>￼</string>
-						<key>attachmentsByRange</key>
-						<dict>
-							<key>{0, 1}</key>
-							<dict>
-								<key>Type</key>
-								<string>ActionOutput</string>
-								<key>OutputUUID</key>
-								<string>8029BE17-A075-5BA9-9BA2-9027CC757AAD</string>
-								<key>OutputName</key>
-								<string>Result</string>
-								<key>Aggrandizements</key>
-								<array>
-									<dict>
-										<key>Type</key>
-										<string>WFCoercionVariableAggrandizement</string>
-										<key>CoercionItemClass</key>
-										<string>WFDateContentItem</string>
-									</dict>
-								</array>
-							</dict>
-						</dict>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenString</string>
-				</dict>
-				<key>WFTimeUntilUnit</key>
-				<string>Seconds</string>
-				<key>UUID</key>
-				<string>3483440A-6F9A-56A1-BE65-F06E76061F31</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.math</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>ActionOutput</string>
-						<key>OutputUUID</key>
-						<string>A7B7F96A-8141-584A-8A55-6C9E4B02D156</string>
-						<key>OutputName</key>
-						<string>Result</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>WFMathOperand</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>ActionOutput</string>
-						<key>OutputUUID</key>
-						<string>3483440A-6F9A-56A1-BE65-F06E76061F31</string>
-						<key>OutputName</key>
-						<string>Result</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>WFMathOperation</key>
-				<string>-</string>
-				<key>UUID</key>
-				<string>39461CF9-8F45-5173-B257-B01E1B107196</string>
+				<string>09A27CD9-209C-5160-BE4E-4C8F584BE88C</string>
 			</dict>
 		</dict>
 		<dict>
@@ -4538,7 +3570,146 @@
 				<key>WFContentItemPropertyName</key>
 				<string>Source</string>
 				<key>UUID</key>
-				<string>32521ABE-E472-5EBE-9F69-5BEAF57F4B67</string>
+				<string>2C5F9F84-7346-562D-97DE-AA65D8EF8C11</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.properties.health.quantity</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>Variable</string>
+						<key>VariableName</key>
+						<string>Repeat Item 2</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>WFContentItemPropertyName</key>
+				<string>Value</string>
+				<key>UUID</key>
+				<string>021B4F29-2F7B-52BF-9664-00E70A26411A</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.setvariable</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFVariableName</key>
+				<string>SourceName</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>ActionOutput</string>
+						<key>OutputUUID</key>
+						<string>2C5F9F84-7346-562D-97DE-AA65D8EF8C11</string>
+						<key>OutputName</key>
+						<string>Result</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>59C7F383-5AD8-570B-90F4-269798FF2327</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>740B4B33-C8D7-5A02-B1F5-1AFB4EE544B3</string>
+				<key>WFControlFlowMode</key>
+				<integer>0</integer>
+				<key>WFInput</key>
+				<dict>
+					<key>Type</key>
+					<string>Variable</string>
+					<key>Variable</key>
+					<dict>
+						<key>Value</key>
+						<dict>
+							<key>Type</key>
+							<string>Variable</string>
+							<key>VariableName</key>
+							<string>SourceName</string>
+						</dict>
+						<key>WFSerializationType</key>
+						<string>WFTextTokenAttachment</string>
+					</dict>
+				</dict>
+				<key>WFCondition</key>
+				<integer>101</integer>
+				<key>UUID</key>
+				<string>E19B5E8F-0013-5C7D-8894-A2C4B72D4B0A</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.gettext</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFTextActionText</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>string</key>
+						<string>Unknown</string>
+						<key>attachmentsByRange</key>
+						<dict/>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenString</string>
+				</dict>
+				<key>UUID</key>
+				<string>A405BB38-A393-55E1-BCAE-5F025A012835</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.setvariable</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFVariableName</key>
+				<string>SourceName</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>ActionOutput</string>
+						<key>OutputUUID</key>
+						<string>A405BB38-A393-55E1-BCAE-5F025A012835</string>
+						<key>OutputName</key>
+						<string>Result</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>3B93F005-3431-558E-8070-8B617A884A01</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>740B4B33-C8D7-5A02-B1F5-1AFB4EE544B3</string>
+				<key>WFControlFlowMode</key>
+				<integer>2</integer>
+				<key>UUID</key>
+				<string>F5A0506B-6EC0-5CD5-B235-8F1CC217A7C9</string>
 			</dict>
 		</dict>
 		<dict>
@@ -4569,11 +3740,9 @@
 							<key>{0, 1}</key>
 							<dict>
 								<key>Type</key>
-								<string>ActionOutput</string>
-								<key>OutputUUID</key>
-								<string>32521ABE-E472-5EBE-9F69-5BEAF57F4B67</string>
-								<key>OutputName</key>
-								<string>Result</string>
+								<string>Variable</string>
+								<key>VariableName</key>
+								<string>SourceName</string>
 							</dict>
 						</dict>
 					</dict>
@@ -4583,7 +3752,7 @@
 				<key>WFGetDictionaryValueType</key>
 				<string>Value</string>
 				<key>UUID</key>
-				<string>18EA2B45-DE14-529F-B254-F14DB2E82634</string>
+				<string>92F74428-9A7B-5D32-A1F0-90719532EEBC</string>
 			</dict>
 		</dict>
 		<dict>
@@ -4600,7 +3769,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>18EA2B45-DE14-529F-B254-F14DB2E82634</string>
+						<string>92F74428-9A7B-5D32-A1F0-90719532EEBC</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -4608,7 +3777,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>F844C4AF-CBFE-5A67-919E-373A8D196C25</string>
+				<string>AABDBA45-5850-5406-AF3F-C0587E81230E</string>
 			</dict>
 		</dict>
 		<dict>
@@ -4617,7 +3786,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>4BD5562A-CED9-54AA-A892-DCC629BED5DB</string>
+				<string>CD441E3E-55F6-500B-ADB3-E5A3035073CF</string>
 				<key>WFControlFlowMode</key>
 				<integer>0</integer>
 				<key>WFInput</key>
@@ -4640,7 +3809,7 @@
 				<key>WFCondition</key>
 				<integer>101</integer>
 				<key>UUID</key>
-				<string>3CBD25C7-86DB-5DE1-8D59-464C736C3F14</string>
+				<string>B3472ED9-38CA-5339-9CF5-C7C9387B5041</string>
 			</dict>
 		</dict>
 		<dict>
@@ -4651,7 +3820,7 @@
 				<key>WFNumberActionNumber</key>
 				<integer>0</integer>
 				<key>UUID</key>
-				<string>3CAF4819-3ABD-50BA-819B-7977A85979D1</string>
+				<string>EBE66968-95FF-55E9-8238-69C6BB3533B6</string>
 			</dict>
 		</dict>
 		<dict>
@@ -4668,7 +3837,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>3CAF4819-3ABD-50BA-819B-7977A85979D1</string>
+						<string>EBE66968-95FF-55E9-8238-69C6BB3533B6</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -4676,7 +3845,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>EFE81A48-A73E-5B8F-A928-5E855094A11A</string>
+				<string>9A9D55AE-CAD9-5A3E-8B88-78B8179BDE7D</string>
 			</dict>
 		</dict>
 		<dict>
@@ -4685,11 +3854,11 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>4BD5562A-CED9-54AA-A892-DCC629BED5DB</string>
+				<string>CD441E3E-55F6-500B-ADB3-E5A3035073CF</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 				<key>UUID</key>
-				<string>29085611-3D53-5A15-8197-6EF8A5FC8C3B</string>
+				<string>A15F9D85-F11E-58E4-9418-AD27C890FE4A</string>
 			</dict>
 		</dict>
 		<dict>
@@ -4716,7 +3885,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>39461CF9-8F45-5173-B257-B01E1B107196</string>
+						<string>021B4F29-2F7B-52BF-9664-00E70A26411A</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -4724,7 +3893,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>DD77FCBD-0814-51A7-8129-CB5135C37C3C</string>
+				<string>97E59760-6ECA-5BCF-9AD4-69D274B50D4F</string>
 			</dict>
 		</dict>
 		<dict>
@@ -4741,7 +3910,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>DD77FCBD-0814-51A7-8129-CB5135C37C3C</string>
+						<string>97E59760-6ECA-5BCF-9AD4-69D274B50D4F</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -4749,7 +3918,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>9E730295-203B-5D89-81D4-42A6A7F02F19</string>
+				<string>B0EE4AFA-EA0B-575A-8C4D-E27B53249F4A</string>
 			</dict>
 		</dict>
 		<dict>
@@ -4780,11 +3949,9 @@
 							<key>{0, 1}</key>
 							<dict>
 								<key>Type</key>
-								<string>ActionOutput</string>
-								<key>OutputUUID</key>
-								<string>32521ABE-E472-5EBE-9F69-5BEAF57F4B67</string>
-								<key>OutputName</key>
-								<string>Result</string>
+								<string>Variable</string>
+								<key>VariableName</key>
+								<string>SourceName</string>
 							</dict>
 						</dict>
 					</dict>
@@ -4812,7 +3979,7 @@
 					<string>WFTextTokenString</string>
 				</dict>
 				<key>UUID</key>
-				<string>69C3D2EE-EDE7-5937-B81D-88070ED1CE08</string>
+				<string>E6E0E207-5ACA-5ACA-AA00-C68AB35F0DBB</string>
 			</dict>
 		</dict>
 		<dict>
@@ -4829,7 +3996,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>69C3D2EE-EDE7-5937-B81D-88070ED1CE08</string>
+						<string>E6E0E207-5ACA-5ACA-AA00-C68AB35F0DBB</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -4837,7 +4004,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>A0B81C06-1BBA-5D70-B733-374566A4C9B0</string>
+				<string>FFA6336A-C807-5608-B80E-DC1D333675B3</string>
 			</dict>
 		</dict>
 		<dict>
@@ -4846,7 +4013,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>A3AA87E9-00D2-555A-AE1B-62007A355AA7</string>
+				<string>DF89DCE3-8D93-5D5A-BA80-EE58C295645B</string>
 				<key>WFControlFlowMode</key>
 				<integer>0</integer>
 				<key>WFInput</key>
@@ -4876,7 +4043,7 @@
 					</dict>
 				</dict>
 				<key>WFCondition</key>
-				<integer>2</integer>
+				<integer>3</integer>
 				<key>WFNumberValue</key>
 				<dict>
 					<key>Value</key>
@@ -4890,7 +4057,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>04020B0A-6755-5356-8B04-F23DBE342EDF</string>
+				<string>87FCA1BB-BE7C-5E1F-A459-169D50A444DE</string>
 			</dict>
 		</dict>
 		<dict>
@@ -4913,7 +4080,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>E28D1215-1A1A-5557-B877-66616EE800A4</string>
+				<string>9A9C5E48-BEE9-5AAB-B96D-FE4A2AB47E89</string>
 			</dict>
 		</dict>
 		<dict>
@@ -4922,7 +4089,41 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>WFVariableName</key>
-				<string>SleepSource</string>
+				<string>Flights</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>Variable</string>
+						<key>VariableName</key>
+						<string>SourceTotal</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>A77F17F9-6093-5EC2-A2AB-060DD8333FE3</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.number</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFNumberActionNumber</key>
+				<integer>1</integer>
+				<key>UUID</key>
+				<string>9FB339FC-7855-5A7D-8CC1-7356EF396CB8</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.setvariable</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFVariableName</key>
+				<string>HasData</string>
 				<key>WFInput</key>
 				<dict>
 					<key>Value</key>
@@ -4930,7 +4131,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>32521ABE-E472-5EBE-9F69-5BEAF57F4B67</string>
+						<string>9FB339FC-7855-5A7D-8CC1-7356EF396CB8</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -4938,7 +4139,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>4E18D973-B4AD-542B-8246-AD23496BF1A7</string>
+				<string>FC430B62-1A06-5830-89A6-C4A280D46159</string>
 			</dict>
 		</dict>
 		<dict>
@@ -4947,11 +4148,11 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>A3AA87E9-00D2-555A-AE1B-62007A355AA7</string>
+				<string>DF89DCE3-8D93-5D5A-BA80-EE58C295645B</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 				<key>UUID</key>
-				<string>1256A94E-FF47-5EFC-8AAA-42CB5D980D6D</string>
+				<string>EB9DFC28-958A-5C8E-85A6-D25BBFA16148</string>
 			</dict>
 		</dict>
 		<dict>
@@ -4960,11 +4161,11 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>3D4C925A-DE17-5262-8A56-A322A09D692D</string>
+				<string>543F0948-2E8A-5570-A422-401FFFBC95D9</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 				<key>UUID</key>
-				<string>1A9B5FD6-CF59-5082-88F5-47414D187A40</string>
+				<string>651ED9A0-7B07-5BA9-80A2-2DC3CA8A31FB</string>
 			</dict>
 		</dict>
 		<dict>
@@ -4973,24 +4174,11 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>D187D4DC-899C-5676-BE65-761F8D4ADA2B</string>
+				<string>4800B995-834E-5921-8D40-D4781BF2290D</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 				<key>UUID</key>
-				<string>A2DC0713-72CC-56CC-BF57-051B4399B473</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
 				<string>30B46073-D166-5DEB-B482-4524002C304D</string>
-				<key>WFControlFlowMode</key>
-				<integer>2</integer>
-				<key>UUID</key>
-				<string>334631CD-A7F0-5ECA-9A5F-8A44318398D0</string>
 			</dict>
 		</dict>
 		<dict>
@@ -4999,11 +4187,11 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>9FB339FC-7855-5A7D-8CC1-7356EF396CB8</string>
+				<string>6469E08C-CF40-5376-BD02-9C7D8E4812C6</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 				<key>UUID</key>
-				<string>943AC107-A227-5395-8EB3-2319DD153D35</string>
+				<string>465CC1A2-F2B2-5064-938D-F5990083D826</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5024,7 +4212,7 @@
 					<string>WFTextTokenString</string>
 				</dict>
 				<key>UUID</key>
-				<string>6E2293B6-E4CA-5CE9-9517-04649F610AEE</string>
+				<string>9D0A3FDA-1F1F-5586-A5E8-DCC8608F1DB6</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5041,7 +4229,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>6E2293B6-E4CA-5CE9-9517-04649F610AEE</string>
+						<string>9D0A3FDA-1F1F-5586-A5E8-DCC8608F1DB6</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -5049,7 +4237,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>1F0CBFCE-7E23-5700-B88B-4D505B1E7C4A</string>
+				<string>A7B7F96A-8141-584A-8A55-6C9E4B02D156</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5070,7 +4258,7 @@
 					<string>WFTextTokenString</string>
 				</dict>
 				<key>UUID</key>
-				<string>1DFF28A0-A004-52D1-8D39-14AFE6404CE8</string>
+				<string>D187D4DC-899C-5676-BE65-761F8D4ADA2B</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5087,7 +4275,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>1DFF28A0-A004-52D1-8D39-14AFE6404CE8</string>
+						<string>D187D4DC-899C-5676-BE65-761F8D4ADA2B</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -5095,7 +4283,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>B2D1224E-8753-5DF1-B35C-49D7DC1C48C3</string>
+				<string>00AD4854-FB75-5E45-8510-28A27AE744D6</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5116,7 +4304,7 @@
 					<string>WFTextTokenString</string>
 				</dict>
 				<key>UUID</key>
-				<string>77C9E76A-76B9-552C-93A7-4C346FF40DA8</string>
+				<string>3D4C925A-DE17-5262-8A56-A322A09D692D</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5133,7 +4321,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>77C9E76A-76B9-552C-93A7-4C346FF40DA8</string>
+						<string>3D4C925A-DE17-5262-8A56-A322A09D692D</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -5141,7 +4329,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>5792C8C8-683E-58E7-94D9-8D01253FA023</string>
+				<string>E3847549-0904-502C-A8C3-CDDA105B0386</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5152,7 +4340,7 @@
 				<key>WFNumberActionNumber</key>
 				<integer>0</integer>
 				<key>UUID</key>
-				<string>FB4B71E4-F2C5-5EA0-8939-5C40239FEFC0</string>
+				<string>8029BE17-A075-5BA9-9BA2-9027CC757AAD</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5169,7 +4357,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>FB4B71E4-F2C5-5EA0-8939-5C40239FEFC0</string>
+						<string>8029BE17-A075-5BA9-9BA2-9027CC757AAD</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -5177,7 +4365,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>F8B24FC0-9526-5108-8067-436B4D3999D9</string>
+				<string>3483440A-6F9A-56A1-BE65-F06E76061F31</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5188,7 +4376,7 @@
 				<key>WFNumberActionNumber</key>
 				<integer>0</integer>
 				<key>UUID</key>
-				<string>E77437EA-CA42-59EB-9B1C-E5B49A8A8697</string>
+				<string>39461CF9-8F45-5173-B257-B01E1B107196</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5205,7 +4393,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>E77437EA-CA42-59EB-9B1C-E5B49A8A8697</string>
+						<string>39461CF9-8F45-5173-B257-B01E1B107196</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -5213,7 +4401,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>8FADAECF-63F3-5C7F-81D3-B659D5BF3422</string>
+				<string>32521ABE-E472-5EBE-9F69-5BEAF57F4B67</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5224,7 +4412,7 @@
 				<key>WFNumberActionNumber</key>
 				<integer>0</integer>
 				<key>UUID</key>
-				<string>361E9E7A-434A-5893-9EA5-56A0F5061BD4</string>
+				<string>18EA2B45-DE14-529F-B254-F14DB2E82634</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5241,7 +4429,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>361E9E7A-434A-5893-9EA5-56A0F5061BD4</string>
+						<string>18EA2B45-DE14-529F-B254-F14DB2E82634</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -5249,39 +4437,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>CD087033-8284-546F-8AAF-477FE4DFEAB4</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>E315E090-4CE3-55BB-AFF2-F39A460705B8</string>
-				<key>WFControlFlowMode</key>
-				<integer>0</integer>
-				<key>WFInput</key>
-				<dict>
-					<key>Type</key>
-					<string>Variable</string>
-					<key>Variable</key>
-					<dict>
-						<key>Value</key>
-						<dict>
-							<key>Type</key>
-							<string>Variable</string>
-							<key>VariableName</key>
-							<string>SleepSource</string>
-						</dict>
-						<key>WFSerializationType</key>
-						<string>WFTextTokenAttachment</string>
-					</dict>
-				</dict>
-				<key>WFCondition</key>
-				<integer>100</integer>
-				<key>UUID</key>
-				<string>A0D7FE72-F95C-5719-9F1F-F8482F8A8F56</string>
+				<string>F844C4AF-CBFE-5A67-919E-373A8D196C25</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5290,7 +4446,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>2847E4BC-2A5C-5656-9ABB-B62B6D7EA586</string>
+				<string>4BD5562A-CED9-54AA-A892-DCC629BED5DB</string>
 				<key>WFControlFlowMode</key>
 				<integer>0</integer>
 				<key>WFInput</key>
@@ -5306,93 +4462,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>80504E23-AEB3-5B67-96C4-1EA5227674BF</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.properties.health.quantity</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>Repeat Item 2</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>WFContentItemPropertyName</key>
-				<string>Source</string>
-				<key>UUID</key>
-				<string>8899CABB-CC44-57A7-B7EC-C84092AD1B52</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>3D75C89D-1E63-5654-B457-6BDD1E2F1D36</string>
-				<key>WFControlFlowMode</key>
-				<integer>0</integer>
-				<key>WFInput</key>
-				<dict>
-					<key>Type</key>
-					<string>Variable</string>
-					<key>Variable</key>
-					<dict>
-						<key>Value</key>
-						<dict>
-							<key>Type</key>
-							<string>ActionOutput</string>
-							<key>OutputUUID</key>
-							<string>8899CABB-CC44-57A7-B7EC-C84092AD1B52</string>
-							<key>OutputName</key>
-							<string>Result</string>
-							<key>Aggrandizements</key>
-							<array>
-								<dict>
-									<key>Type</key>
-									<string>WFCoercionVariableAggrandizement</string>
-									<key>CoercionItemClass</key>
-									<string>WFStringContentItem</string>
-								</dict>
-							</array>
-						</dict>
-						<key>WFSerializationType</key>
-						<string>WFTextTokenAttachment</string>
-					</dict>
-				</dict>
-				<key>WFCondition</key>
-				<integer>4</integer>
-				<key>WFConditionalActionString</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>string</key>
-						<string>￼</string>
-						<key>attachmentsByRange</key>
-						<dict>
-							<key>{0, 1}</key>
-							<dict>
-								<key>Type</key>
-								<string>Variable</string>
-								<key>VariableName</key>
-								<string>SleepSource</string>
-							</dict>
-						</dict>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenString</string>
-				</dict>
-				<key>UUID</key>
-				<string>1EB08686-8921-50AA-A9D9-1B260B31B99A</string>
+				<string>3CBD25C7-86DB-5DE1-8D59-464C736C3F14</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5415,7 +4485,7 @@
 				<key>WFContentItemPropertyName</key>
 				<string>Value</string>
 				<key>UUID</key>
-				<string>04C86E9D-047F-5C9D-867C-B5F9CBA33114</string>
+				<string>3CAF4819-3ABD-50BA-819B-7977A85979D1</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5436,7 +4506,7 @@
 								<key>Type</key>
 								<string>ActionOutput</string>
 								<key>OutputUUID</key>
-								<string>04C86E9D-047F-5C9D-867C-B5F9CBA33114</string>
+								<string>3CAF4819-3ABD-50BA-819B-7977A85979D1</string>
 								<key>OutputName</key>
 								<string>Result</string>
 							</dict>
@@ -5450,7 +4520,7 @@
 				<key>WFMatchTextCaseSensitive</key>
 				<false/>
 				<key>UUID</key>
-				<string>6AE10D79-02B6-5DE2-B06E-BFBADF9BF320</string>
+				<string>EFE81A48-A73E-5B8F-A928-5E855094A11A</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5459,7 +4529,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>8ECFEAB0-1A61-5F19-B5B4-A7BB11116403</string>
+				<string>29085611-3D53-5A15-8197-6EF8A5FC8C3B</string>
 				<key>WFControlFlowMode</key>
 				<integer>0</integer>
 				<key>WFInput</key>
@@ -5473,7 +4543,7 @@
 							<key>Type</key>
 							<string>ActionOutput</string>
 							<key>OutputUUID</key>
-							<string>6AE10D79-02B6-5DE2-B06E-BFBADF9BF320</string>
+							<string>EFE81A48-A73E-5B8F-A928-5E855094A11A</string>
 							<key>OutputName</key>
 							<string>Result</string>
 						</dict>
@@ -5484,7 +4554,7 @@
 				<key>WFCondition</key>
 				<integer>100</integer>
 				<key>UUID</key>
-				<string>0F335856-AE86-51DC-B089-2D56DBEFEA38</string>
+				<string>DD77FCBD-0814-51A7-8129-CB5135C37C3C</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5507,7 +4577,7 @@
 				<key>WFContentItemPropertyName</key>
 				<string>Start Date</string>
 				<key>UUID</key>
-				<string>BD8CF70B-5C3F-58A8-97B6-E8C8F2A2CC93</string>
+				<string>9E730295-203B-5D89-81D4-42A6A7F02F19</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5524,7 +4594,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>BD8CF70B-5C3F-58A8-97B6-E8C8F2A2CC93</string>
+						<string>9E730295-203B-5D89-81D4-42A6A7F02F19</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -5532,7 +4602,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>C1D0B9EA-3F08-594C-9F03-C76F6F22429B</string>
+				<string>69C3D2EE-EDE7-5937-B81D-88070ED1CE08</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5555,7 +4625,7 @@
 				<key>WFContentItemPropertyName</key>
 				<string>End Date</string>
 				<key>UUID</key>
-				<string>4E5B475F-F1F9-599D-A3E0-99509BA396EA</string>
+				<string>A0B81C06-1BBA-5D70-B733-374566A4C9B0</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5572,7 +4642,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>4E5B475F-F1F9-599D-A3E0-99509BA396EA</string>
+						<string>A0B81C06-1BBA-5D70-B733-374566A4C9B0</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -5580,7 +4650,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>05C189E4-2B7C-5398-8CEA-0481F42656E2</string>
+				<string>A3AA87E9-00D2-555A-AE1B-62007A355AA7</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5640,7 +4710,7 @@
 				<key>WFTimeUntilUnit</key>
 				<string>Seconds</string>
 				<key>UUID</key>
-				<string>723AE3C7-AB2A-5A23-88D9-D35F714537F6</string>
+				<string>04020B0A-6755-5356-8B04-F23DBE342EDF</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5657,7 +4727,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>723AE3C7-AB2A-5A23-88D9-D35F714537F6</string>
+						<string>04020B0A-6755-5356-8B04-F23DBE342EDF</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -5665,7 +4735,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>767357CC-AE2B-5620-8CF5-70E3DF9EC01B</string>
+				<string>E28D1215-1A1A-5557-B877-66616EE800A4</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5725,7 +4795,7 @@
 				<key>WFTimeUntilUnit</key>
 				<string>Seconds</string>
 				<key>UUID</key>
-				<string>1BA7F085-75F1-58CA-BE30-759255D6999B</string>
+				<string>4E18D973-B4AD-542B-8246-AD23496BF1A7</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5742,7 +4812,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>1BA7F085-75F1-58CA-BE30-759255D6999B</string>
+						<string>4E18D973-B4AD-542B-8246-AD23496BF1A7</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -5750,7 +4820,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>503B5C36-C165-5EA7-917B-ACCCAE80C1E7</string>
+				<string>1256A94E-FF47-5EFC-8AAA-42CB5D980D6D</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5785,7 +4855,7 @@
 				<key>WFMathOperation</key>
 				<string>-</string>
 				<key>UUID</key>
-				<string>65A780E7-7D1C-5771-919C-33091EE81965</string>
+				<string>1A9B5FD6-CF59-5082-88F5-47414D187A40</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5794,7 +4864,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>C34ACE75-A45B-5C64-B221-791194C681A4</string>
+				<string>A2DC0713-72CC-56CC-BF57-051B4399B473</string>
 				<key>WFControlFlowMode</key>
 				<integer>0</integer>
 				<key>WFInput</key>
@@ -5808,7 +4878,7 @@
 							<key>Type</key>
 							<string>ActionOutput</string>
 							<key>OutputUUID</key>
-							<string>65A780E7-7D1C-5771-919C-33091EE81965</string>
+							<string>1A9B5FD6-CF59-5082-88F5-47414D187A40</string>
 							<key>OutputName</key>
 							<string>Result</string>
 							<key>Aggrandizements</key>
@@ -5830,7 +4900,7 @@
 				<key>WFNumberValue</key>
 				<integer>10800</integer>
 				<key>UUID</key>
-				<string>60F0BE43-FDB9-5904-B886-97A9192B5752</string>
+				<string>334631CD-A7F0-5ECA-9A5F-8A44318398D0</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5839,7 +4909,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>1DD617A3-CE0F-51BD-88E3-B1BABA1A643A</string>
+				<string>943AC107-A227-5395-8EB3-2319DD153D35</string>
 				<key>WFControlFlowMode</key>
 				<integer>0</integer>
 				<key>WFInput</key>
@@ -5883,7 +4953,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>BF025CC7-C0C3-57E9-A997-D3989059BB53</string>
+				<string>6E2293B6-E4CA-5CE9-9517-04649F610AEE</string>
 			</dict>
 		</dict>
 		<dict>
@@ -5892,7 +4962,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>77AAA80A-B603-54F5-8FD6-80DF617CA568</string>
+				<string>1F0CBFCE-7E23-5700-B88B-4D505B1E7C4A</string>
 				<key>WFControlFlowMode</key>
 				<integer>0</integer>
 				<key>WFInput</key>
@@ -5931,6 +5001,776 @@
 						<string>Variable</string>
 						<key>VariableName</key>
 						<string>DayStart</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>1DFF28A0-A004-52D1-8D39-14AFE6404CE8</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>B2D1224E-8753-5DF1-B35C-49D7DC1C48C3</string>
+				<key>WFControlFlowMode</key>
+				<integer>0</integer>
+				<key>WFInput</key>
+				<dict>
+					<key>Type</key>
+					<string>Variable</string>
+					<key>Variable</key>
+					<dict>
+						<key>Value</key>
+						<dict>
+							<key>Type</key>
+							<string>Variable</string>
+							<key>VariableName</key>
+							<string>SessionEndSeconds</string>
+							<key>Aggrandizements</key>
+							<array>
+								<dict>
+									<key>Type</key>
+									<string>WFCoercionVariableAggrandizement</string>
+									<key>CoercionItemClass</key>
+									<string>WFNumberContentItem</string>
+								</dict>
+							</array>
+						</dict>
+						<key>WFSerializationType</key>
+						<string>WFTextTokenAttachment</string>
+					</dict>
+				</dict>
+				<key>WFCondition</key>
+				<integer>0</integer>
+				<key>WFNumberValue</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>Variable</string>
+						<key>VariableName</key>
+						<string>DayEnd</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>77C9E76A-76B9-552C-93A7-4C346FF40DA8</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.math</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>Variable</string>
+						<key>VariableName</key>
+						<string>SessionEndSeconds</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>WFMathOperand</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>Variable</string>
+						<key>VariableName</key>
+						<string>SessionStartSeconds</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>WFMathOperation</key>
+				<string>-</string>
+				<key>UUID</key>
+				<string>5792C8C8-683E-58E7-94D9-8D01253FA023</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>FB4B71E4-F2C5-5EA0-8939-5C40239FEFC0</string>
+				<key>WFControlFlowMode</key>
+				<integer>0</integer>
+				<key>WFInput</key>
+				<dict>
+					<key>Type</key>
+					<string>Variable</string>
+					<key>Variable</key>
+					<dict>
+						<key>Value</key>
+						<dict>
+							<key>Type</key>
+							<string>ActionOutput</string>
+							<key>OutputUUID</key>
+							<string>5792C8C8-683E-58E7-94D9-8D01253FA023</string>
+							<key>OutputName</key>
+							<string>Result</string>
+							<key>Aggrandizements</key>
+							<array>
+								<dict>
+									<key>Type</key>
+									<string>WFCoercionVariableAggrandizement</string>
+									<key>CoercionItemClass</key>
+									<string>WFNumberContentItem</string>
+								</dict>
+							</array>
+						</dict>
+						<key>WFSerializationType</key>
+						<string>WFTextTokenAttachment</string>
+					</dict>
+				</dict>
+				<key>WFCondition</key>
+				<integer>1</integer>
+				<key>WFNumberValue</key>
+				<integer>57600</integer>
+				<key>UUID</key>
+				<string>F8B24FC0-9526-5108-8067-436B4D3999D9</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.setvariable</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFVariableName</key>
+				<string>BestSeconds</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>Variable</string>
+						<key>VariableName</key>
+						<string>SessionSeconds</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>E77437EA-CA42-59EB-9B1C-E5B49A8A8697</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.setvariable</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFVariableName</key>
+				<string>BestStart</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>Variable</string>
+						<key>VariableName</key>
+						<string>SessionStart</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>8FADAECF-63F3-5C7F-81D3-B659D5BF3422</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.setvariable</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFVariableName</key>
+				<string>BestEnd</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>Variable</string>
+						<key>VariableName</key>
+						<string>SessionEnd</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>361E9E7A-434A-5893-9EA5-56A0F5061BD4</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>FB4B71E4-F2C5-5EA0-8939-5C40239FEFC0</string>
+				<key>WFControlFlowMode</key>
+				<integer>2</integer>
+				<key>UUID</key>
+				<string>CD087033-8284-546F-8AAF-477FE4DFEAB4</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>B2D1224E-8753-5DF1-B35C-49D7DC1C48C3</string>
+				<key>WFControlFlowMode</key>
+				<integer>2</integer>
+				<key>UUID</key>
+				<string>E315E090-4CE3-55BB-AFF2-F39A460705B8</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>1F0CBFCE-7E23-5700-B88B-4D505B1E7C4A</string>
+				<key>WFControlFlowMode</key>
+				<integer>2</integer>
+				<key>UUID</key>
+				<string>A0D7FE72-F95C-5719-9F1F-F8482F8A8F56</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>943AC107-A227-5395-8EB3-2319DD153D35</string>
+				<key>WFControlFlowMode</key>
+				<integer>2</integer>
+				<key>UUID</key>
+				<string>2847E4BC-2A5C-5656-9ABB-B62B6D7EA586</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.number</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFNumberActionNumber</key>
+				<integer>0</integer>
+				<key>UUID</key>
+				<string>80504E23-AEB3-5B67-96C4-1EA5227674BF</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.setvariable</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFVariableName</key>
+				<string>SessionSeconds</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>ActionOutput</string>
+						<key>OutputUUID</key>
+						<string>80504E23-AEB3-5B67-96C4-1EA5227674BF</string>
+						<key>OutputName</key>
+						<string>Result</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>8899CABB-CC44-57A7-B7EC-C84092AD1B52</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.setvariable</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFVariableName</key>
+				<string>SessionStart</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>Variable</string>
+						<key>VariableName</key>
+						<string>StartDate</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>3D75C89D-1E63-5654-B457-6BDD1E2F1D36</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.setvariable</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFVariableName</key>
+				<string>SessionStartSeconds</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>Variable</string>
+						<key>VariableName</key>
+						<string>StartSeconds</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>1EB08686-8921-50AA-A9D9-1B260B31B99A</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.setvariable</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFVariableName</key>
+				<string>SessionEndSeconds</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>Variable</string>
+						<key>VariableName</key>
+						<string>StartSeconds</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>04C86E9D-047F-5C9D-867C-B5F9CBA33114</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>A2DC0713-72CC-56CC-BF57-051B4399B473</string>
+				<key>WFControlFlowMode</key>
+				<integer>2</integer>
+				<key>UUID</key>
+				<string>6AE10D79-02B6-5DE2-B06E-BFBADF9BF320</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>8ECFEAB0-1A61-5F19-B5B4-A7BB11116403</string>
+				<key>WFControlFlowMode</key>
+				<integer>0</integer>
+				<key>WFInput</key>
+				<dict>
+					<key>Type</key>
+					<string>Variable</string>
+					<key>Variable</key>
+					<dict>
+						<key>Value</key>
+						<dict>
+							<key>Type</key>
+							<string>Variable</string>
+							<key>VariableName</key>
+							<string>EndSeconds</string>
+							<key>Aggrandizements</key>
+							<array>
+								<dict>
+									<key>Type</key>
+									<string>WFCoercionVariableAggrandizement</string>
+									<key>CoercionItemClass</key>
+									<string>WFNumberContentItem</string>
+								</dict>
+							</array>
+						</dict>
+						<key>WFSerializationType</key>
+						<string>WFTextTokenAttachment</string>
+					</dict>
+				</dict>
+				<key>WFCondition</key>
+				<integer>2</integer>
+				<key>WFNumberValue</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>Variable</string>
+						<key>VariableName</key>
+						<string>SessionEndSeconds</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>0F335856-AE86-51DC-B089-2D56DBEFEA38</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.setvariable</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFVariableName</key>
+				<string>UnionStart</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>Variable</string>
+						<key>VariableName</key>
+						<string>StartSeconds</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>BD8CF70B-5C3F-58A8-97B6-E8C8F2A2CC93</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>C1D0B9EA-3F08-594C-9F03-C76F6F22429B</string>
+				<key>WFControlFlowMode</key>
+				<integer>0</integer>
+				<key>WFInput</key>
+				<dict>
+					<key>Type</key>
+					<string>Variable</string>
+					<key>Variable</key>
+					<dict>
+						<key>Value</key>
+						<dict>
+							<key>Type</key>
+							<string>Variable</string>
+							<key>VariableName</key>
+							<string>SessionEndSeconds</string>
+							<key>Aggrandizements</key>
+							<array>
+								<dict>
+									<key>Type</key>
+									<string>WFCoercionVariableAggrandizement</string>
+									<key>CoercionItemClass</key>
+									<string>WFNumberContentItem</string>
+								</dict>
+							</array>
+						</dict>
+						<key>WFSerializationType</key>
+						<string>WFTextTokenAttachment</string>
+					</dict>
+				</dict>
+				<key>WFCondition</key>
+				<integer>2</integer>
+				<key>WFNumberValue</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>Variable</string>
+						<key>VariableName</key>
+						<string>UnionStart</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>4E5B475F-F1F9-599D-A3E0-99509BA396EA</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.setvariable</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFVariableName</key>
+				<string>UnionStart</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>Variable</string>
+						<key>VariableName</key>
+						<string>SessionEndSeconds</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>05C189E4-2B7C-5398-8CEA-0481F42656E2</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>C1D0B9EA-3F08-594C-9F03-C76F6F22429B</string>
+				<key>WFControlFlowMode</key>
+				<integer>2</integer>
+				<key>UUID</key>
+				<string>723AE3C7-AB2A-5A23-88D9-D35F714537F6</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.math</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>Variable</string>
+						<key>VariableName</key>
+						<string>EndSeconds</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>WFMathOperand</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>Variable</string>
+						<key>VariableName</key>
+						<string>UnionStart</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>WFMathOperation</key>
+				<string>-</string>
+				<key>UUID</key>
+				<string>767357CC-AE2B-5620-8CF5-70E3DF9EC01B</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.math</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>Variable</string>
+						<key>VariableName</key>
+						<string>SessionSeconds</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>WFMathOperand</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>ActionOutput</string>
+						<key>OutputUUID</key>
+						<string>767357CC-AE2B-5620-8CF5-70E3DF9EC01B</string>
+						<key>OutputName</key>
+						<string>Result</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>1BA7F085-75F1-58CA-BE30-759255D6999B</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.setvariable</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFVariableName</key>
+				<string>SessionSeconds</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>ActionOutput</string>
+						<key>OutputUUID</key>
+						<string>1BA7F085-75F1-58CA-BE30-759255D6999B</string>
+						<key>OutputName</key>
+						<string>Result</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>503B5C36-C165-5EA7-917B-ACCCAE80C1E7</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.setvariable</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFVariableName</key>
+				<string>SessionEnd</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>Variable</string>
+						<key>VariableName</key>
+						<string>EndDate</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>65A780E7-7D1C-5771-919C-33091EE81965</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.setvariable</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFVariableName</key>
+				<string>SessionEndSeconds</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>Variable</string>
+						<key>VariableName</key>
+						<string>EndSeconds</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>UUID</key>
+				<string>C34ACE75-A45B-5C64-B221-791194C681A4</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>8ECFEAB0-1A61-5F19-B5B4-A7BB11116403</string>
+				<key>WFControlFlowMode</key>
+				<integer>2</integer>
+				<key>UUID</key>
+				<string>60F0BE43-FDB9-5904-B886-97A9192B5752</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>29085611-3D53-5A15-8197-6EF8A5FC8C3B</string>
+				<key>WFControlFlowMode</key>
+				<integer>2</integer>
+				<key>UUID</key>
+				<string>1DD617A3-CE0F-51BD-88E3-B1BABA1A643A</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.repeat.each</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>4BD5562A-CED9-54AA-A892-DCC629BED5DB</string>
+				<key>WFControlFlowMode</key>
+				<integer>2</integer>
+				<key>UUID</key>
+				<string>BF025CC7-C0C3-57E9-A997-D3989059BB53</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>77AAA80A-B603-54F5-8FD6-80DF617CA568</string>
+				<key>WFControlFlowMode</key>
+				<integer>0</integer>
+				<key>WFInput</key>
+				<dict>
+					<key>Type</key>
+					<string>Variable</string>
+					<key>Variable</key>
+					<dict>
+						<key>Value</key>
+						<dict>
+							<key>Type</key>
+							<string>Variable</string>
+							<key>VariableName</key>
+							<string>SessionSeconds</string>
+							<key>Aggrandizements</key>
+							<array>
+								<dict>
+									<key>Type</key>
+									<string>WFCoercionVariableAggrandizement</string>
+									<key>CoercionItemClass</key>
+									<string>WFNumberContentItem</string>
+								</dict>
+							</array>
+						</dict>
+						<key>WFSerializationType</key>
+						<string>WFTextTokenAttachment</string>
+					</dict>
+				</dict>
+				<key>WFCondition</key>
+				<integer>2</integer>
+				<key>WFNumberValue</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>Variable</string>
+						<key>VariableName</key>
+						<string>BestSeconds</string>
 					</dict>
 					<key>WFSerializationType</key>
 					<string>WFTextTokenAttachment</string>
@@ -5975,789 +5815,6 @@
 					</dict>
 				</dict>
 				<key>WFCondition</key>
-				<integer>0</integer>
-				<key>WFNumberValue</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>DayEnd</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>65A8D586-712A-50FB-9F16-E5CF54F1B232</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.math</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>SessionEndSeconds</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>WFMathOperand</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>SessionStartSeconds</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>WFMathOperation</key>
-				<string>-</string>
-				<key>UUID</key>
-				<string>26799287-A584-5DE7-A894-6EE6597A9C89</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>7B5C6BF1-65F9-5A32-A67D-8A8533912B1A</string>
-				<key>WFControlFlowMode</key>
-				<integer>0</integer>
-				<key>WFInput</key>
-				<dict>
-					<key>Type</key>
-					<string>Variable</string>
-					<key>Variable</key>
-					<dict>
-						<key>Value</key>
-						<dict>
-							<key>Type</key>
-							<string>ActionOutput</string>
-							<key>OutputUUID</key>
-							<string>26799287-A584-5DE7-A894-6EE6597A9C89</string>
-							<key>OutputName</key>
-							<string>Result</string>
-							<key>Aggrandizements</key>
-							<array>
-								<dict>
-									<key>Type</key>
-									<string>WFCoercionVariableAggrandizement</string>
-									<key>CoercionItemClass</key>
-									<string>WFNumberContentItem</string>
-								</dict>
-							</array>
-						</dict>
-						<key>WFSerializationType</key>
-						<string>WFTextTokenAttachment</string>
-					</dict>
-				</dict>
-				<key>WFCondition</key>
-				<integer>1</integer>
-				<key>WFNumberValue</key>
-				<integer>57600</integer>
-				<key>UUID</key>
-				<string>77399558-DEFA-5A65-A004-8E58CBC8DBBA</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>BestSeconds</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>SessionSeconds</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>DAE739D3-B312-58A7-AA75-2EE177B96288</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>BestStart</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>SessionStart</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>D6B96BEE-3A7B-57D9-BAC6-CCBBE6AD2420</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>BestEnd</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>SessionEnd</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>543A6360-F81C-5F84-B31C-12B9F257AD2F</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>7B5C6BF1-65F9-5A32-A67D-8A8533912B1A</string>
-				<key>WFControlFlowMode</key>
-				<integer>2</integer>
-				<key>UUID</key>
-				<string>6C291A6C-9C9F-5D43-A4B3-CA6A8E415FD0</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>FB0175DE-FD5F-5AED-997D-C5DDC0E83E08</string>
-				<key>WFControlFlowMode</key>
-				<integer>2</integer>
-				<key>UUID</key>
-				<string>9C678B75-CB2A-51DE-A473-783459993661</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>77AAA80A-B603-54F5-8FD6-80DF617CA568</string>
-				<key>WFControlFlowMode</key>
-				<integer>2</integer>
-				<key>UUID</key>
-				<string>F5B1A50F-679B-5BD7-B642-DBEFA88C1A47</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>1DD617A3-CE0F-51BD-88E3-B1BABA1A643A</string>
-				<key>WFControlFlowMode</key>
-				<integer>2</integer>
-				<key>UUID</key>
-				<string>494D5139-82B1-5D94-9FE0-EBFF3E6459AC</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.number</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFNumberActionNumber</key>
-				<integer>0</integer>
-				<key>UUID</key>
-				<string>3D9485D1-E139-500A-97FD-70ACEAA08E99</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>SessionSeconds</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>ActionOutput</string>
-						<key>OutputUUID</key>
-						<string>3D9485D1-E139-500A-97FD-70ACEAA08E99</string>
-						<key>OutputName</key>
-						<string>Result</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>B50C6D4B-12D1-5F09-9E8E-11B9931B0C69</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>SessionStart</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>StartDate</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>54E1A237-E57B-5078-BD0F-5F0D2BD97490</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>SessionStartSeconds</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>StartSeconds</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>0D2E0142-C308-5998-84BE-9659C556C667</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>SessionEndSeconds</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>StartSeconds</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>6F4B7764-42B6-54B8-B7B6-7CA8354809A4</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>C34ACE75-A45B-5C64-B221-791194C681A4</string>
-				<key>WFControlFlowMode</key>
-				<integer>2</integer>
-				<key>UUID</key>
-				<string>6D28351E-3516-5946-A94C-D6DB4CB28AF1</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>428780DB-2039-5678-AE93-2515A1BDD728</string>
-				<key>WFControlFlowMode</key>
-				<integer>0</integer>
-				<key>WFInput</key>
-				<dict>
-					<key>Type</key>
-					<string>Variable</string>
-					<key>Variable</key>
-					<dict>
-						<key>Value</key>
-						<dict>
-							<key>Type</key>
-							<string>Variable</string>
-							<key>VariableName</key>
-							<string>EndSeconds</string>
-							<key>Aggrandizements</key>
-							<array>
-								<dict>
-									<key>Type</key>
-									<string>WFCoercionVariableAggrandizement</string>
-									<key>CoercionItemClass</key>
-									<string>WFNumberContentItem</string>
-								</dict>
-							</array>
-						</dict>
-						<key>WFSerializationType</key>
-						<string>WFTextTokenAttachment</string>
-					</dict>
-				</dict>
-				<key>WFCondition</key>
-				<integer>2</integer>
-				<key>WFNumberValue</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>SessionEndSeconds</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>474AA0CD-A4D0-5FE3-9DA9-1B0D0F96BC74</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>UnionStart</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>StartSeconds</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>DDF9940E-34B3-585E-A325-6BBFDB3453A5</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>AF1B6F8A-795B-5D6C-89A5-905EFEEFFD08</string>
-				<key>WFControlFlowMode</key>
-				<integer>0</integer>
-				<key>WFInput</key>
-				<dict>
-					<key>Type</key>
-					<string>Variable</string>
-					<key>Variable</key>
-					<dict>
-						<key>Value</key>
-						<dict>
-							<key>Type</key>
-							<string>Variable</string>
-							<key>VariableName</key>
-							<string>SessionEndSeconds</string>
-							<key>Aggrandizements</key>
-							<array>
-								<dict>
-									<key>Type</key>
-									<string>WFCoercionVariableAggrandizement</string>
-									<key>CoercionItemClass</key>
-									<string>WFNumberContentItem</string>
-								</dict>
-							</array>
-						</dict>
-						<key>WFSerializationType</key>
-						<string>WFTextTokenAttachment</string>
-					</dict>
-				</dict>
-				<key>WFCondition</key>
-				<integer>2</integer>
-				<key>WFNumberValue</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>UnionStart</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>2991677A-5158-57F6-8DB3-B78778F9FA4C</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>UnionStart</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>SessionEndSeconds</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>E44D95E5-8B48-50CF-91B9-5A82B8FF435F</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>AF1B6F8A-795B-5D6C-89A5-905EFEEFFD08</string>
-				<key>WFControlFlowMode</key>
-				<integer>2</integer>
-				<key>UUID</key>
-				<string>AE6D98DA-512F-5CFB-B24C-261E24BFE232</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.math</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>EndSeconds</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>WFMathOperand</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>UnionStart</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>WFMathOperation</key>
-				<string>-</string>
-				<key>UUID</key>
-				<string>243DC7C0-481A-5853-A887-B38E3A41786B</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.math</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>SessionSeconds</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>WFMathOperand</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>ActionOutput</string>
-						<key>OutputUUID</key>
-						<string>243DC7C0-481A-5853-A887-B38E3A41786B</string>
-						<key>OutputName</key>
-						<string>Result</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>A9817E7F-16F4-564F-9D91-681D135FA843</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>SessionSeconds</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>ActionOutput</string>
-						<key>OutputUUID</key>
-						<string>A9817E7F-16F4-564F-9D91-681D135FA843</string>
-						<key>OutputName</key>
-						<string>Result</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>4AC5E3CF-AA7B-5644-B614-78B65C726095</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>SessionEnd</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>EndDate</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>F8666F86-B963-5F6B-80E6-7C1C061240E9</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.setvariable</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>WFVariableName</key>
-				<string>SessionEndSeconds</string>
-				<key>WFInput</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>EndSeconds</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>4B60F152-FEAC-5F72-9EE3-E2A4532B160F</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>428780DB-2039-5678-AE93-2515A1BDD728</string>
-				<key>WFControlFlowMode</key>
-				<integer>2</integer>
-				<key>UUID</key>
-				<string>3F127EBD-68EA-5A2A-8AA6-72BE9348EE30</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>8ECFEAB0-1A61-5F19-B5B4-A7BB11116403</string>
-				<key>WFControlFlowMode</key>
-				<integer>2</integer>
-				<key>UUID</key>
-				<string>8EE9FF0D-5D06-5292-A734-B620E4B5A006</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>3D75C89D-1E63-5654-B457-6BDD1E2F1D36</string>
-				<key>WFControlFlowMode</key>
-				<integer>2</integer>
-				<key>UUID</key>
-				<string>5F95D56A-C6AC-5182-A971-012E57E0D26B</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.repeat.each</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>2847E4BC-2A5C-5656-9ABB-B62B6D7EA586</string>
-				<key>WFControlFlowMode</key>
-				<integer>2</integer>
-				<key>UUID</key>
-				<string>92CBA7F7-69D1-508A-8C10-B49C3384604F</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>0D9CDE90-E2E1-5C87-9155-F64C6102E9EC</string>
-				<key>WFControlFlowMode</key>
-				<integer>0</integer>
-				<key>WFInput</key>
-				<dict>
-					<key>Type</key>
-					<string>Variable</string>
-					<key>Variable</key>
-					<dict>
-						<key>Value</key>
-						<dict>
-							<key>Type</key>
-							<string>Variable</string>
-							<key>VariableName</key>
-							<string>SessionSeconds</string>
-							<key>Aggrandizements</key>
-							<array>
-								<dict>
-									<key>Type</key>
-									<string>WFCoercionVariableAggrandizement</string>
-									<key>CoercionItemClass</key>
-									<string>WFNumberContentItem</string>
-								</dict>
-							</array>
-						</dict>
-						<key>WFSerializationType</key>
-						<string>WFTextTokenAttachment</string>
-					</dict>
-				</dict>
-				<key>WFCondition</key>
-				<integer>2</integer>
-				<key>WFNumberValue</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>Variable</string>
-						<key>VariableName</key>
-						<string>BestSeconds</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-				<key>UUID</key>
-				<string>2FE62112-5087-505E-B01B-FF4D8636EA2E</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>6E60A1DB-EB72-5170-ACE4-F12DE4216369</string>
-				<key>WFControlFlowMode</key>
-				<integer>0</integer>
-				<key>WFInput</key>
-				<dict>
-					<key>Type</key>
-					<string>Variable</string>
-					<key>Variable</key>
-					<dict>
-						<key>Value</key>
-						<dict>
-							<key>Type</key>
-							<string>Variable</string>
-							<key>VariableName</key>
-							<string>SessionEndSeconds</string>
-							<key>Aggrandizements</key>
-							<array>
-								<dict>
-									<key>Type</key>
-									<string>WFCoercionVariableAggrandizement</string>
-									<key>CoercionItemClass</key>
-									<string>WFNumberContentItem</string>
-								</dict>
-							</array>
-						</dict>
-						<key>WFSerializationType</key>
-						<string>WFTextTokenAttachment</string>
-					</dict>
-				</dict>
-				<key>WFCondition</key>
 				<integer>3</integer>
 				<key>WFNumberValue</key>
 				<dict>
@@ -6772,7 +5829,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>39676F92-43D5-5DC7-83A5-885AFF6DECB3</string>
+				<string>65A8D586-712A-50FB-9F16-E5CF54F1B232</string>
 			</dict>
 		</dict>
 		<dict>
@@ -6781,7 +5838,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>06B5E7F0-06D9-53B7-B1DD-E63B962A0806</string>
+				<string>26799287-A584-5DE7-A894-6EE6597A9C89</string>
 				<key>WFControlFlowMode</key>
 				<integer>0</integer>
 				<key>WFInput</key>
@@ -6825,7 +5882,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>2F83B800-DE43-5808-842A-7CC022DC1070</string>
+				<string>7B5C6BF1-65F9-5A32-A67D-8A8533912B1A</string>
 			</dict>
 		</dict>
 		<dict>
@@ -6860,7 +5917,7 @@
 				<key>WFMathOperation</key>
 				<string>-</string>
 				<key>UUID</key>
-				<string>169D0E92-3202-571D-A13E-ABF9FEBC722A</string>
+				<string>77399558-DEFA-5A65-A004-8E58CBC8DBBA</string>
 			</dict>
 		</dict>
 		<dict>
@@ -6869,7 +5926,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>0BF8C7AF-6F7B-551D-89F7-E7BA708F93F7</string>
+				<string>DAE739D3-B312-58A7-AA75-2EE177B96288</string>
 				<key>WFControlFlowMode</key>
 				<integer>0</integer>
 				<key>WFInput</key>
@@ -6883,7 +5940,7 @@
 							<key>Type</key>
 							<string>ActionOutput</string>
 							<key>OutputUUID</key>
-							<string>169D0E92-3202-571D-A13E-ABF9FEBC722A</string>
+							<string>77399558-DEFA-5A65-A004-8E58CBC8DBBA</string>
 							<key>OutputName</key>
 							<string>Result</string>
 							<key>Aggrandizements</key>
@@ -6905,7 +5962,7 @@
 				<key>WFNumberValue</key>
 				<integer>57600</integer>
 				<key>UUID</key>
-				<string>D9EB81D2-D776-52C3-83E8-1A9CF0CEAF6A</string>
+				<string>D6B96BEE-3A7B-57D9-BAC6-CCBBE6AD2420</string>
 			</dict>
 		</dict>
 		<dict>
@@ -6928,7 +5985,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>FCD948E3-4900-52D5-98FC-AB97781FB85D</string>
+				<string>543A6360-F81C-5F84-B31C-12B9F257AD2F</string>
 			</dict>
 		</dict>
 		<dict>
@@ -6951,7 +6008,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>42D18008-721A-5D6D-91D4-312FA550C661</string>
+				<string>6C291A6C-9C9F-5D43-A4B3-CA6A8E415FD0</string>
 			</dict>
 		</dict>
 		<dict>
@@ -6974,7 +6031,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>EDB583CC-90A2-5532-8EAB-582E8220A02E</string>
+				<string>9C678B75-CB2A-51DE-A473-783459993661</string>
 			</dict>
 		</dict>
 		<dict>
@@ -6983,11 +6040,11 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>0BF8C7AF-6F7B-551D-89F7-E7BA708F93F7</string>
+				<string>DAE739D3-B312-58A7-AA75-2EE177B96288</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 				<key>UUID</key>
-				<string>6B0B0FB6-451A-50DC-BF8A-5440D72E8EC2</string>
+				<string>F5B1A50F-679B-5BD7-B642-DBEFA88C1A47</string>
 			</dict>
 		</dict>
 		<dict>
@@ -6996,11 +6053,11 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>06B5E7F0-06D9-53B7-B1DD-E63B962A0806</string>
+				<string>26799287-A584-5DE7-A894-6EE6597A9C89</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 				<key>UUID</key>
-				<string>12B88A1D-4B26-5BE5-A6D2-404D858F79DC</string>
+				<string>494D5139-82B1-5D94-9FE0-EBFF3E6459AC</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7009,11 +6066,11 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>6E60A1DB-EB72-5170-ACE4-F12DE4216369</string>
+				<string>FB0175DE-FD5F-5AED-997D-C5DDC0E83E08</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 				<key>UUID</key>
-				<string>D37CE630-04B6-5AF6-B3E1-FA29E15E8408</string>
+				<string>3D9485D1-E139-500A-97FD-70ACEAA08E99</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7022,11 +6079,11 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>0D9CDE90-E2E1-5C87-9155-F64C6102E9EC</string>
+				<string>77AAA80A-B603-54F5-8FD6-80DF617CA568</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 				<key>UUID</key>
-				<string>1489826F-15DF-557F-A369-862FCDBF8928</string>
+				<string>B50C6D4B-12D1-5F09-9E8E-11B9931B0C69</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7035,7 +6092,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>CCC50829-9B94-5686-AE8A-FA2ECB84A042</string>
+				<string>54E1A237-E57B-5078-BD0F-5F0D2BD97490</string>
 				<key>WFControlFlowMode</key>
 				<integer>0</integer>
 				<key>WFInput</key>
@@ -7069,7 +6126,7 @@
 				<key>WFNumberValue</key>
 				<integer>60</integer>
 				<key>UUID</key>
-				<string>12733BB8-BF22-5413-8C46-826E2A552B5B</string>
+				<string>0D2E0142-C308-5998-84BE-9659C556C667</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7102,7 +6159,7 @@
 				<key>WFISO8601IncludeTime</key>
 				<true/>
 				<key>UUID</key>
-				<string>309C0D7D-538E-57FF-A048-4C090179CF99</string>
+				<string>6F4B7764-42B6-54B8-B7B6-7CA8354809A4</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7119,7 +6176,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>309C0D7D-538E-57FF-A048-4C090179CF99</string>
+						<string>6F4B7764-42B6-54B8-B7B6-7CA8354809A4</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -7127,7 +6184,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>B477D8BA-A5F9-537E-ADD0-7AEB40CC9ECD</string>
+				<string>6D28351E-3516-5946-A94C-D6DB4CB28AF1</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7160,7 +6217,7 @@
 				<key>WFISO8601IncludeTime</key>
 				<true/>
 				<key>UUID</key>
-				<string>F577D2F7-3BE0-5482-AAEF-E2C0BC5C322C</string>
+				<string>428780DB-2039-5678-AE93-2515A1BDD728</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7177,7 +6234,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>F577D2F7-3BE0-5482-AAEF-E2C0BC5C322C</string>
+						<string>428780DB-2039-5678-AE93-2515A1BDD728</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -7185,7 +6242,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>C8B47496-1A04-5E0A-BC79-A23DF2510E85</string>
+				<string>474AA0CD-A4D0-5FE3-9DA9-1B0D0F96BC74</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7210,7 +6267,7 @@
 				<key>WFMathOperation</key>
 				<string>÷</string>
 				<key>UUID</key>
-				<string>9B053F1F-DD42-579C-A073-69A4DE294799</string>
+				<string>DDF9940E-34B3-585E-A325-6BBFDB3453A5</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7225,7 +6282,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>9B053F1F-DD42-579C-A073-69A4DE294799</string>
+						<string>DDF9940E-34B3-585E-A325-6BBFDB3453A5</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -7237,7 +6294,7 @@
 				<key>WFRoundMode</key>
 				<string>Normal</string>
 				<key>UUID</key>
-				<string>580C36B6-83BE-5117-A983-7DF61BA36DD0</string>
+				<string>AF1B6F8A-795B-5D6C-89A5-905EFEEFFD08</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7254,7 +6311,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>580C36B6-83BE-5117-A983-7DF61BA36DD0</string>
+						<string>AF1B6F8A-795B-5D6C-89A5-905EFEEFFD08</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -7262,7 +6319,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>3F835450-06EB-5882-ABBE-B737B79D2DF2</string>
+				<string>2991677A-5158-57F6-8DB3-B78778F9FA4C</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7273,7 +6330,7 @@
 				<key>WFNumberActionNumber</key>
 				<integer>1</integer>
 				<key>UUID</key>
-				<string>38786E95-BA42-5D88-8A2B-41988940D7B6</string>
+				<string>E44D95E5-8B48-50CF-91B9-5A82B8FF435F</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7290,7 +6347,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>38786E95-BA42-5D88-8A2B-41988940D7B6</string>
+						<string>E44D95E5-8B48-50CF-91B9-5A82B8FF435F</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -7298,7 +6355,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>806534BC-CE9C-5EAA-9E5B-79282C8ACAEA</string>
+				<string>AE6D98DA-512F-5CFB-B24C-261E24BFE232</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7307,11 +6364,11 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>CCC50829-9B94-5686-AE8A-FA2ECB84A042</string>
+				<string>54E1A237-E57B-5078-BD0F-5F0D2BD97490</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 				<key>UUID</key>
-				<string>D226ED8D-B64B-5994-8314-EB470688CAD5</string>
+				<string>243DC7C0-481A-5853-A887-B38E3A41786B</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7320,20 +6377,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>E315E090-4CE3-55BB-AFF2-F39A460705B8</string>
-				<key>WFControlFlowMode</key>
-				<integer>2</integer>
-				<key>UUID</key>
-				<string>A7533B06-5C5D-5AD9-BCAF-286DF57A0A12</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.conditional</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>GroupingIdentifier</key>
-				<string>1EF3F915-E316-54F5-9374-D0B6D730750E</string>
+				<string>A9817E7F-16F4-564F-9D91-681D135FA843</string>
 				<key>WFControlFlowMode</key>
 				<integer>0</integer>
 				<key>WFInput</key>
@@ -7367,7 +6411,7 @@
 				<key>WFNumberValue</key>
 				<integer>1</integer>
 				<key>UUID</key>
-				<string>C023E125-5CEC-5C1F-8F00-E7B3B61B030E</string>
+				<string>4AC5E3CF-AA7B-5644-B614-78B65C726095</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7392,7 +6436,7 @@
 				<key>WFGetDictionaryValueType</key>
 				<string>Value</string>
 				<key>UUID</key>
-				<string>8214D1B0-7705-5C7D-AC68-CEBB7DAB3461</string>
+				<string>F8666F86-B963-5F6B-80E6-7C1C061240E9</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7487,7 +6531,7 @@
 												<key>Type</key>
 												<string>ActionOutput</string>
 												<key>OutputUUID</key>
-												<string>8214D1B0-7705-5C7D-AC68-CEBB7DAB3461</string>
+												<string>F8666F86-B963-5F6B-80E6-7C1C061240E9</string>
 												<key>OutputName</key>
 												<string>Result</string>
 											</dict>
@@ -7683,7 +6727,7 @@
 					<string>WFDictionaryFieldValue</string>
 				</dict>
 				<key>UUID</key>
-				<string>1BF98A67-83DB-57A6-BA16-77BB84B24A0F</string>
+				<string>4B60F152-FEAC-5F72-9EE3-E2A4532B160F</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7698,7 +6742,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>1BF98A67-83DB-57A6-BA16-77BB84B24A0F</string>
+						<string>4B60F152-FEAC-5F72-9EE3-E2A4532B160F</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -7710,7 +6754,7 @@
 				<key>WFGetDictionaryValueType</key>
 				<string>Value</string>
 				<key>UUID</key>
-				<string>410677E7-7A51-52B3-869D-04CE7A2319CA</string>
+				<string>3F127EBD-68EA-5A2A-8AA6-72BE9348EE30</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7719,7 +6763,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>094FB530-A136-556F-86D1-D126F7F7DBE1</string>
+				<string>8EE9FF0D-5D06-5292-A734-B620E4B5A006</string>
 				<key>WFControlFlowMode</key>
 				<integer>0</integer>
 				<key>WFInput</key>
@@ -7733,7 +6777,7 @@
 							<key>Type</key>
 							<string>ActionOutput</string>
 							<key>OutputUUID</key>
-							<string>410677E7-7A51-52B3-869D-04CE7A2319CA</string>
+							<string>3F127EBD-68EA-5A2A-8AA6-72BE9348EE30</string>
 							<key>OutputName</key>
 							<string>Result</string>
 							<key>Aggrandizements</key>
@@ -7755,7 +6799,7 @@
 				<key>WFNumberValue</key>
 				<integer>1</integer>
 				<key>UUID</key>
-				<string>B51998E6-2AA5-589F-B47A-CE3C6BDCCCDE</string>
+				<string>5F95D56A-C6AC-5182-A971-012E57E0D26B</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7764,7 +6808,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>WFAlertActionTitle</key>
-				<string>Winner • sync v4</string>
+				<string>Winner • sync v5</string>
 				<key>WFAlertActionMessage</key>
 				<dict>
 					<key>Value</key>
@@ -7780,7 +6824,7 @@
 				<key>WFAlertActionCancelButtonShown</key>
 				<false/>
 				<key>UUID</key>
-				<string>6781688B-60CB-58BD-A155-75C034A2FDA0</string>
+				<string>92CBA7F7-69D1-508A-8C10-B49C3384604F</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7789,7 +6833,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>4CF2D471-E4D6-5ECD-A29B-A0AEF5256EF3</string>
+				<string>0D9CDE90-E2E1-5C87-9155-F64C6102E9EC</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7798,11 +6842,11 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>094FB530-A136-556F-86D1-D126F7F7DBE1</string>
+				<string>8EE9FF0D-5D06-5292-A734-B620E4B5A006</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 				<key>UUID</key>
-				<string>5C386F22-5845-5C8E-B0CB-D8AF436AADF2</string>
+				<string>2FE62112-5087-505E-B01B-FF4D8636EA2E</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7813,7 +6857,7 @@
 				<key>WFNumberActionNumber</key>
 				<integer>1</integer>
 				<key>UUID</key>
-				<string>55098033-846D-503E-ABC1-ACDFD879E3BB</string>
+				<string>6E60A1DB-EB72-5170-ACE4-F12DE4216369</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7830,7 +6874,7 @@
 						<key>Type</key>
 						<string>ActionOutput</string>
 						<key>OutputUUID</key>
-						<string>55098033-846D-503E-ABC1-ACDFD879E3BB</string>
+						<string>6E60A1DB-EB72-5170-ACE4-F12DE4216369</string>
 						<key>OutputName</key>
 						<string>Result</string>
 					</dict>
@@ -7838,7 +6882,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>UUID</key>
-				<string>F1CEFFED-F26C-5C8B-8778-2849260CFDFF</string>
+				<string>39676F92-43D5-5DC7-83A5-885AFF6DECB3</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7847,11 +6891,11 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>1EF3F915-E316-54F5-9374-D0B6D730750E</string>
+				<string>A9817E7F-16F4-564F-9D91-681D135FA843</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 				<key>UUID</key>
-				<string>B737C396-0B49-5DCD-AC76-6A14EC660BCD</string>
+				<string>06B5E7F0-06D9-53B7-B1DD-E63B962A0806</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7864,7 +6908,7 @@
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 				<key>UUID</key>
-				<string>A02FA18F-AF8C-5797-8358-DBE415566727</string>
+				<string>2F83B800-DE43-5808-842A-7CC022DC1070</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7873,7 +6917,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>32CF91D9-E880-51DF-AD01-A1418CC56F10</string>
+				<string>169D0E92-3202-571D-A13E-ABF9FEBC722A</string>
 				<key>WFControlFlowMode</key>
 				<integer>0</integer>
 				<key>WFInput</key>
@@ -7907,7 +6951,7 @@
 				<key>WFNumberValue</key>
 				<integer>0</integer>
 				<key>UUID</key>
-				<string>A43819B9-FF01-5197-BDC8-3F4A3F67AC46</string>
+				<string>0BF8C7AF-6F7B-551D-89F7-E7BA708F93F7</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7916,7 +6960,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>WFAlertActionTitle</key>
-				<string>Winner • sync v4</string>
+				<string>Winner • sync v5</string>
 				<key>WFAlertActionMessage</key>
 				<dict>
 					<key>Value</key>
@@ -7954,7 +6998,7 @@
 				<key>WFAlertActionCancelButtonShown</key>
 				<false/>
 				<key>UUID</key>
-				<string>A3593085-FE7C-5A64-B3FD-49BF7CAAB013</string>
+				<string>D9EB81D2-D776-52C3-83E8-1A9CF0CEAF6A</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7963,7 +7007,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>5DBD36BD-AE37-5EAB-B09B-70000145D2B0</string>
+				<string>FCD948E3-4900-52D5-98FC-AB97781FB85D</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7972,11 +7016,11 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>32CF91D9-E880-51DF-AD01-A1418CC56F10</string>
+				<string>169D0E92-3202-571D-A13E-ABF9FEBC722A</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 				<key>UUID</key>
-				<string>CB13C3F1-8493-520C-8917-42900C6B192F</string>
+				<string>42D18008-721A-5D6D-91D4-312FA550C661</string>
 			</dict>
 		</dict>
 		<dict>
@@ -7999,7 +7043,7 @@
 				<key>WFNoOutputSurfaceBehavior</key>
 				<string>Do Nothing</string>
 				<key>UUID</key>
-				<string>CCAD65E7-9159-5138-B956-5AA1ED66E5BB</string>
+				<string>EDB583CC-90A2-5532-8EAB-582E8220A02E</string>
 			</dict>
 		</dict>
 	</array>

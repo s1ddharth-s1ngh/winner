@@ -12,9 +12,8 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 ENDPOINT = 'https://polaqebdiwycachxrdpb.supabase.co/functions/v1/ingest-health'
-APP = 'https://s1ddharth-s1ngh.github.io/winner/settings'
 NAME = 'Winner for Life sync'
-RELEASE = 4
+RELEASE = 5
 # A portable Files-provider root, without a device bookmark or an iCloud dependency.
 # Both read and save must explicitly select the same location. A missing default
 # Shortcuts folder throws before WFFileErrorIfNotFound can handle a missing file.
@@ -166,13 +165,19 @@ class Workflow:
             'Value': {'WFActionParameterFilterPrefix': 1, 'WFContentPredicateBoundedDate': False, 'WFActionParameterFilterTemplates': [
                 {'Bounded': True, 'Operator': 4, 'Property': 'Type', 'Removable': False, 'Values': {'Enumeration': {'Value': kind, 'WFSerializationType': 'WFStringSubstitutableState'}}},
                 # Health's native relative-date row uses calendar unit 16 (days).
-                # Query a broad window without a server-date variable in this picker;
+                # Query a short window (fewer samples to loop over) without a server-date variable in this picker;
                 # exact profile-timezone boundaries are applied below before sending.
-                {'Bounded': True, 'Operator': 1001, 'Property': 'Start Date', 'Removable': False, 'Values': {'Number': '7', 'Unit': 16}},
+                {'Bounded': True, 'Operator': 1001, 'Property': 'Start Date', 'Removable': False, 'Values': {'Number': '3', 'Unit': 16}},
             ]}, 'WFSerializationType': 'WFContentPredicateTableTemplate',
         }, WFContentItemSortProperty='Start Date', WFContentItemSortOrder='Oldest First', WFContentItemLimitEnabled=False)
 
     def source_sum(self, source, amount, totals='SourceTotals'):
+        # Health can return an empty Source; an empty dictionary key aborts the whole run
+        # ("No key was provided"). Group such samples under one fallback name instead.
+        self.set('SourceName', source)
+        with self.condition(var('SourceName'), 101):
+            self.set('SourceName', 'Unknown')
+        source = var('SourceName')
         self.set('PreviousTotal', self.get(var(totals), source))
         with self.condition(var('PreviousTotal'), 101):
             self.set('PreviousTotal', 0)
@@ -209,8 +214,8 @@ def build():
         w.otherwise(group)
         saved = w.action('documentpicker.open', WFFile=LOCAL_STORAGE, WFGetFilePath='Winner-health.json', WFShowFilePicker=False, WFFileErrorIfNotFound=False)
         with w.condition(saved, 101):
-            w.action('openurl', WFInput=APP)
-            w.action('exit')
+            # An https link would open Safari from the Home Screen app on every automation run.
+            w.fail('Winner is not connected yet. Open Winner, go to Settings > Apple Health and tap Connect Apple Health.')
         w.set('Configuration', w.action('detect.dictionary', WFInput=saved))
 
     with w.condition(w.get(var('Configuration'), 'version'), 5, 1, numeric=True):
@@ -246,7 +251,7 @@ def build():
         w.set(name + 'Count', w.count(var(name + 'Samples')))
     total = w.math(w.math(var('StepCount'), '+', var('FlightCount')), '+', var('SleepCount'))
     with w.condition(total, 4, 0, numeric=True):
-        w.fail('Health returned no steps, stairs or sleep samples from the last 7 days. Keep your iPhone unlocked and check Health access for this shortcut. [HEALTH-EMPTY]')
+        w.fail('Health returned no steps, stairs or sleep samples from the last 3 days. Keep your iPhone unlocked and check Health access for this shortcut. [HEALTH-EMPTY]')
 
     with w.each(var('Days')) as day:
         w.set('Day', day)
@@ -272,58 +277,44 @@ def build():
                         w.set(field, var('SourceTotal'))
                         w.set('HasData', 1)
 
-        w.set('SleepSource', '')
-        w.set('SourceTotals', w.dictionary())
-        w.set('LargestTotal', 0)
-        with w.each(var('SleepSamples')) as sample:
-            with w.condition(w.asleep(sample)):
-                end = w.epoch(w.detail(sample, 'End Date'))
-                with w.within_day(end):
-                    start = w.epoch(w.detail(sample, 'Start Date'))
-                    amount = w.math(end, '-', start)
-                    source = w.detail(sample, 'Source')
-                    w.source_sum(source, amount)
-                    with w.condition(var('SourceTotal'), 2, var('LargestTotal'), numeric=True):
-                        w.set('LargestTotal', var('SourceTotal'))
-                        w.set('SleepSource', source)
-
         w.set('SleepStart', '')
         w.set('SleepEnd', '')
         w.set('SleepMinutes', '')
         w.set('BestSeconds', 0)
         w.set('SessionSeconds', 0)
         w.set('SessionEndSeconds', 0)
-        with w.condition(var('SleepSource')):
-            with w.each(var('SleepSamples')) as sample:
-                with w.condition(w.detail(sample, 'Source'), 4, var('SleepSource')):
-                    with w.condition(w.asleep(sample)):
-                        w.set('StartDate', w.detail(sample, 'Start Date'))
-                        w.set('EndDate', w.detail(sample, 'End Date'))
-                        w.set('StartSeconds', w.epoch(var('StartDate')))
-                        w.set('EndSeconds', w.epoch(var('EndDate')))
-                        gap = w.math(var('StartSeconds'), '-', var('SessionEndSeconds'))
-                        with w.condition(gap, 2, 10800, numeric=True):
-                            w.keep_sleep()
-                            w.set('SessionSeconds', 0)
-                            w.set('SessionStart', var('StartDate'))
-                            w.set('SessionStartSeconds', var('StartSeconds'))
-                            w.set('SessionEndSeconds', var('StartSeconds'))
-                        # Union the asleep intervals: duplicate totals/stages do not double-count.
-                        with w.condition(var('EndSeconds'), 2, var('SessionEndSeconds'), numeric=True):
-                            w.set('UnionStart', var('StartSeconds'))
-                            with w.condition(var('SessionEndSeconds'), 2, var('UnionStart'), numeric=True):
-                                w.set('UnionStart', var('SessionEndSeconds'))
-                            additional = w.math(var('EndSeconds'), '-', var('UnionStart'))
-                            w.set('SessionSeconds', w.math(var('SessionSeconds'), '+', additional))
-                            w.set('SessionEnd', var('EndDate'))
-                            w.set('SessionEndSeconds', var('EndSeconds'))
-            w.keep_sleep()
-            with w.condition(var('BestSeconds'), 3, 60, numeric=True):
-                w.set('SleepStart', w.iso(var('BestStart')))
-                w.set('SleepEnd', w.iso(var('BestEnd')))
-                minutes = w.math(var('BestSeconds'), '/', 60)
-                w.set('SleepMinutes', w.action('round', WFInput=minutes, WFRoundTo='Ones Place', WFRoundMode='Normal'))
-                w.set('HasData', 1)
+        # Sleep is not split by source: the asleep intervals of all sources are unioned
+        # below, so an iPhone and a Watch covering one night count once. Sleep samples also
+        # return an empty Source, which is why they must not be used as a dictionary key.
+        with w.each(var('SleepSamples')) as sample:
+            with w.condition(w.asleep(sample)):
+                w.set('StartDate', w.detail(sample, 'Start Date'))
+                w.set('EndDate', w.detail(sample, 'End Date'))
+                w.set('StartSeconds', w.epoch(var('StartDate')))
+                w.set('EndSeconds', w.epoch(var('EndDate')))
+                gap = w.math(var('StartSeconds'), '-', var('SessionEndSeconds'))
+                with w.condition(gap, 2, 10800, numeric=True):
+                    w.keep_sleep()
+                    w.set('SessionSeconds', 0)
+                    w.set('SessionStart', var('StartDate'))
+                    w.set('SessionStartSeconds', var('StartSeconds'))
+                    w.set('SessionEndSeconds', var('StartSeconds'))
+                # Union the asleep intervals: duplicate totals/stages do not double-count.
+                with w.condition(var('EndSeconds'), 2, var('SessionEndSeconds'), numeric=True):
+                    w.set('UnionStart', var('StartSeconds'))
+                    with w.condition(var('SessionEndSeconds'), 2, var('UnionStart'), numeric=True):
+                        w.set('UnionStart', var('SessionEndSeconds'))
+                    additional = w.math(var('EndSeconds'), '-', var('UnionStart'))
+                    w.set('SessionSeconds', w.math(var('SessionSeconds'), '+', additional))
+                    w.set('SessionEnd', var('EndDate'))
+                    w.set('SessionEndSeconds', var('EndSeconds'))
+        w.keep_sleep()
+        with w.condition(var('BestSeconds'), 3, 60, numeric=True):
+            w.set('SleepStart', w.iso(var('BestStart')))
+            w.set('SleepEnd', w.iso(var('BestEnd')))
+            minutes = w.math(var('BestSeconds'), '/', 60)
+            w.set('SleepMinutes', w.action('round', WFInput=minutes, WFRoundTo='Ones Place', WFRoundMode='Normal'))
+            w.set('HasData', 1)
 
         with w.condition(var('HasData'), 4, 1, numeric=True):
             response = w.action('downloadurl', WFURL=ENDPOINT, WFHTTPMethod='POST', WFHTTPHeaders=headers, WFHTTPBodyType='JSON', WFJSONValues=fields({
