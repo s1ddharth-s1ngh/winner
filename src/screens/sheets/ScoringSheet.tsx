@@ -46,7 +46,8 @@ export default function ScoringSheet({ open, onClose }: { open: boolean; onClose
       </Section>
       <Section i={3} title="Workouts & hobbies">
         <p className="text-[13px] text-muted">
-          <b className="text-ink">+{WORKOUT_BONUS.stars}★</b> on days with at least one logged session (max once a day).
+          <b className="text-ink">+{WORKOUT_BONUS.stars}★ for each different hobby</b> you log in a day. Five different activities = 5★.
+          Duration and repeats do not matter: a 5-hour run and two gym sessions still earn one star each.
         </p>
       </Section>
       <Section i={4} title="Study">
@@ -59,7 +60,7 @@ export default function ScoringSheet({ open, onClose }: { open: boolean; onClose
       </Section>
       <Section i={5} title="Streaks">
         <p className="text-[13px] text-muted">
-          Steps streak: days in a row with at least {STREAKS.stepsMinStars}★ of steps. Sleep streak: nights in a row with at least {STREAKS.sleepMinStars}★ of sleep.
+          Steps streak: days in a row with at least {STREAKS.stepsMinStars}★ of steps ({formatNumber(STEP_TIERS[STREAKS.stepsMinStars - 1].min)}+). Sleep streak: nights in a row with at least {STREAKS.sleepMinStars}★ of sleep.
           Today never breaks a streak while it is still in progress.
         </p>
       </Section>

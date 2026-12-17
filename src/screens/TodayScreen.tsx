@@ -1,6 +1,6 @@
 import { StudyCard } from '../components/StudyCard'
 import { sleepGoals } from '../domain/sleepGoals'
-import { Activity, Bell, ChevronRight, Footprints, MessageCircle, MoonStar, Plus, RefreshCw, Star, Sunrise, Trash2, TrendingUp, Trophy } from 'lucide-react'
+import { Activity, Bell, ChevronRight, Footprints, MessageCircle, MoonStar, Plus, RefreshCw, Settings, Star, Sunrise, Trash2, TrendingUp, Trophy } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useChat } from '../app/chat'
@@ -8,6 +8,7 @@ import { useGroupData, useLive, useMyData, useToday } from '../app/hooks'
 import { useInbox } from '../app/inbox'
 import { useSession } from '../app/session'
 import { useSheets } from '../app/AppShell'
+import SleepGoalsSheet from './sheets/SleepGoalsSheet'
 import { Ring } from '../components/charts'
 import { AnimatedNumber, Avatar, Card, Chip, IconButton, PageHeader, RankBadge, SectionTitle, Skeleton, StarCount, Stars, cx, rise } from '../components/ui'
 import { useToast } from '../components/toast'
@@ -294,16 +295,21 @@ function UpdateButton({ onClick }: { onClick: () => void }) {
 function SleepHero({ day, onAdd }: { day: DayScore; onAdd: () => void }) {
   const { profile } = useSession()
   const goals = sleepGoals(profile)
+  const [goalsOpen, setGoalsOpen] = useState(false)
   const s = day.sleep
   const minutes = day.totalSleepMinutes ?? 0
   return (
     <Card className="relative flex h-full flex-col overflow-hidden p-5">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <Chip tone="steps" className="py-1 text-xs">
           <MoonStar className="size-3.5" /> Total sleep
         </Chip>
-        <Stars value={s?.stars ?? 0} max={MAX_SLEEP_STARS} size={17} />
+        <div className="flex items-center gap-2">
+          <Stars value={s?.stars ?? 0} max={MAX_SLEEP_STARS} size={17} />
+          <IconButton icon={Settings} label="Sleep goals" onClick={() => setGoalsOpen(true)} />
+        </div>
       </div>
+      <SleepGoalsSheet open={goalsOpen} onClose={() => setGoalsOpen(false)} />
       <div className="mt-3 flex justify-center">
         <Ring value={minutes / goals.minutes} size={212} stroke={20} from="var(--steps)" to="var(--steps)">
           <div>
@@ -349,14 +355,13 @@ function HobbyHero({ day, workouts, today, onAdd }: { day: DayScore; workouts: W
   const week = workouts.filter((w) => w.date >= days[0] && w.date <= today)
   const minutes = week.reduce((s, w) => s + w.duration_min, 0)
   const goal = GOALS.weeklyHobbyMinutes
-  const todayCount = week.filter((w) => w.date === today).length
   return (
     <Card className="relative flex h-full flex-col overflow-hidden p-5">
       <div className="flex items-center justify-between">
         <Chip tone="hobby" className="py-1 text-xs">
           <Activity className="size-3.5" /> Hobbies this week
         </Chip>
-        <Stars value={day.workoutStars} max={WORKOUT_BONUS.stars} size={17} />
+        <StarCount value={day.workoutStars} className="text-[17px]" />
       </div>
       <div className="mt-3 flex justify-center">
         <Ring value={minutes / goal} size={212} stroke={20} from="var(--hobby)" to="var(--hobby)">
@@ -382,12 +387,12 @@ function HobbyHero({ day, workouts, today, onAdd }: { day: DayScore; workouts: W
 
       <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-4">
         <p className="text-[13px] text-muted">
-          {todayCount > 0 ? (
+          {day.workoutStars > 0 ? (
             <>
-              <b className="text-ink tabular">{todayCount}</b> {todayCount === 1 ? 'session' : 'sessions'} today · <b className="text-hobby-strong">+{WORKOUT_BONUS.stars}★</b>
+              <b className="text-ink tabular">{day.workoutStars}</b> {day.workoutStars === 1 ? 'hobby' : 'hobbies'} today · <b className="text-hobby-strong">+{day.workoutStars}★</b>
             </>
           ) : (
-            `Nothing logged today. One session = +${WORKOUT_BONUS.stars}★.`
+            `Nothing logged today. Each different hobby = +${WORKOUT_BONUS.stars}★.`
           )}
         </p>
         <div className="theme-hobby shrink-0">
@@ -403,10 +408,11 @@ function StarsCard({ day }: { day: DayScore }) {
     { label: 'Steps', value: day.stepsStars, max: MAX_STEP_STARS, color: 'bg-steps' },
     { label: 'Stairs', value: day.flightsStars, max: MAX_FLIGHT_STARS, color: 'bg-stairs' },
     { label: 'Sleep', value: day.sleepStars, max: MAX_SLEEP_STARS, color: 'bg-sleep' },
-    { label: 'Hobby', value: day.workoutStars, max: WORKOUT_BONUS.stars, color: 'bg-hobby' },
+    { label: 'Hobby', value: day.workoutStars, max: 0, color: 'bg-hobby' },
     { label: 'Study', value: day.studyStars, max: 0, color: 'bg-brand' },
   ]
-  const max = parts.reduce((s, p) => s + p.max, 0) + day.studyStars
+  // Hobby and study have no fixed maximum: each earns what it earns that day.
+  const max = parts.reduce((s, p) => s + p.max, 0) + day.studyStars + day.workoutStars
   return (
     <Card className="relative overflow-hidden p-5">
       <div className="relative flex items-end justify-between">
@@ -429,7 +435,7 @@ function StarsCard({ day }: { day: DayScore }) {
             </span>
             <span className="mt-1 block text-lg leading-none font-bold tabular">
               {p.value}
-              <span className="text-[13px] font-semibold text-faint">{p.label === 'Study' ? ' bonus' : `/${p.max}`}</span>
+              <span className="text-[13px] font-semibold text-faint">{p.max === 0 ? ' bonus' : `/${p.max}`}</span>
             </span>
           </div>
         ))}
@@ -545,7 +551,7 @@ function WorkoutsToday({ workouts }: { workouts: { id: string; type: string; dur
         <Card onClick={openWorkout} className="flex items-center gap-4 p-4">
           <div className="flex-1">
             <p className="text-[15px] font-semibold">Nothing logged today</p>
-            <p className="text-[13px] text-muted">One session = +{WORKOUT_BONUS.stars}★ for the day</p>
+            <p className="text-[13px] text-muted">Each different hobby = +{WORKOUT_BONUS.stars}★ for the day</p>
           </div>
           <ChevronRight className="size-5 text-faint" />
         </Card>

@@ -116,7 +116,7 @@ export function scoreDay(date: ISODate, stat: DailyStat | undefined, workouts: W
   const studies = workouts.filter((w) => w.date === date && isStudy(w))
   const studyMinutes = studies.reduce((s, w) => s + w.duration_min, 0)
   const studyBonus = studyStars(studyMinutes)
-  const workoutStars = dayWorkouts.length > 0 ? WORKOUT_BONUS.stars : 0
+  const workoutStars = new Set(dayWorkouts.map((w) => w.type)).size * WORKOUT_BONUS.stars
   return {
     date,
     steps,

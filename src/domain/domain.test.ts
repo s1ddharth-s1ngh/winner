@@ -58,32 +58,48 @@ describe('dates', () => {
 describe('flight stars', () => {
   it.each([
     [null, 0],
-    [29, 0],
-    [30, 1],
-    [60, 2],
-    [90, 3],
-    [119, 3],
-    [120, 4],
+    [19, 0],
+    [20, 1],
+    [40, 2],
+    [60, 3],
+    [79, 3],
+    [80, 4],
     [400, 4],
   ])('%s flights → %s★', (flights, stars) => expect(flightStars(flights)).toBe(stars))
   it('counts toward the day total', () => {
-    const [d] = buildHistory([{ ...stat('2026-11-10', 10_000), flights: 60, flights_source: 'manual' }], [], TZ, '2026-11-10', '2026-11-10')
-    expect(d).toMatchObject({ stepsStars: 1, flightsStars: 2, total: 3 })
+    const [d] = buildHistory([{ ...stat('2026-11-10', 10_000), flights: 40, flights_source: 'manual' }], [], TZ, '2026-11-10', '2026-11-10')
+    expect(d).toMatchObject({ stepsStars: 2, flightsStars: 2, total: 4 })
   })
 })
 
 describe('step stars', () => {
   it.each([
     [null, 0],
-    [9_999, 0],
-    [10_000, 1],
-    [15_000, 2],
-    [19_999, 2],
-    [20_000, 3],
-    [27_999, 3],
-    [28_000, 4],
+    [4_999, 0],
+    [5_000, 1],
+    [10_000, 2],
+    [15_000, 3],
+    [19_999, 3],
+    [20_000, 4],
     [40_000, 4],
   ])('%s steps → %s★', (steps, stars) => expect(stepStars(steps)).toBe(stars))
+})
+
+describe('hobby stars', () => {
+  const session = (type: string, minutes: number, id = type + minutes) => ({ id, user_id: 'u', date: '2026-11-10', type, duration_min: minutes, note: null, created_at: '2026-11-10T10:00:00Z' })
+  const score = (ws: ReturnType<typeof session>[]) => buildHistory([], ws, TZ, '2026-11-10', '2026-11-10')[0].workoutStars
+  it('earns 1★ per different hobby in a day', () => {
+    expect(score([])).toBe(0)
+    expect(score([session('Meditation', 10), session('Ice bathing', 5), session('Ski', 120), session('Gym', 60), session('Run', 30)])).toBe(5)
+  })
+  it('ignores how long or how often the same hobby was done', () => {
+    expect(score([session('Gym', 120)])).toBe(1)
+    expect(score([session('Sauna', 300)])).toBe(1)
+    expect(score([session('Gym', 60, 'a'), session('Gym', 90, 'b')])).toBe(1)
+  })
+  it('does not count study', () => {
+    expect(score([session('Study', 240)])).toBe(0)
+  })
 })
 
 describe('bedtime stars', () => {

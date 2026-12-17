@@ -3,18 +3,18 @@
 
 /** Stars for daily steps. Highest matching tier wins. */
 export const STEP_TIERS = [
-  { min: 10_000, stars: 1 },
-  { min: 15_000, stars: 2 },
-  { min: 20_000, stars: 3 },
-  { min: 28_000, stars: 4 },
+  { min: 5_000, stars: 1 },
+  { min: 10_000, stars: 2 },
+  { min: 15_000, stars: 3 },
+  { min: 20_000, stars: 4 },
 ] as const
 
 /** Stars for daily flights of stairs climbed. Highest matching tier wins. */
 export const FLIGHT_TIERS = [
-  { min: 30, stars: 1 },
-  { min: 60, stars: 2 },
-  { min: 90, stars: 3 },
-  { min: 120, stars: 4 },
+  { min: 20, stars: 1 },
+  { min: 40, stars: 2 },
+  { min: 60, stars: 3 },
+  { min: 80, stars: 4 },
 ] as const
 
 /** Personal sleep goals each award up to 3 stars; every started hour away costs one. Bedtime stops at zero. */
@@ -33,7 +33,7 @@ export const SLEEP_SCORING = {
  */
 export const BEDTIME_DAY_START = '18:00'
 
-/** Bonus on days with at least one logged workout / hobby session (max once a day). */
+/** Each different workout / hobby type logged in a day earns this once, however long or often it was done. */
 export const WORKOUT_BONUS = { stars: 1 } as const
 
 /** Study is stored as a session, but scored separately from hobbies. */
@@ -41,10 +41,10 @@ export const STUDY_TYPE = 'Study'
 export const STUDY_BONUS = { minutesPerStar: 60, maxDailyMinutes: 24 * 60 } as const
 
 /** A day / night extends a streak when it reaches these stars. */
-export const STREAKS = { stepsMinStars: 1, flightsMinStars: 1, sleepMinStars: 2 } as const
+export const STREAKS = { stepsMinStars: 2, flightsMinStars: 1, sleepMinStars: 2 } as const // 2★ of steps = 10k, as before
 
 /** Personal targets shown in the UI (rings, chart goal lines). */
-export const GOALS = { dailySteps: 25_000, dailyFlights: 120, bedtime: '23:00', sleepMinutes: 8 * 60, weeklyHobbyMinutes: 60 } as const
+export const GOALS = { dailySteps: 20_000, dailyFlights: 80, bedtime: '23:00', sleepMinutes: 8 * 60, weeklyHobbyMinutes: 60 } as const
 
 /** Leaderboard notifications ("X passed you"). */
 export const NOTIFICATIONS = { maxPerDay: 5 } as const

@@ -1,6 +1,6 @@
 # Phase 5 — Extras
 
-- [x] Workouts / hobbies log: type, duration, note; list + delete; +1★ per day with a workout
+- [x] Workouts / hobbies log: type, duration, note; list + delete; +1★ per different hobby per day (duration and repeats do not add stars)
 - [x] Migration: `workouts` + RLS
 - [x] Stats screen:
   - month calendar with steps per day colored by stars (StepUp style)
