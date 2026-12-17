@@ -13,7 +13,7 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 ENDPOINT = 'https://polaqebdiwycachxrdpb.supabase.co/functions/v1/ingest-health'
 NAME = 'Winner for Life sync'
-RELEASE = 5
+RELEASE = 6
 # A portable Files-provider root, without a device bookmark or an iCloud dependency.
 # Both read and save must explicitly select the same location. A missing default
 # Shortcuts folder throws before WFFileErrorIfNotFound can handle a missing file.
@@ -25,6 +25,13 @@ LOCAL_STORAGE = {
     },
     'filename': 'File Provider Storage',
     'displayName': 'On My iPhone',
+}
+CONFIG_FILE = 'Winner-health.json'
+# The same file as a direct reference (what picking that file in the editor stores), for the second read.
+CONFIG_FILE_REFERENCE = {
+    'fileLocation': {**LOCAL_STORAGE['fileLocation'], 'relativeSubpath': CONFIG_FILE},
+    'filename': CONFIG_FILE,
+    'displayName': CONFIG_FILE,
 }
 
 # Text/date fields serialize variable references as WFTextTokenString. Variable
@@ -212,11 +219,22 @@ def build():
     with w.condition(ref({'Type': 'ExtensionInput'})) as group:
         w.set('Configuration', w.action('detect.dictionary', WFInput=ref({'Type': 'ExtensionInput'})))
         w.otherwise(group)
-        saved = w.action('documentpicker.open', WFFile=LOCAL_STORAGE, WFGetFilePath='Winner-health.json', WFShowFilePicker=False, WFFileErrorIfNotFound=False)
-        with w.condition(saved, 101):
-            # An https link would open Safari from the Home Screen app on every automation run.
-            w.fail('Winner is not connected yet. Open Winner, go to Settings > Apple Health and tap Connect Apple Health.')
-        w.set('Configuration', w.action('detect.dictionary', WFInput=saved))
+        # Release 5 failed on an iPhone here although Winner-health.json existed and the Get File
+        # fields looked right: "does not have any value" on the File reported empty. Release 6 counts
+        # items instead, and tries a second, independent read (a direct file reference) before giving up.
+        by_path = w.action('documentpicker.open', WFFile=LOCAL_STORAGE, WFGetFilePath=CONFIG_FILE, WFShowFilePicker=False, WFFileErrorIfNotFound=False)
+        w.set('ReadByPath', w.count(by_path))
+        with w.condition(var('ReadByPath'), 2, 0, numeric=True) as found_by_path:
+            w.set('Configuration', w.action('detect.dictionary', WFInput=by_path))
+            w.otherwise(found_by_path)
+            by_file = w.action('documentpicker.open', WFFile=CONFIG_FILE_REFERENCE, WFShowFilePicker=False, WFFileErrorIfNotFound=False)
+            w.set('ReadByFile', w.count(by_file))
+            with w.condition(var('ReadByFile'), 2, 0, numeric=True) as found_by_file:
+                w.set('Configuration', w.action('detect.dictionary', WFInput=by_file))
+                w.otherwise(found_by_file)
+                # An https link would open Safari from the Home Screen app on every automation run.
+                # The codes tell which read found nothing, for a screenshot from the iPhone.
+                w.fail('Winner is not connected yet. Open Winner, go to Settings > Apple Health and tap Try connection. [CONFIG path ', var('ReadByPath'), ' file ', var('ReadByFile'), ']')
 
     with w.condition(w.get(var('Configuration'), 'version'), 5, 1, numeric=True):
         w.fail('Open Winner and tap Connect Apple Health to update this connection.')
@@ -230,7 +248,7 @@ def build():
     # Only validated input is persisted, never echoed as shortcut output.
     with w.condition(ref({'Type': 'ExtensionInput'})):
         configuration_text = w.action('gettext', WFTextActionText=string(var('Configuration')))
-        w.action('documentpicker.save', WFInput=configuration_text, WFFolder=LOCAL_STORAGE, WFFileDestinationPath='Winner-health.json', WFAskWhereToSave=False, WFSaveFileOverwrite=True)
+        w.action('documentpicker.save', WFInput=configuration_text, WFFolder=LOCAL_STORAGE, WFFileDestinationPath=CONFIG_FILE, WFAskWhereToSave=False, WFSaveFileOverwrite=True)
 
     headers = fields({'Authorization': ''})
     headers['Value']['WFDictionaryFieldValueItems'][0]['WFValue'] = string('Bearer ', var('Token'))

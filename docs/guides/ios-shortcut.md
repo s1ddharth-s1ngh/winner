@@ -7,7 +7,18 @@ Winner now ships a signed, installable **Winner for Life sync.shortcut** in
 The workflow is generated and tested with synthetic samples; native iPhone execution
 has not yet been verified. `assets/shortcuts/manifest.json` records this explicitly.
 
-Release 5 (signed 2026-12-16, in `public/shortcuts/`; not yet device-tested) fixes the device failure
+Release 6 (signed 2026-12-17) fixes the next device failure. Install worked, the first run
+(with input) synced end to end (GET + two POSTs, 200) and saved `Winner-health.json`
+(content checked on the iPhone: valid JSON). Every later run without input showed
+"Winner is not connected yet", although the Get File action showed `On My iPhone` and
+`Winner-health.json` and a manual play gave the same alert. Cause not proven; the
+"does not have any value" test on the File was the suspect. Release 6 counts the items
+returned by Get File instead, and if the path read finds nothing it tries a second,
+independent read (a direct file reference to the same file). If both find nothing the alert
+ends with `[CONFIG path N file N]` (N = items found): a screenshot tells which read failed.
+The saved file is unchanged, so no reconnect is needed: replace the shortcut and run it.
+
+Release 5 (signed 2026-12-16, in `public/shortcuts/`) fixes the device failure
 "No Key Provided / No key was provided to the Get Dictionary Value action", read from
 the owner's iPhone on 2026-12-16. Sleep samples return an empty `Source`; the sleep pass
 used it as a dictionary key, so any run with a sleep sample in the window aborted before

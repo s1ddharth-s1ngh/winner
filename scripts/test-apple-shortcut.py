@@ -50,8 +50,9 @@ class Stopped(Exception):
 
 
 class Runtime:
-    def __init__(self, samples=None, config=None, saved=None, shortcuts_folder_exists=False, context=None):
+    def __init__(self, samples=None, config=None, saved=None, shortcuts_folder_exists=False, context=None, blind=()):
         self.samples = samples or {}
+        self.blind = blind  # read modes ('path', 'file') that return nothing, as release 5 did on an iPhone
         self.config = config
         self.saved = saved
         self.shortcuts_folder_exists = shortcuts_folder_exists
@@ -135,7 +136,9 @@ class Runtime:
                 continue
             if name == 'gettext': result = v('WFTextActionText')
             elif name == 'number': result = v('WFNumberActionNumber')
-            elif name == 'count': result = len(v('Input') or [])
+            elif name == 'count':
+                items = v('Input')
+                result = (1 if items else 0) if isinstance(items, str) else len(items or [])  # a File is one item
             elif name == 'setvariable': self.variables[p['WFVariableName']] = v('WFInput')
             elif name == 'dictionary': result = v('WFItems')
             elif name == 'detect.dictionary': result = json.loads(v('WFInput')) if isinstance(v('WFInput'), str) else v('WFInput')
@@ -157,7 +160,7 @@ class Runtime:
                 location = folder.get('fileLocation', {})
                 if location.get('WFFileLocationType') != 'LocalStorage' and not self.shortcuts_folder_exists:
                     raise RuntimeError("The selected location doesn't exist")
-                if name == 'documentpicker.open': result = self.saved
+                if name == 'documentpicker.open': result = None if ('path' if 'WFGetFilePath' in p else 'file') in self.blind else self.saved
                 else: self.saved = v('WFInput')
             elif name == 'date': result = v('WFDateActionDate')
             elif name == 'gettimebetweendates': result = timestamp(v('WFInput')) - timestamp(v('WFTimeUntilFromDate'))
@@ -247,20 +250,40 @@ class ShortcutTests(unittest.TestCase):
         self.assertIn('[HEALTH-EMPTY]', resumed.alerts[-1])
 
     def test_file_actions_use_the_same_portable_local_root(self):
-        actions = {a['WFWorkflowActionIdentifier']: a['WFWorkflowActionParameters'] for a in builder.build()['WFWorkflowActions']}
-        read = actions['is.workflow.actions.documentpicker.open']
-        save = actions['is.workflow.actions.documentpicker.save']
-        folder = read['WFFile']
+        actions = [(a['WFWorkflowActionIdentifier'], a['WFWorkflowActionParameters']) for a in builder.build()['WFWorkflowActions']]
+        reads = [p for name, p in actions if name == 'is.workflow.actions.documentpicker.open']
+        save = next(p for name, p in actions if name == 'is.workflow.actions.documentpicker.save')
+        by_path = next(p for p in reads if 'WFGetFilePath' in p)
+        by_file = next(p for p in reads if 'WFGetFilePath' not in p)
+        self.assertEqual(len(reads), 2)
+        folder = by_path['WFFile']
         self.assertEqual(folder, save['WFFolder'])
         self.assertEqual(folder['fileLocation'], {
             'WFFileLocationType': 'LocalStorage',
             'fileProviderDomainID': 'com.apple.FileProvider.LocalStorage',
             'relativeSubpath': '',
         })
-        self.assertEqual(read['WFGetFilePath'], save['WFFileDestinationPath'])
-        self.assertFalse(read['WFFileErrorIfNotFound'])
+        self.assertEqual(by_path['WFGetFilePath'], save['WFFileDestinationPath'])
+        # The second read points straight at the saved file, in the same local root.
+        self.assertEqual(by_file['WFFile']['filename'], save['WFFileDestinationPath'])
+        self.assertEqual(by_file['WFFile']['fileLocation'], {**folder['fileLocation'], 'relativeSubpath': save['WFFileDestinationPath']})
+        for read in reads:
+            self.assertFalse(read['WFFileErrorIfNotFound'])
+            self.assertFalse(read['WFShowFilePicker'])
         self.assertFalse(save['WFAskWhereToSave'])
         self.assertTrue(save['WFSaveFileOverwrite'])
+
+    def test_saved_configuration_is_read_back_by_either_read(self):
+        saved = Runtime(config=CONFIG).run().saved
+        for blind in ((), ('path',), ('file',)):
+            run = Runtime(saved=saved, blind=blind).run()
+            self.assertIn('[HEALTH-EMPTY]', run.alerts[-1], blind)  # got past the configuration, up to Health
+
+    def test_both_reads_failing_reports_which_one_found_nothing(self):
+        run = Runtime(saved='{}', blind=('path', 'file')).run()
+        self.assertEqual(run.uploads, [])
+        self.assertIn('not connected yet', run.alerts[-1])
+        self.assertIn('[CONFIG path 0 file 0]', run.alerts[-1])
 
     def test_first_if_has_one_complete_input_condition(self):
         action = builder.build()['WFWorkflowActions'][1]
