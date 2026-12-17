@@ -1,6 +1,6 @@
 import { Activity, BedDouble, BookOpen, ChartColumn, ChevronRight, Footprints, House, Plus, Trophy, UserRound } from 'lucide-react'
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { createContext, useCallback, useContext, useLayoutEffect, useState, type ReactNode } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { Sheet, cx } from '../components/ui'
 import type { ISODate } from '../lib/dates'
 import EntrySheet from '../screens/sheets/EntrySheet'
@@ -33,6 +33,14 @@ const TABS = [
 export default function AppShell() {
   const [sheet, setSheet] = useState<SheetState>(() => new URLSearchParams(location.search).get('study') === '1' ? { kind: 'study' } : null)
   const close = useCallback(() => setSheet(null), [])
+  // After a save the page restarts from the top, like after a page change.
+  const saved = useCallback(() => { setSheet(null); window.scrollTo(0, 0) }, [])
+  // location.key changes on every navigation, also when tapping the tab you are already on.
+  const { key } = useLocation()
+  useLayoutEffect(() => {
+    history.scrollRestoration = 'manual' // else the browser restores the old scroll on back/forward
+    window.scrollTo(0, 0)
+  }, [key])
   const back = useCallback(() => setSheet((s) => (s && 'fromChooser' in s && s.fromChooser ? { kind: 'chooser' } : null)), [])
   const { user, profile } = useSession()
   useOvertakeWatcher()
@@ -115,10 +123,10 @@ export default function AppShell() {
           />
         </div>
       </Sheet>
-      <EntrySheet open={sheet?.kind === 'entry'} onClose={back} onSaved={close} initialDate={sheet?.kind === 'entry' ? sheet.date : undefined} />
-      <WorkoutSheet open={sheet?.kind === 'workout'} onClose={back} onSaved={close} />
+      <EntrySheet open={sheet?.kind === 'entry'} onClose={back} onSaved={saved} initialDate={sheet?.kind === 'entry' ? sheet.date : undefined} />
+      <WorkoutSheet open={sheet?.kind === 'workout'} onClose={back} onSaved={saved} />
       <StudySheet open={sheet?.kind === 'study'} onClose={back} onManual={() => setSheet((s) => ({ kind: 'study-log', from: s }))} />
-      <WorkoutSheet open={sheet?.kind === 'study-log'} onClose={() => setSheet((s) => (s?.kind === 'study-log' ? s.from ?? null : null))} onSaved={close} study />
+      <WorkoutSheet open={sheet?.kind === 'study-log'} onClose={() => setSheet((s) => (s?.kind === 'study-log' ? s.from ?? null : null))} onSaved={saved} study />
     </Ctx.Provider>
   )
 }
