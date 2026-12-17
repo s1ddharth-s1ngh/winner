@@ -58,13 +58,17 @@ export type AppleSetup = { step: 'add' } | { step: 'connect' } | { step: 'waitin
 const storageKey = (userId: string) => `wfl:health:setup:${userId}`
 
 /**
- * Browser tab: plain navigation keeps the page. Home Screen app: a new window, so the
- * file preview does not replace Winner (it has no way back); navigation only if blocked.
+ * Where "Add shortcut" links to, or null when it must not link at all. A Home Screen app
+ * cannot hand a .shortcut file to iOS: navigating to it leaves a black preview with no exit,
+ * window.open a blank page, and the share sheet has no Shortcuts target. Only an Apple share
+ * link is safe there; without one the caller offers the file address to paste into Safari.
+ * shortcut: an iCloud link pins one release, update APPLE_HEALTH_SHORTCUT_URL whenever APPLE_SHORTCUT_RELEASE changes.
  */
-export function openShortcutFile(url: string, standalone = isStandalone()) {
-  if (standalone && window.open(url, '_blank')) return
-  window.location.href = url
-}
+export const shortcutInstallHref = (shared: string | null, standalone: boolean): string | null =>
+  shared ?? (standalone ? null : APPLE_SHORTCUT_DOWNLOAD)
+
+/** Absolute address of the bundled signed file, to paste into Safari. */
+export const shortcutFileUrl = (origin: string) => new URL(APPLE_SHORTCUT_DOWNLOAD, origin).href
 
 /** Resume after iOS unloads the web app. No credentials are persisted in the browser. */
 export function readAppleSetup(userId: string): AppleSetup | null {

@@ -1,18 +1,17 @@
-import { ArrowUpRight, Check, Heart, RefreshCw, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { ArrowUpRight, Check, Copy, Heart, RefreshCw, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLive } from '../app/hooks'
 import { useSession } from '../app/session'
-import { Button, Card, Chip } from '../components/ui'
+import { Button, Card, Chip, buttonClass, cx } from '../components/ui'
 import { useToast } from '../components/toast'
 import { repo } from '../data/repo'
 import { timeAgo } from '../lib/dates'
 import { latestAppleSync, useAppleShortcut } from '../native/appleHealth'
-import { APPLE_SHORTCUT_DOWNLOAD, APPLE_SHORTCUT_RELEASE, appleShortcutInstallUrl, appleShortcutRunUrl, consumeAppleHealthReturn, isStandalone, openShortcutFile, readAppleSetup, readAutoSync, saveAppleSetup, saveAutoSync, type AppleSetup } from '../native/appleHealthSetup'
+import { APPLE_SHORTCUT_RELEASE, appleShortcutInstallUrl, appleShortcutRunUrl, consumeAppleHealthReturn, isStandalone, readAppleSetup, readAutoSync, saveAppleSetup, saveAutoSync, shortcutFileUrl, shortcutInstallHref, type AppleSetup } from '../native/appleHealthSetup'
 import { isIOS } from '../native/health'
 import type { ApiToken } from '../domain/types'
 
 const sharedInstallUrl = appleShortcutInstallUrl(import.meta.env.VITE_APPLE_HEALTH_SHORTCUT_URL)
-const installUrl = sharedInstallUrl ?? APPLE_SHORTCUT_DOWNLOAD
 
 export default function AppleHealthCard() {
   const { user, profile } = useSession()
@@ -23,6 +22,7 @@ export default function AppleHealthCard() {
   const [setup, setSetup] = useState(() => readAppleSetup(user.id))
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [fileLink, setFileLink] = useState<string | null>(null)
   const auto = readAutoSync(user.id)
   const [now, setNow] = useState(() => Date.now())
   // Credentials live only in memory until the handoff succeeds or the card unmounts.
@@ -49,7 +49,9 @@ export default function AppleHealthCard() {
   const last = latestAppleSync(tokens.data ?? [])
   // An older connection's receipt must not complete a new setup attempt.
   const connected = !!last && (!setup || !!pending?.last_used_at)
-  const canConnect = ready && iphone && !!installUrl && !tokens.loading && !tokens.error
+  const canConnect = ready && iphone && !tokens.loading && !tokens.error
+  const standalone = isStandalone()
+  const installHref = shortcutInstallHref(sharedInstallUrl, standalone)
 
   const changeSetup = (next: AppleSetup | null) => {
     saveAppleSetup(user.id, next)
@@ -115,12 +117,22 @@ export default function AppleHealthCard() {
       if (alive.current) setNotice('Could not prepare your connection. Check your internet connection and try again.')
     } finally { preparing.current = false; if (alive.current) setBusy(false) }
   }
+  // Runs on the tap that follows the link / copies the address; Try connection waits for the return.
   const addShortcut = () => {
-    if (!canConnect || !installUrl) return
     // Keep the pending ID so reinstall/reload can still revoke an abandoned key.
     if (!pendingId) changeSetup({ step: 'connect' })
-    openShortcutFile(installUrl)
   }
+  const copyFileLink = async () => {
+    addShortcut()
+    const link = shortcutFileUrl(window.location.origin)
+    setFileLink(link)
+    try { await navigator.clipboard.writeText(link); toast('Link copied. Paste it in Safari.') }
+    catch { setNotice('Press and hold the link below to copy it, then paste it in Safari.') }
+  }
+  // A real link where iOS can follow it (Apple share link, or a Safari tab); otherwise copy the file address.
+  const addLink = (className: string, children: ReactNode) => installHref
+    ? <a href={installHref} onClick={addShortcut} aria-disabled={!canConnect} className={cx(className, !canConnect && 'pointer-events-none opacity-50')}>{children}</a>
+    : <button type="button" disabled={!canConnect || busy} onClick={() => void copyFileLink()} className={className}>{children}</button>
 
   return <Card className="p-4">
     <div className="flex items-start gap-3">
@@ -143,16 +155,17 @@ export default function AppleHealthCard() {
         : !iphone ? <p className="mt-3 text-sm text-muted">Open Winner on your iPhone to connect Apple Health.</p>
           : <div className="mt-4 rounded-2xl bg-surface-2 p-4">
               <ol className="space-y-3 text-sm">
-                <li className="flex gap-3"><span className="font-bold text-brand">1</span><span><strong>Add the Winner shortcut</strong><span className="mt-0.5 block text-muted">{sharedInstallUrl ? 'Tap Add Shortcut when Apple opens it.' : 'When the file opens, choose the option to add it to Shortcuts, then tap Add Shortcut. Do not run it from there.'} This is release {APPLE_SHORTCUT_RELEASE}. If you already have a “Winner for Life sync” shortcut, delete it first or choose Replace, so the old release cannot run.</span></span></li>
+                <li className="flex gap-3"><span className="font-bold text-brand">1</span><span><strong>Add the Winner shortcut</strong><span className="mt-0.5 block text-muted">{sharedInstallUrl ? 'Tap Add Shortcut when Apple opens it.' : standalone ? 'The Home Screen app cannot open the file itself. Tap Copy install link, paste it in Safari, then tap Add Shortcut. Do not run it from there.' : 'When the file opens, choose the option to add it to Shortcuts, then tap Add Shortcut. Do not run it from there.'} This is release {APPLE_SHORTCUT_RELEASE}. If you already have a “Winner for Life sync” shortcut, delete it first or choose Replace, so the old release cannot run.</span></span></li>
                 <li className="flex gap-3"><span className="font-bold text-brand">2</span><span><strong>Come back and try the connection</strong><span className="mt-0.5 block text-muted">Return to Winner and tap Try connection. Approve the permissions you want to share.</span></span></li>
               </ol>
               <p className="mt-3 text-xs text-muted">Your account is filled in automatically. Nothing to copy or type.</p>
               {!setup || setup.step === 'add' ? <>
-                <Button icon={ArrowUpRight} className="mt-4 w-full" disabled={!canConnect || busy} onClick={addShortcut}>Add Winner shortcut</Button>
+                {addLink(buttonClass('primary', 'mt-4 w-full'), installHref ? <><ArrowUpRight className="size-[18px]" strokeWidth={2.2} />Add Winner shortcut</> : <><Copy className="size-[18px]" strokeWidth={2.2} />Copy install link</>)}
               </> : <>
                 <Button icon={Check} className="mt-4 w-full" disabled={!canConnect || sync.busy} loading={busy} onClick={() => void connect()}>Try connection</Button>
-                {!sync.busy && <button className="mt-3 w-full text-sm font-semibold text-brand disabled:opacity-50" disabled={!canConnect || busy} onClick={addShortcut}>Add shortcut again</button>}
+                {!sync.busy && addLink('mt-3 block w-full text-center text-sm font-semibold text-brand disabled:opacity-50', installHref ? 'Add shortcut again' : 'Copy install link again')}
               </>}
+              {fileLink && !installHref && <p className="mt-3 select-all break-all rounded-xl bg-surface p-3 text-xs">{fileLink}</p>}
               <p className="mt-3 text-xs text-muted">By connecting, you send the Health data you allow to your Winner account. Steps, stairs and sleep follow your group sharing settings. Other measurements stay private.</p>
             </div>}
     </>}
@@ -216,7 +229,7 @@ export default function AppleHealthCard() {
           })
         }}>Disconnect</Button>
       </div>)}
-      {connected && installUrl && <button className="mt-4 text-sm font-semibold text-brand" onClick={() => changeSetup({ step: 'add' })}>Connect this iPhone again</button>}
+      {connected && <button className="mt-4 text-sm font-semibold text-brand" onClick={() => changeSetup({ step: 'add' })}>Connect this iPhone again</button>}
     </details>}
   </Card>
 }

@@ -71,13 +71,19 @@ Winner. Publishing the website cannot update an installed shortcut.
 
 User flow:
 
-1. **Add Winner shortcut** (step `add`, then `connect`). In a Home Screen app it opens the
-   iOS share sheet (Winner fetches the file beforehand; the sheet has its own Close button),
-   because navigating the app to the file leaves a black preview with no way back. If the
-   share sheet is unavailable it falls back to `window.open`. In Safari it is a plain download.
+1. **Add Winner shortcut** (step `add`, then `connect`). A Home Screen app cannot hand a
+   `.shortcut` file to iOS: navigating to it leaves a black preview with no way back,
+   `window.open` a blank page, the share sheet offers no Shortcuts target (all seen on the
+   owner's iPhone). So `shortcutInstallHref` (appleHealthSetup.ts) only returns a link when
+   it is safe: the iCloud share link (`VITE_APPLE_HEALTH_SHORTCUT_URL`, any context) or the
+   bundled file in a Safari tab. Home Screen app without an iCloud link: the button is
+   **Copy install link** (the absolute file address); paste it in Safari and tap Add
+   Shortcut. The setup step moves to `connect` on that tap, so Try connection waits in Winner.
    Confirm **Add Shortcut** in Apple's app. Delete or replace any older copy: the run URL
    calls the shortcut by name, so a leftover "Winner for Life sync" would still run.
    Do not use the play button to set up.
+   Not verified on a device: how an iCloud link behaves when tapped inside the Home Screen
+   app (Shortcuts opens directly, or an in-app page with a Done button).
 2. Return to Winner and tap **Try connection**. Approve the Health, file and
    network permissions. No keys, addresses, account fields, or action editing.
    There is no "I already added it" shortcut: Connect is only offered after step 1, and
@@ -85,9 +91,13 @@ User flow:
 3. The shortcut returns to Winner. **Connected** appears only after a real data receipt.
 
 The optional `VITE_APPLE_HEALTH_SHORTCUT_URL` / GitHub repository variable
-`APPLE_HEALTH_SHORTCUT_URL` can replace the file download with a public iCloud share
-link later. Leaving it empty uses the bundled file. Do not use an unsigned file or
-an undocumented import URL scheme.
+`APPLE_HEALTH_SHORTCUT_URL` replaces the file download with a public iCloud share
+link: the supported way to land on Apple's "Add Shortcut" screen, also for friends.
+Create it once: install the bundled file in Safari, then in Shortcuts long-press
+"Winner for Life sync" -> Share -> Copy iCloud Link; set the variable and run the Deploy
+workflow. The link pins one release: update it whenever `APPLE_SHORTCUT_RELEASE` changes.
+Leaving it empty uses the bundled file. Do not use an unsigned file or
+`shortcuts://import-shortcut` (not in Apple's documentation; reports say non-iCloud URLs fail).
 
 ## Configuration
 

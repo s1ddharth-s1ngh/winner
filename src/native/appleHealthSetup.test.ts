@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { appleShortcutInstallUrl, appleShortcutRunUrl, consumeAppleHealthReturn, readAppleSetup, readAutoSync, receiptSince, saveAppleSetup, saveAutoSync, type AppleShortcutConfiguration } from './appleHealthSetup'
+import { APPLE_SHORTCUT_DOWNLOAD, appleShortcutInstallUrl, appleShortcutRunUrl, consumeAppleHealthReturn, readAppleSetup, readAutoSync, receiptSince, saveAppleSetup, saveAutoSync, shortcutFileUrl, shortcutInstallHref, type AppleShortcutConfiguration } from './appleHealthSetup'
 
 afterEach(() => vi.unstubAllGlobals())
 const config: AppleShortcutConfiguration = {
@@ -12,6 +12,15 @@ describe('Apple Health automatic setup', () => {
     const link = `https://www.icloud.com/shortcuts/${'a'.repeat(32)}`
     expect(appleShortcutInstallUrl(link)).toBe(link)
     for (const invalid of [undefined, '', 'shortcuts://create-shortcut', 'https://evil.test/shortcuts/abc', `${link}?token=secret`, `${link}#secret`, link.replace('www.icloud.com', 'www.icloud.com.evil.test'), link.replace('https:', 'http:')]) expect(appleShortcutInstallUrl(invalid)).toBeNull()
+  })
+  it('never links a Home Screen app to the raw shortcut file', () => {
+    const link = `https://www.icloud.com/shortcuts/${'a'.repeat(32)}`
+    expect(shortcutInstallHref(link, true)).toBe(link)
+    expect(shortcutInstallHref(link, false)).toBe(link)
+    expect(shortcutInstallHref(null, true)).toBeNull()
+    expect(shortcutInstallHref(null, false)).toBe(APPLE_SHORTCUT_DOWNLOAD)
+    expect(shortcutFileUrl('https://winner.test')).toBe(new URL(APPLE_SHORTCUT_DOWNLOAD, 'https://winner.test').href)
+    expect(shortcutFileUrl('https://winner.test')).toMatch(/^https:\/\/winner\.test\/.*\.shortcut\?v=\d+$/)
   })
   it('passes configuration to Shortcuts without asking the user to copy or type it', () => {
     const url = new URL(appleShortcutRunUrl('https://winner.test/winner/settings?login=secret#private', config))

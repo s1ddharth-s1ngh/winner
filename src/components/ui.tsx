@@ -37,6 +37,10 @@ const variants: Record<Variant, string> = {
   ghost: 'text-brand hover:bg-brand-soft',
 }
 
+/** Pill look for a real `<a>` that must stay a link (iOS only follows links the user taps). */
+export const buttonClass = (variant: Variant = 'primary', className?: string) =>
+  cx('inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold transition-colors disabled:opacity-50', variants[variant], className)
+
 /** Every button is a pill (same rule as Telebi's NexSuite). */
 export function Button({
   variant = 'primary',
@@ -51,11 +55,7 @@ export function Button({
       type="button"
       {...rest}
       disabled={rest.disabled || loading}
-      className={cx(
-        'inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold transition-colors disabled:opacity-50',
-        variants[variant],
-        className,
-      )}
+      className={buttonClass(variant, className)}
     >
       {loading ? (
         <span className="size-5 animate-spin rounded-full border-2 border-current border-t-transparent" />
