@@ -52,8 +52,8 @@ L'APK è in `android/app/build/outputs/apk/debug/app-debug.apk`.
   non abbassa mai un numero già salvato).
   Si spegne **solo** con l'interruttore **Send steps when the app is closed** (Settings → Data sources → Android): se togli il
   token a mano, l'app ne crea uno nuovo entro un'ora.
-  Serve il server aggiornato (vedi sotto): finché non lo è, l'interruttore dice *Waiting for the server to be updated* e i
-  passi arrivano solo quando apri l'app.
+  Se il server non fosse aggiornato (vedi sotto), l'interruttore dice *Waiting for the server to be updated* e i passi
+  arrivano solo quando apri l'app.
 - I passi fatti **prima di dare il permesso** non sono nel contapassi: li recupera Health Connect, se collegato.
 - Il sonno: per ogni giorno di risveglio prende la sessione più lunga (i pisolini sono ignorati).
   Conta solo il tempo davvero dormito: le fasi "sveglio" sono escluse.
@@ -70,7 +70,7 @@ L'APK è in `android/app/build/outputs/apk/debug/app-debug.apk`.
 4. Per Health Connect: apri **Health Connect → Dati e accesso → Passi** e guarda se un'app scrive i passi di oggi
    (Garmin, Samsung Health, Fitbit…). Se non c'è nessuna app, Health Connect resta vuoto: serve il contapassi del telefono.
 
-## Aggiornare il server (una volta sola, per l'invio con l'app chiusa)
+## Aggiornare il server (già fatto il 2026-12-18; serve solo se ricrei il progetto)
 
 Una migrazione e la funzione `ingest-health` imparano il campo `source` (etichetta "Android", aumento soltanto).
 Non cambia nulla per l'iPhone. Dalla cartella del progetto, già collegata al progetto Supabase:

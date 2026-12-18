@@ -72,7 +72,9 @@ per install, toggle in Settings). Server side (migration `20261218120000_ingest_
 iPhone path is unchanged. The phone only turns the upload on when GET returns `version >= 2`, so it is safe before the
 deploy. Tests: PGlite (`npm run test:db`), `validate.test.ts`, `health.test.ts`, Robolectric `StepSensorTest` (simulated
 sensor events) and `StepUploaderTest` (real HTTP server), and a run on the emulator against a stand-in server.
-NOT DEPLOYED: the migration and the function must be pushed by the owner (see `docs/guides/android-apk.md`).
+DEPLOYED 2026-12-18 on the owner's go-ahead: `db push --remote` applied `20261218120000`, `functions deploy ingest-health` is
+ACTIVE (version 6). Checked read-only: migration listed as applied, bad tokens still get 401. `version: 2` itself can only be
+seen with a valid token, so the first Android phone to enable the upload is the real proof.
 
 ## Next — needs the owner
 - Garmin: migration, function and cron are live (2026-11-19). Set `GARMIN_ENC_KEY` in the dashboard,
