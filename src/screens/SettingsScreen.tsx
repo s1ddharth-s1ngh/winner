@@ -25,6 +25,7 @@ import { timeAgo } from '../lib/dates'
 import { formatNumber } from '../lib/format'
 import { backgroundUploadWanted, connectHealth, disableBackgroundUpload, enableBackgroundUpload, healthStatus, isAndroidApp, isIOS, lastHealthSync, openHealthSettings, syncHealth } from '../native/health'
 import { noStepCounter, StepCounter, type StepCounterState } from '../native/stepCounter'
+import { stepTextSize, TEXT_SIZES, TextSize, type TextSizeState } from '../native/textSize'
 import AppleHealthCard from './AppleHealthCard'
 import { readHealthPreferences, saveHealthPreferences, type HealthDevice } from '../native/appleHealth'
 import { CustomizeFields } from './ProfileScreen'
@@ -168,6 +169,36 @@ const THEMES: { value: ThemePref; label: ReactNode }[] = [
   { value: 'dark', label: <><Moon className="size-4" /> Dark</> },
 ]
 
+/** Android app only: the app's own text size, apart from the phone's (a very large phone setting can break the layout). */
+function TextSizeCard() {
+  const toast = useToast()
+  const [size, setSize] = useState<TextSizeState | null>(null)
+  useEffect(() => {
+    void TextSize.get().then(setSize, () => {})
+  }, [])
+  if (!size) return null
+  const change = (percent: number) =>
+    void TextSize.set({ percent }).then((s) => {
+      setSize(s)
+      setTimeout(() => dispatchEvent(new Event('resize')), 50) // lets the layout re-measure
+    }, (e) => toast((e as Error).message, 'error'))
+  return (
+    <Card className="animate-rise mt-3 p-4" style={rise(2)}>
+      <div className="flex items-center gap-3">
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold">Text size</span>
+          <span className="block text-[13px] text-muted">{size.custom ? `${size.percent}% · phone is at ${size.system}%` : `Follows your phone · ${size.system}%`}</span>
+        </span>
+        <button type="button" aria-label="Smaller text" disabled={size.percent <= TEXT_SIZES[0]} onClick={() => change(stepTextSize(size.percent, -1))} className="grid size-11 place-items-center rounded-full bg-surface-2 text-[15px] font-bold disabled:opacity-40">A−</button>
+        <button type="button" aria-label="Bigger text" disabled={size.percent >= TEXT_SIZES.at(-1)!} onClick={() => change(stepTextSize(size.percent, 1))} className="grid size-11 place-items-center rounded-full bg-surface-2 text-[19px] font-bold disabled:opacity-40">A+</button>
+      </div>
+      {size.custom && (
+        <button type="button" onClick={() => change(0)} className="mt-3 text-[13px] font-semibold text-brand">Use the phone's text size</button>
+      )}
+    </Card>
+  )
+}
+
 function Appearance() {
   const { pref, theme, setPref } = useTheme()
   return (
@@ -182,6 +213,7 @@ function Appearance() {
         </div>
         <Segmented value={pref} onChange={setPref} options={THEMES} />
       </Card>
+      {isAndroidApp() && <TextSizeCard />}
     </>
   )
 }

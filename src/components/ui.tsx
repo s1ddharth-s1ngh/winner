@@ -111,7 +111,7 @@ export function Segmented<T extends string>({
 }) {
   const i = Math.max(0, options.findIndex((o) => o.value === value))
   return (
-    <div role="tablist" className={cx('relative flex rounded-full bg-surface-2 p-1 ring-1 ring-line/60', className)}>
+    <div role="tablist" className={cx('relative grid auto-cols-fr grid-flow-col rounded-full bg-surface-2 p-1 ring-1 ring-line/60', className)}>
       <span
         aria-hidden
         className="surface-card absolute top-1 bottom-1 left-1 rounded-full transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)]"
@@ -125,8 +125,8 @@ export function Segmented<T extends string>({
           aria-selected={o.value === value}
           onClick={() => onChange(o.value)}
           className={cx(
-            'relative z-10 flex flex-1 items-center justify-center gap-1.5 rounded-full font-semibold transition-colors',
-            size === 'sm' ? 'h-8 text-[13px]' : 'h-10 text-sm',
+            'relative z-10 flex min-w-0 items-center justify-center gap-1.5 rounded-full px-1 py-1 text-center leading-tight font-semibold transition-colors',
+            size === 'sm' ? 'min-h-8 text-[13px]' : options.length > 4 ? 'min-h-10 text-[13px]' : 'min-h-10 text-sm',
             o.value === value ? 'text-ink' : 'text-muted hover:text-ink-2',
           )}
         >
@@ -268,7 +268,7 @@ export function PageHeader({ title, subtitle, actions }: { title: ReactNode; sub
     <header className="safe-top flex items-end justify-between gap-3 px-5 pb-5">
       <div className="min-w-0 pt-3">
         {subtitle && <div className="mb-1 text-[12px] font-semibold tracking-[0.04em] text-faint uppercase">{subtitle}</div>}
-        <h1 className="truncate text-[28px] leading-tight font-bold tracking-[-0.02em]">{title}</h1>
+        <h1 className="text-[28px] leading-tight font-bold tracking-[-0.02em] [overflow-wrap:anywhere]">{title}</h1>
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2 pb-1">{actions}</div>}
     </header>

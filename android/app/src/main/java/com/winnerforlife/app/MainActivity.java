@@ -8,6 +8,8 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(StudyNotificationPlugin.class);
         registerPlugin(StepCounterPlugin.class);
+        registerPlugin(TextSizePlugin.class);
         super.onCreate(savedInstanceState);
+        TextSizePlugin.apply(this, getBridge().getWebView());
     }
 }

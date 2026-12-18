@@ -133,7 +133,7 @@ function Kpis({ items }: { items: { label: string; value: ReactNode; tone?: Tone
         return (
           <Card key={k.label} className="animate-rise px-3 pt-3 pb-3.5" style={rise(i)}>
             <p className={cx('display truncate text-[22px]', KPI_TEXT[tone])}>{k.value}</p>
-            <p className="mt-1.5 truncate text-[10.5px] font-semibold tracking-wide text-muted uppercase">{k.label}</p>
+            <p className="mt-1.5 text-[10.5px] leading-tight font-semibold tracking-wide text-muted uppercase [overflow-wrap:anywhere]">{k.label}</p>
           </Card>
         )
       })}
