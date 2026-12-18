@@ -23,6 +23,7 @@ import { compact, duration, formatNumber, greeting } from '../lib/format'
 import { isIOS } from '../native/health'
 import { latestAppleSync, prepareAppleSync, useAppleShortcut } from '../native/appleHealth'
 import { usePhoneToday } from '../native/liveSteps'
+import { useTextScale } from '../native/textSize'
 
 const SOURCE = { health_connect: 'Android', ios_shortcut: 'Apple Health', garmin: 'Garmin', manual: 'Manual' } as const
 
@@ -52,7 +53,7 @@ export default function TodayScreen() {
     <div className="animate-fade-in">
       <PageHeader
         subtitle={longDate}
-        title={`${greeting(Math.floor(minutesOfDayIn(new Date(), profile.timezone) / 60))} ${profile.username}`}
+        title={greeting(Math.floor(minutesOfDayIn(new Date(), profile.timezone) / 60))}
         actions={
           <>
             {isIOS() && <IosSyncButton />}
@@ -78,7 +79,7 @@ export default function TodayScreen() {
               kind="steps"
               value={day.steps}
               stars={day.stepsStars}
-              source={[sourceLine(stat, 'steps'), phoneSteps ? `This phone ${formatNumber(phoneSteps)}` : null].filter(Boolean).join(' · ') || null}
+              source={[sourceLine(stat, 'steps'), phoneSteps && phoneSteps !== stat?.steps ? `This phone ${formatNumber(phoneSteps)}` : null].filter(Boolean).join(' · ') || null}
               onAdd={() => openEntry(today)}
             />
             <GoalHero
@@ -204,6 +205,7 @@ function GoalHero({ kind, value, stars, source, onAdd }: { kind: keyof typeof HE
   const h = HERO[kind]
   const Icon = h.icon
   const v = value ?? 0
+  const k = Math.max(1, useTextScale()) // the ring grows with the text so the number stays inside it
   const tiers: readonly { min: number }[] = h.tiers
   const next = tiers.find((t) => v < t.min)
   const top = tiers.at(-1)!.min
@@ -216,7 +218,7 @@ function GoalHero({ kind, value, stars, source, onAdd }: { kind: keyof typeof HE
         <Stars value={stars} max={h.maxStars} size={17} />
       </div>
       <div className="relative mt-3 flex justify-center">
-        <Ring value={v / h.goal} size={212} stroke={20} from={h.color} to={h.color}>
+        <Ring value={v / h.goal} size={Math.round(212 * k)} stroke={Math.round(20 * k)} from={h.color} to={h.color}>
           <div>
             <div className="display text-[48px]">
               <AnimatedNumber value={v} format={formatNumber} />
@@ -256,8 +258,8 @@ function GoalHero({ kind, value, stars, source, onAdd }: { kind: keyof typeof HE
         </div>
       </div>
 
-      <div className="relative mt-4 flex items-center justify-between gap-3 border-t border-line pt-4">
-        <p className="text-[13px] text-muted">
+      <div className="relative mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+        <p className="min-w-0 flex-[1_1_12em] text-[13px] text-muted">
           {value == null ? (
             h.empty
           ) : next ? (
