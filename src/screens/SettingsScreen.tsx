@@ -22,7 +22,8 @@ import { TimezoneSelect } from '../components/TimezoneSelect'
 import { APP } from '../config/app'
 import { repo } from '../data/repo'
 import { timeAgo } from '../lib/dates'
-import { connectHealth, healthStatus, isAndroidApp, isIOS, lastHealthSync, openHealthSettings, syncHealth } from '../native/health'
+import { formatNumber } from '../lib/format'
+import { backgroundUploadWanted, connectHealth, disableBackgroundUpload, enableBackgroundUpload, healthStatus, isAndroidApp, isIOS, lastHealthSync, openHealthSettings, syncHealth } from '../native/health'
 import { noStepCounter, StepCounter, type StepCounterState } from '../native/stepCounter'
 import AppleHealthCard from './AppleHealthCard'
 import { readHealthPreferences, saveHealthPreferences, type HealthDevice } from '../native/appleHealth'
@@ -362,6 +363,20 @@ function AndroidCard() {
     setConnect('connected')
   }
 
+  const [wantsUpload, setWantsUpload] = useState(backgroundUploadWanted)
+  const toggleUpload = (on: boolean) => {
+    setWantsUpload(on)
+    void (async () => {
+      try {
+        if (!on) await disableBackgroundUpload()
+        else if (!(await enableBackgroundUpload())) toast('The server is not updated yet. It switches on by itself once it is.', 'error')
+        setPhone(await StepCounter.status())
+      } catch (e) {
+        toast((e as Error).message, 'error')
+      }
+    })()
+  }
+
   const last = lastHealthSync()
   return (
     <Card className="animate-rise p-4" style={rise(2)}>
@@ -378,6 +393,22 @@ function AndroidCard() {
             <li>Step counter: {!phone ? '…' : !phone.available ? 'this phone has none' : counting ? 'counting' : 'off'}</li>
             <li>Health Connect: {connect === 'unavailable' ? 'not installed (get “Health Connect by Android” on the Play Store)' : linked ? 'connected' : 'off'}</li>
           </ul>
+          {counting && (
+            <p className="mt-2 text-xs text-faint">
+              {phone.lastReadAt
+                ? `Sensor reading ${formatNumber(phone.counter)} steps since the phone started · read ${timeAgo(new Date(phone.lastReadAt).toISOString())}`
+                : 'No sensor reading yet. Walk a few steps, then reopen this page.'}
+            </p>
+          )}
+          {counting && repo.kind === 'supabase' && (
+            <div className="mt-3 flex items-center gap-3">
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-semibold">Send steps when the app is closed</span>
+                <span className="block text-xs text-muted">{!wantsUpload ? 'Off: steps are sent when you open the app.' : phone.upload ? 'On: your steps reach your friends every ~15 minutes.' : 'Waiting for the server to be updated.'}</span>
+              </span>
+              <Toggle label="Send steps when the app is closed" checked={wantsUpload} onChange={toggleUpload} />
+            </div>
+          )}
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {phone?.available && !counting && (
               <Button onClick={() => void run(allowSteps)} loading={busy} className="h-10 flex-1 text-sm">

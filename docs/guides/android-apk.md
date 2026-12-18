@@ -45,7 +45,13 @@ L'APK è in `android/app/build/outputs/apk/debug/app-debug.apk`.
 - Il telefono conta i passi con un chip dedicato; l'app ne legge il totale **ogni ~15 minuti anche con l'app chiusa**
   (lavoro periodico di Android) e lo salva sul telefono giorno per giorno (fuso orario del profilo).
 - I passi arrivano nella classifica quando **apri l'app**, quando torna in **primo piano** e **ogni minuto** mentre
-  è aperta (e con **Sync now**, ultimi 30 giorni). Con l'app chiusa i passi si contano ma **non vengono ancora inviati**.
+  è aperta (e con **Sync now**, ultimi 30 giorni; all'apertura l'app recupera gli ultimi 7 giorni).
+- **Con l'app chiusa** lo stesso lavoro di ogni ~15 minuti **invia i passi al server** (ultimi 3 giorni), con un token
+  personale creato dall'app (nome "Android phone xxxx", lo vedi e puoi toglierlo tra i token). Il server **alza soltanto**
+  il numero del giorno: un telefono che conosce solo il proprio contapassi non abbassa mai i passi di Garmin o Health Connect.
+  Si spegne con l'interruttore **Send steps when the app is closed** (Settings → Data sources → Android).
+  Serve il server aggiornato (vedi sotto): finché non lo è, l'interruttore dice *Waiting for the server to be updated* e i
+  passi arrivano solo quando apri l'app.
 - I passi fatti **prima di dare il permesso** non sono nel contapassi: li recupera Health Connect, se collegato.
 - Il sonno: per ogni giorno di risveglio prende la sessione più lunga (i pisolini sono ignorati).
   Conta solo il tempo davvero dormito: le fasi "sveglio" sono escluse.
@@ -61,6 +67,27 @@ L'APK è in `android/app/build/outputs/apk/debug/app-debug.apk`.
 3. Dopo un **riavvio** del telefono il contatore riparte da zero: i passi tra l'ultima lettura e lo spegnimento si perdono.
 4. Per Health Connect: apri **Health Connect → Dati e accesso → Passi** e guarda se un'app scrive i passi di oggi
    (Garmin, Samsung Health, Fitbit…). Se non c'è nessuna app, Health Connect resta vuoto: serve il contapassi del telefono.
+
+## Aggiornare il server (una volta sola, per l'invio con l'app chiusa)
+
+Una migrazione e la funzione `ingest-health` imparano il campo `source` (etichetta "Android", aumento soltanto).
+Non cambia nulla per l'iPhone. Dalla cartella del progetto, già collegata al progetto Supabase:
+
+```bash
+npx supabase db push --remote
+npx supabase functions deploy ingest-health --project-ref polaqebdiwycachxrdpb --no-verify-jwt
+```
+
+L'app controlla da sola che il server sia aggiornato (la risposta contiene `version: 2`) e attiva l'invio al primo
+sync successivo (riprova al massimo una volta all'ora).
+
+## Prova del sensore in un minuto (sul telefono vero)
+
+1. Settings → Data sources → Android → **Allow step counting**.
+2. Sotto "Step counter: counting" compare la riga **Sensor reading N steps since the phone started · read …**.
+   Se dice *No sensor reading yet*, cammina qualche passo e riapri la pagina.
+3. Cammina 100 passi, esci e rientra nella pagina: **N** deve salire di circa 100 e il numero dei passi di oggi con lui.
+4. Se N non cambia mai, il telefono non dà il sensore a questa app (nessuna lettura = niente passi): dimmelo, con il modello.
 
 ## Aggiornare l'app
 

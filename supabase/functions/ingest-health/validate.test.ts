@@ -5,6 +5,12 @@ const TZ = 'Europe/Rome'
 const now = new Date('2026-11-14T10:00:00Z') // 11:00 in Rome
 
 describe('ingest-health validate', () => {
+  it('passes the Android source through and rejects any other', () => {
+    expect(validate({ source: 'health_connect', date: '2026-11-14', steps: 4200 }, TZ, now)).toEqual({ ok: true, source: 'health_connect', steps: { date: '2026-11-14', steps: 4200 } })
+    expect(validate({ steps: 4200 }, TZ, now)).not.toHaveProperty('source')
+    expect(validate({ source: 'garmin', steps: 4200 }, TZ, now).ok).toBe(false)
+    expect(validate({ source: 'health_connect' }, TZ, now).ok).toBe(false)
+  })
   it('accepts optional measurements alone with fixed units and preserves zero', () => {
     expect(validate({ distance_km: '5.256', active_energy_kcal: 0, weight_kg: 75 }, TZ, now)).toEqual({
       ok: true, metrics: { date: '2026-11-14', values: { distance_km: 5.26, active_energy_kcal: 0, weight_kg: 75 } },

@@ -10,7 +10,7 @@ import androidx.work.WorkerParameters;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Reads the step counter every ~15 minutes while the app is closed. The counter itself is cumulative, so a late
+ * Reads the step counter every ~15 minutes while the app is closed and sends new totals to the server. The counter itself is cumulative, so a late
  * run only delays when the steps show up. shortcut: a run that spans midnight credits the whole gap to the day of the last step.
  */
 public class StepSnapshotWorker extends Worker {
@@ -22,6 +22,7 @@ public class StepSnapshotWorker extends Worker {
 
     @NonNull @Override public Result doWork() {
         StepSensor.snapshot(getApplicationContext());
+        StepUploader.upload(getApplicationContext());
         return Result.success();
     }
 

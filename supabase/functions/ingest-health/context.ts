@@ -18,6 +18,8 @@ export function syncContext(timezone: string, now = new Date()) {
   const today = dateIn(now, timezone)
   return {
     ok: true,
+    // 2: accepts `source: 'health_connect'` (the Android app checks this before it uploads in the background).
+    version: 2,
     // Include the beginning of yesterday's longest accepted overnight session.
     since: new Date(midnight(addDay(today, -1), timezone) - 16 * 3600000).toISOString(),
     days: [-1, 0].map((offset) => {

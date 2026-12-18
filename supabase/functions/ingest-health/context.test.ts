@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { syncContext } from './context'
 
 describe('Shortcut sync context', () => {
+  it('tells the Android app that the server accepts a source', () => {
+    expect(syncContext('Europe/Rome').version).toBeGreaterThanOrEqual(2)
+  })
   it('uses the account timezone and bounds today at now', () => {
     const now = new Date('2026-12-07T01:00:00Z')
     const { days } = syncContext('America/Los_Angeles', now)

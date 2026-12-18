@@ -33,7 +33,7 @@ export const EXTRA_METRICS = {
 } as const
 export type ExtraMetric = keyof typeof EXTRA_METRICS
 export type MetricsWrite = { date: string; values: Partial<Record<ExtraMetric, number>> }
-export type Validated = { ok: true; steps?: StepsWrite; flights?: FlightsWrite; sleep?: SleepWrite; metrics?: MetricsWrite } | { ok: false; error: string }
+export type Validated = { ok: true; source?: 'health_connect'; steps?: StepsWrite; flights?: FlightsWrite; sleep?: SleepWrite; metrics?: MetricsWrite } | { ok: false; error: string }
 
 export function dateIn(instant: Date, tz: string): string {
   const p = Object.fromEntries(
@@ -69,6 +69,11 @@ export function validate(body: unknown, tz: string, now: Date): Validated {
   const out: Extract<Validated, { ok: true }> = { ok: true }
 
   const has = (v: unknown) => v !== undefined && v !== null && v !== ''
+  // The Android app labels its uploads; the iPhone Shortcut sends nothing here.
+  if (has(b.source)) {
+    if (b.source !== 'health_connect') return { ok: false, error: "source must be 'health_connect' when sent." }
+    out.source = 'health_connect'
+  }
   const metricKeys = Object.keys(EXTRA_METRICS) as ExtraMetric[]
   if (has(b.steps) || has(b.flights) || metricKeys.some((key) => has(b[key]))) {
     // Steps and flights are daily totals for the same `date`.

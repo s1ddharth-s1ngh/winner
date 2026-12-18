@@ -20,6 +20,10 @@ export const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navi
 export const IOS_SHORTCUT_URL = 'shortcuts://run-shortcut?name=Winner%20for%20Life%20sync'
 
 const LAST_SYNC = 'wfl:health:lastSync'
+const UPLOAD_OFF = 'wfl:android:uploadOff' // the user switched the background upload off
+const UPLOAD_TRIED = 'wfl:android:uploadTried' // last attempt to switch it on
+const UPLOAD_LABEL = 'wfl:android:uploadLabel' // this install's token name, so two phones never revoke each other's token
+const UPLOAD_RETRY_MS = 60 * 60_000
 const READ = { read: ['steps', 'flightsClimbed', 'sleep'] as ('steps' | 'flightsClimbed' | 'sleep')[] }
 
 export const lastHealthSync = () => localStorage.getItem(LAST_SYNC)
@@ -38,6 +42,44 @@ export async function connectHealth(): Promise<boolean> {
 }
 
 export const openHealthSettings = () => Health.openHealthConnectSettings()
+
+function uploadLabel(): string {
+  let label = localStorage.getItem(UPLOAD_LABEL)
+  if (!label) {
+    label = `Android phone ${crypto.randomUUID().slice(0, 4)}`
+    localStorage.setItem(UPLOAD_LABEL, label)
+  }
+  return label
+}
+
+const revokeUploadTokens = async () => {
+  const label = uploadLabel()
+  for (const t of (await repo.listTokens()).filter((x) => x.label === label)) await repo.revokeToken(t.id)
+}
+
+/**
+ * Lets the phone send its steps while the app is closed: a personal token (like the iPhone Shortcut's) is handed to the
+ * native job. Only switched on when the server answers with the version that understands the Android source.
+ */
+export async function enableBackgroundUpload(): Promise<boolean> {
+  const base = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '')
+  if (repo.kind !== 'supabase' || !base) return false
+  localStorage.removeItem(UPLOAD_OFF)
+  localStorage.setItem(UPLOAD_TRIED, String(Date.now()))
+  await revokeUploadTokens() // a leftover token from an earlier attempt or install
+  const token = await repo.createToken(uploadLabel())
+  const ok = await StepCounter.configureUpload({ endpoint: `${base}/functions/v1/ingest-health`, token }).then((r) => r.ok, () => false)
+  if (!ok) await revokeUploadTokens()
+  return ok
+}
+
+export async function disableBackgroundUpload(): Promise<void> {
+  localStorage.setItem(UPLOAD_OFF, '1')
+  await StepCounter.clearUpload()
+  await revokeUploadTokens()
+}
+
+export const backgroundUploadWanted = () => localStorage.getItem(UPLOAD_OFF) !== '1'
 
 /** Minutes actually asleep: sum of non-awake stages when available, else the session length. */
 function asleepMinutes(s: HealthSample): number {
@@ -120,6 +162,10 @@ export async function syncHealth(userId: string, tz: string, days = 3): Promise<
       })
     : null
   if (!phoneCounts && !connect) return 0
+  const lastTry = Number(localStorage.getItem(UPLOAD_TRIED) ?? 0)
+  if (phoneCounts && !phone.upload && backgroundUploadWanted() && Date.now() - lastTry > UPLOAD_RETRY_MS) {
+    await enableBackgroundUpload().catch((e) => console.warn('Background upload not enabled', e))
+  }
 
   let written = 0
   const writeSide = async (field: 'steps' | 'flights', date: string, value: number, max: number) => {

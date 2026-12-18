@@ -56,6 +56,27 @@ public class StepCounterPlugin extends Plugin {
         });
     }
 
+    /** Gives the background job its endpoint and token. Resolves { ok: false } when the server is not ready for it. */
+    @PluginMethod
+    public void configureUpload(PluginCall call) {
+        String endpoint = call.getString("endpoint");
+        String token = call.getString("token");
+        if (endpoint == null || token == null) { call.reject("endpoint and token are required"); return; }
+        reader.execute(() -> {
+            JSObject out = new JSObject();
+            boolean ok = StepUploader.configure(getContext(), endpoint, token);
+            if (ok) StepUploader.upload(getContext()); // do not wait 15 minutes for the first upload
+            out.put("ok", ok);
+            call.resolve(out);
+        });
+    }
+
+    @PluginMethod
+    public void clearUpload(PluginCall call) {
+        StepUploader.clear(getContext());
+        call.resolve();
+    }
+
     @PluginMethod
     public void openSettings(PluginCall call) {
         Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getContext().getPackageName(), null));
@@ -71,6 +92,10 @@ public class StepCounterPlugin extends Plugin {
         out.put("available", StepSensor.available(getContext()));
         out.put("permission", permission());
         out.put("days", days);
+        out.put("upload", StepUploader.configured(getContext()));
+        long[] reading = StepSensor.lastReading(getContext());
+        out.put("counter", reading[0]);
+        out.put("lastReadAt", reading[1]);
         return out;
     }
 

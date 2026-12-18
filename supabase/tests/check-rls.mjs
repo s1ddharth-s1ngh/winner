@@ -172,6 +172,21 @@ check('An older app writing steps + source is routed to the manual side', day.st
 await as(A, () => q(`update public.daily_stats set steps_manual = 9000 where user_id=$1 and date='2026-11-14'`, [A]))
 await ingestHealth(healthPayload)
 check('Health repeated upload is idempotent', (await q(`select * from public.health_daily where user_id=$1`, [A])).rows.length === 1)
+// Android background upload: labelled 'health_connect', never lowers what is already synced.
+const android = (date, steps) => ingestHealth({ source: 'health_connect', steps: { date, steps } })
+const dayOf = async (date) => (await q(`select steps, steps_synced, synced_source from public.daily_stats where user_id=$1 and date=$2`, [A, date])).rows[0]
+await android('2026-11-14', 7000)
+day = await dayStats()
+check('Android upload lower than the synced value changes nothing', day.steps_synced === 12000 && day.synced_source === 'ios_shortcut')
+await android('2026-11-14', 13000)
+day = await dayStats()
+check('Android upload higher than the synced value raises it and labels it Android', day.steps_synced === 13000 && day.synced_source === 'health_connect' && day.steps === 13000)
+await android('2026-11-16', 4000)
+await android('2026-11-16', 3000)
+check('Android upload creates a day and keeps the higher count', (await dayOf('2026-11-16')).steps === 4000 && (await dayOf('2026-11-16')).synced_source === 'health_connect')
+await ingestHealth({ steps: { date: '2026-11-16', steps: 1000 } })
+check('Without a source the iPhone upload still overwrites', (await dayOf('2026-11-16')).steps_synced === 1000 && (await dayOf('2026-11-16')).synced_source === 'ios_shortcut')
+await as(A, () => q(`delete from public.daily_stats where user_id=$1 and date='2026-11-16'`, [A]))
 await ingestHealth({ metrics: { date: '2026-11-14', values: { active_energy_kcal: 0 } } })
 const healthMerged = (await as(A, () => q(`select * from public.health_daily`))).rows[0]
 check('Health partial merge preserves absent metrics and explicit zero', Number(healthMerged.weight_kg) === 72 && Number(healthMerged.active_energy_kcal) === 0)

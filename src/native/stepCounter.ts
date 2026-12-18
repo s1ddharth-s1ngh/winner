@@ -10,6 +10,11 @@ export interface StepCounterState {
   permission: StepPermission
   /** Steps counted by this app per local day ('YYYY-MM-DD'). */
   days: Record<string, number>
+  /** The background job has a token and sends new totals to the server while the app is closed. */
+  upload: boolean
+  /** Raw sensor value (steps since the phone started) and when the app last got one; -1 / 0 before the first reading. */
+  counter: number
+  lastReadAt: number
 }
 
 interface StepCounterPlugin {
@@ -17,10 +22,13 @@ interface StepCounterPlugin {
   requestPermission(): Promise<StepCounterState>
   /** Takes a reading now and keeps the 15-minute background job running. */
   sync(options: { timezone: string }): Promise<StepCounterState>
+  /** Hands the background job its endpoint and token; ok is false when the server is too old or unreachable. */
+  configureUpload(options: { endpoint: string; token: string }): Promise<{ ok: boolean }>
+  clearUpload(): Promise<void>
   openSettings(): Promise<void>
 }
 
 export const StepCounter = registerPlugin<StepCounterPlugin>('StepCounter')
 
 /** What a phone without the plugin, the sensor or the permission reports. */
-export const noStepCounter: StepCounterState = { available: false, permission: 'denied', days: {} }
+export const noStepCounter: StepCounterState = { available: false, permission: 'denied', days: {}, upload: false, counter: -1, lastReadAt: 0 }

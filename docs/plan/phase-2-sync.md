@@ -65,8 +65,14 @@ real in-app permission sheet, `queryAggregated` gives 3000 / 500 / 6700 for 16 /
 Health Connect's own grant record and makes the aggregate come back empty (raw `readSamples` still works): always
 grant through the app's sheet when testing.
 
-Not done (deliberate): upload with the app closed. The totals are kept on the phone and sent when the app opens.
-It would need a `wfl_` token on the native side and `ingest_apple_health` (hard-codes `ios_shortcut`) to take a source.
+Upload with the app closed (added 2026-12-18): the 15-minute job (`StepUploader`) POSTs the last 3 days of the phone
+ledger to `ingest-health` with a `wfl_` token the app creates (`enableBackgroundUpload`, name `Android phone xxxx`, one
+per install, toggle in Settings). Server side (migration `20261218120000_ingest_source.sql`, `validate.ts` `source`,
+`context.ts` `version: 2`): `source: 'health_connect'` labels the rows Android and only raises the synced value; the
+iPhone path is unchanged. The phone only turns the upload on when GET returns `version >= 2`, so it is safe before the
+deploy. Tests: PGlite (`npm run test:db`), `validate.test.ts`, `health.test.ts`, Robolectric `StepSensorTest` (simulated
+sensor events) and `StepUploaderTest` (real HTTP server), and a run on the emulator against a stand-in server.
+NOT DEPLOYED: the migration and the function must be pushed by the owner (see `docs/guides/android-apk.md`).
 
 ## Next — needs the owner
 - Garmin: migration, function and cron are live (2026-11-19). Set `GARMIN_ENC_KEY` in the dashboard,

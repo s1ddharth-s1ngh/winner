@@ -24,6 +24,8 @@ final class StepSensor {
     private static final String PREFS = "wfl_steps";
     private static final String LEDGER = "ledger";
     private static final String ZONE = "timezone";
+    private static final String COUNTER = "counter";
+    private static final String READ_AT = "readAt";
     private static final Object LOCK = new Object();
 
     private StepSensor() {}
@@ -47,6 +49,12 @@ final class StepSensor {
         synchronized (LOCK) {
             return StepLedger.parse(prefs(context).getString(LEDGER, null)).days;
         }
+    }
+
+    /** Last raw counter value (steps since boot) and when it was read, or {-1, 0} before the first reading. */
+    static long[] lastReading(Context context) {
+        SharedPreferences prefs = prefs(context);
+        return new long[] { prefs.getLong(COUNTER, -1), prefs.getLong(READ_AT, 0) };
     }
 
     /** Takes one reading of the step counter and adds the new steps to the right day. Returns false when it could not read. */
@@ -88,11 +96,12 @@ final class StepSensor {
             SharedPreferences prefs = prefs(context);
             StepLedger ledger = StepLedger.parse(prefs.getString(LEDGER, null));
             ledger.record(total, boot, day);
-            prefs.edit().putString(LEDGER, ledger.serialize()).apply();
+            // The raw counter and the time of the reading let the app show that the sensor really answers.
+            prefs.edit().putString(LEDGER, ledger.serialize()).putLong(COUNTER, total).putLong(READ_AT, now).apply();
         }
     }
 
-    private static ZoneId zone(Context context) {
+    static ZoneId zone(Context context) {
         try {
             String id = prefs(context).getString(ZONE, null);
             if (id != null) return ZoneId.of(id);
