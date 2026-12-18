@@ -21,8 +21,9 @@ import { currentStreak, isStudy, qualifiesSleep, qualifiesSteps, type DayScore }
 import { addDays, clock, formatWeekdayLetter, minutesOfDayIn, startOfWeek, timeAgo, type ISODate } from '../lib/dates'
 import { compact, duration, formatNumber, greeting } from '../lib/format'
 import { isIOS } from '../native/health'
-import { latestAppleSync, useAppleShortcut } from '../native/appleHealth'
+import { latestAppleSync, prepareAppleSync, useAppleShortcut } from '../native/appleHealth'
 import { usePhoneToday } from '../native/liveSteps'
+import { useTextScale } from '../native/textSize'
 
 const SOURCE = { health_connect: 'Android', ios_shortcut: 'Apple Health', garmin: 'Garmin', manual: 'Manual' } as const
 
@@ -78,7 +79,7 @@ export default function TodayScreen() {
               kind="steps"
               value={day.steps}
               stars={day.stepsStars}
-              source={[sourceLine(stat, 'steps'), phoneSteps ? `This phone ${formatNumber(phoneSteps)}` : null].filter(Boolean).join(' · ') || null}
+              source={[sourceLine(stat, 'steps'), phoneSteps && phoneSteps !== stat?.steps ? `This phone ${formatNumber(phoneSteps)}` : null].filter(Boolean).join(' · ') || null}
               onAdd={() => openEntry(today)}
             />
             <GoalHero
@@ -124,21 +125,26 @@ export default function TodayScreen() {
 
 /** Verifies an Apple Health receipt, including when only yesterday was updated. */
 function IosSyncButton() {
-  const { user } = useSession()
+  const { user, profile } = useSession()
   const toast = useToast()
   const navigate = useNavigate()
   const tokens = useLive(() => repo.listTokens(), [user.id])
+  const [preparing, setPreparing] = useState(false)
   const sync = useAppleShortcut((message, failed) => toast(message, failed ? 'error' : undefined))
-  return <IconButton icon={RefreshCw} label="Sync Apple Health" disabled={sync.busy || tokens.loading}
-    onClick={() => {
+  return <IconButton icon={RefreshCw} label="Sync Apple Health" disabled={sync.busy || preparing || tokens.loading}
+    onClick={async () => {
       if (tokens.error) return toast('Could not check your Apple Health connection. Try again.', 'error')
       if (repo.kind === 'local' || !latestAppleSync(tokens.data ?? [])) {
         toast('Set up Apple Health in Settings first')
         navigate('/settings')
         return
       }
-      sync.run(tokens.data ?? [])
-    }} className={cx(sync.busy && '[&>svg]:animate-spin')} />
+      // Same as Sync now in Settings: a fresh key as input, the only run that works on an iPhone.
+      setPreparing(true)
+      try { const { before, url } = await prepareAppleSync(profile.timezone); sync.run(before, url) }
+      catch { toast('Could not prepare the sync. Check your internet connection and try again.', 'error') }
+      finally { setPreparing(false) }
+    }} className={cx((sync.busy || preparing) && '[&>svg]:animate-spin')} />
 }
 
 function Slides({ labels, children }: { labels: string[]; children: ReactNode[] }) {
@@ -199,6 +205,7 @@ function GoalHero({ kind, value, stars, source, onAdd }: { kind: keyof typeof HE
   const h = HERO[kind]
   const Icon = h.icon
   const v = value ?? 0
+  const k = Math.max(1, useTextScale()) // the ring grows with the text so the number stays inside it
   const tiers: readonly { min: number }[] = h.tiers
   const next = tiers.find((t) => v < t.min)
   const top = tiers.at(-1)!.min
@@ -211,7 +218,7 @@ function GoalHero({ kind, value, stars, source, onAdd }: { kind: keyof typeof HE
         <Stars value={stars} max={h.maxStars} size={17} />
       </div>
       <div className="relative mt-3 flex justify-center">
-        <Ring value={v / h.goal} size={212} stroke={20} from={h.color} to={h.color}>
+        <Ring value={v / h.goal} size={Math.round(212 * k)} stroke={Math.round(20 * k)} from={h.color} to={h.color}>
           <div>
             <div className="display text-[48px]">
               <AnimatedNumber value={v} format={formatNumber} />
@@ -251,8 +258,8 @@ function GoalHero({ kind, value, stars, source, onAdd }: { kind: keyof typeof HE
         </div>
       </div>
 
-      <div className="relative mt-4 flex items-center justify-between gap-3 border-t border-line pt-4">
-        <p className="text-[13px] text-muted">
+      <div className="relative mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+        <p className="min-w-0 flex-[1_1_12em] text-[13px] text-muted">
           {value == null ? (
             h.empty
           ) : next ? (

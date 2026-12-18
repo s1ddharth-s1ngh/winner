@@ -55,6 +55,9 @@ export async function manualKept(): Promise<boolean> {
   return [row?.steps_source, row?.flights_source, row?.sleep_source].includes('manual')
 }
 
+/** Window event that makes every live view reload (see supabaseRepo.subscribe). */
+export const DATA_CHANGED = 'wfl:data-changed'
+
 /** A manual run owns the feedback for a while: the automatic watcher stays quiet. */
 let manualRunAt = 0
 
@@ -127,6 +130,27 @@ export function useAppleAutoSync(userId: string, available: boolean) {
   return { phase, testing, kept, dismiss: () => { stop.current?.(); setPhase('idle') } }
 }
 
+/** Account JSON handed to the shortcut as input. */
+export const appleRunUrl = (token: string, timezone: string) => appleShortcutRunUrl(window.location.href, {
+  version: 1,
+  endpoint: `${import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '')}/functions/v1/ingest-health`,
+  token, timezone,
+}, !isStandalone())
+
+/**
+ * Every manual sync hands Shortcuts a fresh key as input: on the owner's iPhone a run with input always worked,
+ * while the shortcut could never read its saved file back (releases 5-8). The browser keeps no secret, so a new
+ * key is made each time; only the last Apple Health key that delivered data is kept, for the status.
+ */
+export async function prepareAppleSync(timezone: string): Promise<{ before: ApiToken[]; url: string }> {
+  const apple = (await repo.listTokens()).filter((token) => token.label === 'Apple Health')
+  const keep = apple.filter((token) => token.last_used_at).sort((a, b) => b.last_used_at!.localeCompare(a.last_used_at!))[0]
+  for (const token of apple) if (token.id !== keep?.id) await repo.revokeToken(token.id)
+  const { token, connection } = await repo.createAppleHealthConnection()
+  try { return { before: keep ? [keep, connection] : [connection], url: appleRunUrl(token, timezone) } }
+  catch (error) { await repo.revokeToken(connection.id); throw error }
+}
+
 /** A return from Shortcuts is not proof of a sync: confirm a server receipt. */
 export function useAppleShortcut(onResult: (message: string, failed: boolean) => void) {
   const [busy, setBusy] = useState(false)
@@ -154,6 +178,8 @@ export function useAppleShortcut(onResult: (message: string, failed: boolean) =>
         const after = await repo.listTokens()
         if (!active) return
         if (hasNewAppleSync(before, after)) {
+          // The return to Winner usually comes before the upload lands, and Realtime sleeps in the background.
+          window.dispatchEvent(new Event(DATA_CHANGED))
           const hand = await manualKept().catch(() => false)
           if (!active) return
           return finish(hand ? 'Apple Health data received. Your hand-entered values for today were kept.' : 'Apple Health data received', false)

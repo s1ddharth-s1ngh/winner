@@ -223,7 +223,10 @@ export function createSupabaseRepo(url: string, key: string): Repo {
       // Realtime misses writes while the app is in the background (e.g. the iOS Shortcut ran): reload on return.
       const onVisible = () => document.visibilityState === 'visible' && cb()
       document.addEventListener('visibilitychange', onVisible)
+      // Fired when a Shortcut upload is confirmed after the return (src/native/appleHealth.ts DATA_CHANGED).
+      window.addEventListener('wfl:data-changed', cb)
       return () => {
+        window.removeEventListener('wfl:data-changed', cb)
         document.removeEventListener('visibilitychange', onVisible)
         void sb.removeChannel(channel)
       }

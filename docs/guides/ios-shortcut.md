@@ -21,7 +21,12 @@ back. So the design changed instead of guessing a fifth storage path:
   (the shortcut's own icon, an automation) shows "open Winner and tap Sync now ... [CONFIG 0]".
 - Automatic sync on open is switched off (`useAppleAutoSync(user.id, false)`) and its setup
   section removed from the card, because it needs a run without input.
-Untested on a device: the per-tap key flow. Turning automatic sync back on needs a Get File
+Device result 2026-12-18: Sync now with release 9 synced repeatedly without errors (server:
+GET + POSTs 200, `daily_stats` updated, two Apple Health keys left). Follow-ups: the Today sync
+icon now uses the same `prepareAppleSync` (it still ran without input and showed the
+"[CONFIG 0]" alert), and a confirmed receipt fires `wfl:data-changed`, which makes every live
+view reload (the return to Winner usually comes before the upload lands, and Realtime sleeps
+in the background, so the numbers on screen stayed old). Turning automatic sync back on needs a Get File
 that reads the saved file on that iPhone (e.g. Apple's exact `WFFile` from a hand-built,
 iCloud-shared shortcut).
 

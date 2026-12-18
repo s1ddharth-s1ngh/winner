@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 // Do not initialize native plugins or a repository in these pure contract tests.
 vi.mock('../data/repo', () => ({ repo: {} }))
-import { hasNewAppleSync, latestAppleSync, readHealthPreferences, saveHealthPreferences, validSyncTimes } from './appleHealth'
+import { hasNewAppleSync, latestAppleSync, prepareAppleSync, readHealthPreferences, saveHealthPreferences, validSyncTimes } from './appleHealth'
+import { repo } from '../data/repo'
 import type { ApiToken } from '../domain/types'
 
 const token = (id: string, receipt: string | null): ApiToken => ({ id, label: 'iPhone', created_at: '2026-12-07T00:00:00Z', last_used_at: receipt })
@@ -35,5 +36,25 @@ describe('Apple Health setup and receipts', () => {
       values.set('wfl:health:preferences:a', '{broken')
       expect(readHealthPreferences('a', 'iphone').automationConfirmed).toBe(false)
     } finally { vi.unstubAllGlobals() }
+  })
+  it('hands Shortcuts a fresh key and keeps only the last Apple Health key that delivered data', async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co')
+    vi.stubGlobal('navigator', {})
+    vi.stubGlobal('window', { location: { href: 'https://winner.test/' }, matchMedia: () => ({ matches: false }) })
+    const apple = (id: string, receipt: string | null): ApiToken => ({ ...token(id, receipt), label: 'Apple Health' })
+    const revoked: string[] = []
+    const fresh = apple('new', null)
+    Object.assign(repo, {
+      listTokens: async () => [apple('old', '2026-12-17T10:00:00Z'), apple('last', '2026-12-18T10:00:00Z'), apple('unused', null), { ...token('android', '2026-12-18T11:00:00Z'), label: 'Android steps' }],
+      revokeToken: async (id: string) => { revoked.push(id) },
+      createAppleHealthConnection: async () => ({ token: `wfl_${'b'.repeat(64)}`, connection: fresh }),
+    })
+    const { before, url } = await prepareAppleSync('Europe/Rome')
+    expect(revoked.sort()).toEqual(['old', 'unused'])  // never the Android key, never the last one that synced
+    expect(before.map((t) => t.id)).toEqual(['last', 'new'])
+    const input = JSON.parse(new URL(url).searchParams.get('text')!)
+    expect(input).toEqual({ version: 1, endpoint: 'https://example.supabase.co/functions/v1/ingest-health', token: `wfl_${'b'.repeat(64)}`, timezone: 'Europe/Rome' })
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
   })
 })

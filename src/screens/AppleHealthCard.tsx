@@ -6,8 +6,8 @@ import { Button, Card, Chip, buttonClass, cx } from '../components/ui'
 import { useToast } from '../components/toast'
 import { repo } from '../data/repo'
 import { timeAgo } from '../lib/dates'
-import { latestAppleSync, useAppleShortcut } from '../native/appleHealth'
-import { APPLE_SHORTCUT_RELEASE, appleShortcutInstallUrl, appleShortcutRunUrl, consumeAppleHealthReturn, isStandalone, readAppleSetup, saveAppleSetup, shortcutFileUrl, shortcutInstallHref, type AppleSetup } from '../native/appleHealthSetup'
+import { appleRunUrl, latestAppleSync, prepareAppleSync, useAppleShortcut } from '../native/appleHealth'
+import { APPLE_SHORTCUT_RELEASE, appleShortcutInstallUrl, consumeAppleHealthReturn, isStandalone, readAppleSetup, saveAppleSetup, shortcutFileUrl, shortcutInstallHref, type AppleSetup } from '../native/appleHealthSetup'
 import { isIOS } from '../native/health'
 import type { ApiToken } from '../domain/types'
 
@@ -84,28 +84,15 @@ export default function AppleHealthCard() {
     catch (e) { toast((e as Error).message, 'error') }
     finally { setBusy(false) }
   }
-  const runUrl = (token: string) => appleShortcutRunUrl(window.location.href, {
-    version: 1,
-    endpoint: `${import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '')}/functions/v1/ingest-health`,
-    token, timezone: profile.timezone,
-  }, !isStandalone())
-  // Every Sync now hands Shortcuts a fresh connection as input: on the owner's iPhone a run with input always
-  // worked, while the shortcut could never read its saved file back (releases 5-8). The browser keeps no secret,
-  // so a new key is made each time; only the last one that delivered data is kept for the status.
   const syncNow = async () => {
     if (!canConnect || preparing.current || sync.busy) return
     preparing.current = true
     setBusy(true)
     setNotice(null)
     try {
-      const apple = (await repo.listTokens()).filter((token) => token.label === 'Apple Health')
-      const keep = apple.filter((token) => token.last_used_at).sort((a, b) => b.last_used_at!.localeCompare(a.last_used_at!))[0]
-      for (const token of apple) if (token.id !== keep?.id) await repo.revokeToken(token.id)
-      const { token, connection } = await repo.createAppleHealthConnection()
-      let url: string
-      try { url = runUrl(token) } catch (error) { await repo.revokeToken(connection.id); throw error }
+      const { before, url } = await prepareAppleSync(profile.timezone)
       setVersion((v) => v + 1)
-      sync.run(keep ? [keep, connection] : [connection], url)
+      sync.run(before, url)
     } catch {
       if (alive.current) setNotice('Could not prepare the sync. Check your internet connection and try again.')
     } finally { preparing.current = false; if (alive.current) setBusy(false) }
@@ -126,7 +113,7 @@ export default function AppleHealthCard() {
         const { token, connection } = await repo.createAppleHealthConnection()
         if (!alive.current) { await repo.revokeToken(connection.id); return }
         try {
-          prepared.current = { url: runUrl(token), connection }
+          prepared.current = { url: appleRunUrl(token, profile.timezone), connection }
         } catch (error) { await repo.revokeToken(connection.id); throw error }
       }
       const handoff = prepared.current
@@ -169,7 +156,7 @@ export default function AppleHealthCard() {
       <p className="mt-3 text-[13px] text-muted">Last received {timeAgo(last!)}. Sync whenever you want to bring in your latest activity.</p>
       {now - Date.parse(last!) > 24 * 60 * 60_000 && <p className="mt-2 text-sm text-muted">It’s been a while. Unlock your iPhone and tap Sync now.</p>}
       <Button icon={RefreshCw} loading={sync.busy || busy} disabled={!canConnect} onClick={() => void syncNow()} className="mt-4 w-full">Sync now</Button>
-      {isStandalone() && <p className="mt-2 text-xs text-muted">Shortcuts opens for a moment. Switch back to Winner when it finishes. Always sync from here: the shortcut’s own icon cannot sync on this iPhone.</p>}
+      {isStandalone() && <p className="mt-2 text-xs text-muted">Shortcuts opens for a moment. Switch back to Winner when it finishes. Sync from Winner (here or the sync button on Today): the shortcut’s own icon cannot sync on this iPhone.</p>}
     </> : <>
       {!ready ? <p className="mt-3 text-sm text-muted">Apple Health is available when you sign in to the connected app. This is the local demo.</p>
         : !iphone ? <p className="mt-3 text-sm text-muted">Open Winner on your iPhone to connect Apple Health.</p>
