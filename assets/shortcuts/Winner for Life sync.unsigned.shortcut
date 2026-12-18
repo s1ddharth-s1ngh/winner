@@ -7271,7 +7271,7 @@
 					<key>Value</key>
 					<dict>
 						<key>string</key>
-						<string>Your activity was sent, but Winner could not read its saved connection back, so automatic syncs will not work yet. Open Winner and tell us this code. [CONFIG saved ￼]</string>
+						<string>Your activity was sent, but Winner could not read its saved connection back, so automatic syncs will not work yet. Send a screenshot of this message. [CONFIG saved ￼]</string>
 						<key>attachmentsByRange</key>
 						<dict>
 							<key>{164, 1}</key>

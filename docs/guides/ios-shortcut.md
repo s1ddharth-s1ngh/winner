@@ -7,6 +7,23 @@ Winner now ships a signed, installable **Winner for Life sync.shortcut** in
 The workflow is generated and tested with synthetic samples; native iPhone execution
 has not yet been verified. `assets/shortcuts/manifest.json` records this explicitly.
 
+Release 8 (signed 2026-12-18) replaces release 7. Device result for release 7 (owner's iPhone):
+the setup run sent the data, then the read-back right after Save File showed
+`[CONFIG saved 0]`, and a later run without input showed `[CONFIG 0]`. Save File and Get File
+with the same hand-made "On My iPhone" folder object, in the same foreground run, with no
+permission prompt: the save wrote the file, the read returned nothing. So it is not a
+permission or background problem; the hand-made folder object (no bookmark) is the suspect for
+Get File. Release 8 drops `WFFile` / `WFFolder` and uses the Shortcuts app's default folder for
+Save File and Get File (the documented way to keep a small config file; release 1 saved its
+configuration in the default iCloud folder on this iPhone). A missing default folder makes Get
+File throw, so every no-input run first saves a stub file (`Winner-folder.txt`) to create it.
+Unverified on a device: that the default-folder read finds the file; that Save File can create the
+default folder where none exists. If `[CONFIG saved 0]` appears again, the next steps are a
+hand-built Save File + Get File test, copying Apple's exact `WFFile` object from an iCloud-shared
+copy, or passing the configuration as input on each manual run (new token per run; does not
+help the "Is Opened" automation). The old files at the root of On My iPhone are no longer read;
+tap Try connection once after installing release 8.
+
 Release 7 (signed 2026-12-18) replaces release 6, which made things worse on the owner's iPhone.
 Device facts, 2026-12-18: iOS shows every `documentpicker.open` as "Get file from FOLDER at
 path PATH"; release 6's second read ("direct file reference", `WFFile` with the file name as

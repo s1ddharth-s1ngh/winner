@@ -330,7 +330,7 @@ def build():
         readback = w.action('documentpicker.open', WFGetFilePath=CONFIG_FILE, WFShowFilePicker=False, WFFileErrorIfNotFound=False)
         w.set('ReadBack', w.count(readback))
         with w.condition(var('ReadBack'), 4, 0, numeric=True):
-            w.fail('Your activity was sent, but Winner could not read its saved connection back, so automatic syncs will not work yet. Open Winner and tell us this code. [CONFIG saved ', var('ReadBack'), ']')
+            w.fail('Your activity was sent, but Winner could not read its saved connection back, so automatic syncs will not work yet. Send a screenshot of this message. [CONFIG saved ', var('ReadBack'), ']')
     # A fixed output prevents x-success from leaking any health data or configuration.
     w.action('output', WFOutput=string('done'), WFNoOutputSurfaceBehavior='Do Nothing')
     return {
