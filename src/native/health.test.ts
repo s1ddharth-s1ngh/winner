@@ -80,6 +80,13 @@ describe('syncHealth on Android', () => {
     expect(repo.saveStats).not.toHaveBeenCalled()
   })
 
+  it('does not lower a count that an earlier sync wrote, e.g. after the app was reinstalled', async () => {
+    phone.sync.mockResolvedValue(phoneState({ '2026-12-18': 300 }))
+    repo.listStats.mockResolvedValue([stat({ steps: 8000, steps_synced: 8000, steps_source: 'health_connect', synced_source: 'health_connect' })])
+    await syncHealth('u', TZ, 3)
+    expect(repo.saveStats).not.toHaveBeenCalled()
+  })
+
   it('does not replace a higher Garmin count with a lower phone count', async () => {
     phone.sync.mockResolvedValue(phoneState({ '2026-12-18': 4000 }))
     repo.listStats.mockResolvedValue([stat({ steps: 9000, steps_synced: 9000, steps_source: 'garmin', synced_source: 'garmin' })])

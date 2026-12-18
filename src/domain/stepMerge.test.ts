@@ -15,19 +15,18 @@ describe('higherByDate', () => {
 })
 
 describe('shouldWriteSynced', () => {
-  it('writes a first value and a changed value from this phone', () => {
-    expect(shouldWriteSynced({ value: null, source: null }, 1200)).toBe(true)
-    expect(shouldWriteSynced({ value: 1000, source: 'health_connect' }, 1200)).toBe(true)
-    expect(shouldWriteSynced({ value: 1200, source: 'health_connect' }, 900)).toBe(true)
+  it('writes a first value and a higher value', () => {
+    expect(shouldWriteSynced(null, 1200)).toBe(true)
+    expect(shouldWriteSynced(0, 1)).toBe(true)
+    expect(shouldWriteSynced(1000, 1200)).toBe(true)
   })
 
   it('skips an unchanged value', () => {
-    expect(shouldWriteSynced({ value: 1200, source: 'health_connect' }, 1200)).toBe(false)
+    expect(shouldWriteSynced(1200, 1200)).toBe(false)
   })
 
-  it('never lowers a higher count from another source', () => {
-    expect(shouldWriteSynced({ value: 9000, source: 'garmin' }, 4000)).toBe(false)
-    expect(shouldWriteSynced({ value: 9000, source: 'ios_shortcut' }, 4000)).toBe(false)
-    expect(shouldWriteSynced({ value: 3000, source: 'garmin' }, 4000)).toBe(true)
+  it('never lowers a count, whoever wrote it (Garmin, an earlier sync, a phone before a reinstall)', () => {
+    expect(shouldWriteSynced(9000, 4000)).toBe(false)
+    expect(shouldWriteSynced(8000, 300)).toBe(false)
   })
 })

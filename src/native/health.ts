@@ -170,7 +170,7 @@ export async function syncHealth(userId: string, tz: string, days = 3): Promise<
   let written = 0
   const writeSide = async (field: 'steps' | 'flights', date: string, value: number, max: number) => {
     const prev = existing.get(date)
-    if (date < fromDate || value > max || !shouldWriteSynced({ value: statSides(prev, field).synced, source: prev?.synced_source }, value)) return
+    if (date < fromDate || value > max || !shouldWriteSynced(statSides(prev, field).synced, value)) return
     await repo.saveStats({ date, [field]: value, source: 'health_connect' })
     written++
   }

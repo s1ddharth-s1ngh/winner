@@ -47,16 +47,18 @@ L'APK è in `android/app/build/outputs/apk/debug/app-debug.apk`.
 - I passi arrivano nella classifica quando **apri l'app**, quando torna in **primo piano** e **ogni minuto** mentre
   è aperta (e con **Sync now**, ultimi 30 giorni; all'apertura l'app recupera gli ultimi 7 giorni).
 - **Con l'app chiusa** lo stesso lavoro di ogni ~15 minuti **invia i passi al server** (ultimi 3 giorni), con un token
-  personale creato dall'app (nome "Android phone xxxx", lo vedi e puoi toglierlo tra i token). Il server **alza soltanto**
-  il numero del giorno: un telefono che conosce solo il proprio contapassi non abbassa mai i passi di Garmin o Health Connect.
-  Si spegne con l'interruttore **Send steps when the app is closed** (Settings → Data sources → Android).
+  personale creato dall'app (nome "Android phone xxxx"). Il server **alza soltanto** il numero del giorno: un telefono che
+  conosce solo il proprio contapassi non abbassa mai i passi di Garmin o Health Connect (anche l'app, quando sincronizza,
+  non abbassa mai un numero già salvato).
+  Si spegne **solo** con l'interruttore **Send steps when the app is closed** (Settings → Data sources → Android): se togli il
+  token a mano, l'app ne crea uno nuovo entro un'ora.
   Serve il server aggiornato (vedi sotto): finché non lo è, l'interruttore dice *Waiting for the server to be updated* e i
   passi arrivano solo quando apri l'app.
 - I passi fatti **prima di dare il permesso** non sono nel contapassi: li recupera Health Connect, se collegato.
 - Il sonno: per ogni giorno di risveglio prende la sessione più lunga (i pisolini sono ignorati).
   Conta solo il tempo davvero dormito: le fasi "sveglio" sono escluse.
 - Se hai inserito un dato **a mano**, la sincronizzazione **non lo sovrascrive**: conta il più alto dei due.
-- Se Garmin ha già scritto un numero **più alto**, l'app non lo abbassa.
+- Il numero dei passi di un giorno **non scende mai** con la sincronizzazione (se Garmin ha scritto di più, resta quello).
 
 ## Se i passi sono zero o troppo pochi
 
