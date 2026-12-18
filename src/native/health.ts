@@ -111,7 +111,7 @@ export async function syncHealth(userId: string, tz: string, days = 3): Promise<
   const manualSleep = (d: string) => existing.get(d)?.sleep_source === 'manual'
 
   const phone = await StepCounter.sync({ timezone: tz }).catch(() => noStepCounter)
-  const phoneCounts = phone.permission === 'granted'
+  const phoneCounts = phone.available && phone.permission === 'granted'
   const connect = (await healthStatus().catch(() => 'unavailable')) === 'connected'
     ? await readConnect(tz, fromDate, today, now).catch((e) => {
         if (!phoneCounts) throw e // nothing else is counting: let the caller show the error
@@ -146,6 +146,7 @@ export async function syncHealth(userId: string, tz: string, days = 3): Promise<
 
 const addHours = (d: Date, h: number) => new Date(d.getTime() + h * 3_600_000)
 
+const AUTO_SYNC_DAYS = 7 // a week of missed opens is filled in; "Sync now" goes back 30 days
 const TICK_MS = 60_000
 const MIN_INTERVAL_MS = 45_000 // below the tick, so a tick is never skipped for being a few seconds early
 
@@ -161,7 +162,7 @@ export function useHealthAutoSync(userId: string, tz: string) {
       try {
         const [phone, connect] = await Promise.all([StepCounter.status().catch(() => noStepCounter), healthStatus().catch(() => 'unavailable')])
         if (phone.permission !== 'granted' && connect !== 'connected') return
-        await syncHealth(userId, tz).catch((e) => console.warn('Health sync failed', e))
+        await syncHealth(userId, tz, AUTO_SYNC_DAYS).catch((e) => console.warn('Health sync failed', e))
       } finally {
         running = false
       }

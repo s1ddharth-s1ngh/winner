@@ -13,6 +13,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** The phone's own step counter: counts all day, also with the app closed, and hands the daily totals to the web app. */
 @CapacitorPlugin(
@@ -20,6 +22,8 @@ import java.util.Map;
     permissions = { @Permission(alias = "activity", strings = { Manifest.permission.ACTIVITY_RECOGNITION }) }
 )
 public class StepCounterPlugin extends Plugin {
+    private final ExecutorService reader = Executors.newSingleThreadExecutor();
+
     /** Never reads the sensor: what the card shows before anything is allowed. */
     @PluginMethod
     public void status(PluginCall call) {
@@ -42,11 +46,14 @@ public class StepCounterPlugin extends Plugin {
     public void sync(PluginCall call) {
         String timezone = call.getString("timezone");
         if (timezone != null) StepSensor.setZone(getContext(), timezone);
-        if (StepSensor.permitted(getContext())) { // snapshot() itself skips phones without a step counter
-            StepSensor.snapshot(getContext());
-            StepSnapshotWorker.schedule(getContext());
-        }
-        call.resolve(state());
+        // Capacitor runs every plugin call on one thread; waiting for the sensor there would stall all of them.
+        reader.execute(() -> {
+            if (StepSensor.permitted(getContext())) { // snapshot() itself skips phones without a step counter
+                StepSensor.snapshot(getContext());
+                StepSnapshotWorker.schedule(getContext());
+            }
+            call.resolve(state());
+        });
     }
 
     @PluginMethod

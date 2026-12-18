@@ -59,8 +59,11 @@ phone showed 0. The app now counts steps itself:
 
 Not verified, needs a real phone: reading the real sensor (the emulator has no step counter), the job
 actually running with the app closed, OEM battery killers.
-Health Connect aggregate (`queryAggregated`, steps) returned nothing on the emulator for step records written
-as manual entries (raw `readSamples` saw them). Unknown if real watch data aggregates fine; it was not changed.
+Health Connect path checked on the emulator with step records at 23:45 and 00:10 Rome time: after granting through the
+real in-app permission sheet, `queryAggregated` gives 3000 / 500 / 6700 for 16 / 17 / 18 Dec, and Sync now stores
+3000 / 8765 / 6700 (phone ledger 2000 / 8765 / 4321, the higher wins). Granting with `adb shell pm grant` skips
+Health Connect's own grant record and makes the aggregate come back empty (raw `readSamples` still works): always
+grant through the app's sheet when testing.
 
 Not done (deliberate): upload with the app closed. The totals are kept on the phone and sent when the app opens.
 It would need a `wfl_` token on the native side and `ingest_apple_health` (hard-codes `ios_shortcut`) to take a source.
