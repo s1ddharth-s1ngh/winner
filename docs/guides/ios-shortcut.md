@@ -7,7 +7,25 @@ Winner now ships a signed, installable **Winner for Life sync.shortcut** in
 The workflow is generated and tested with synthetic samples; native iPhone execution
 has not yet been verified. `assets/shortcuts/manifest.json` records this explicitly.
 
-Release 8 (signed 2026-12-18) replaces release 7. Device result for release 7 (owner's iPhone):
+Release 9 (signed 2026-12-18) replaces release 8, which failed at once on the owner's iPhone with
+"The selected location doesn't exist": the default Shortcuts folder does not exist there and Save
+File cannot create it (same as release 1). Proven on that iPhone: a run with input always syncs;
+Save File with the hand-made On My iPhone folder writes the file; Get File on it never reads it
+back. So the design changed instead of guessing a fifth storage path:
+- **Sync now passes the configuration as input every time.** The web app keeps no secret, so it
+  creates a new Apple Health key per tap (`syncNow` in AppleHealthCard.tsx) and deletes the other
+  Apple Health keys except the last one that delivered data (kept for the "Last received" status).
+  Other labels (the Android upload key) are never touched.
+- The shortcut is release 7 without the read-back alert (it would fire on every Sync now): one
+  save and one read, both in the On My iPhone root (`Winner-health.json`). A run without input
+  (the shortcut's own icon, an automation) shows "open Winner and tap Sync now ... [CONFIG 0]".
+- Automatic sync on open is switched off (`useAppleAutoSync(user.id, false)`) and its setup
+  section removed from the card, because it needs a run without input.
+Untested on a device: the per-tap key flow. Turning automatic sync back on needs a Get File
+that reads the saved file on that iPhone (e.g. Apple's exact `WFFile` from a hand-built,
+iCloud-shared shortcut).
+
+Release 8 (signed 2026-12-18) replaced release 7. Device result for release 7 (owner's iPhone):
 the setup run sent the data, then the read-back right after Save File showed
 `[CONFIG saved 0]`, and a later run without input showed `[CONFIG 0]`. Save File and Get File
 with the same hand-made "On My iPhone" folder object, in the same foreground run, with no
