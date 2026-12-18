@@ -42,7 +42,7 @@ public class StepCounterPlugin extends Plugin {
     public void sync(PluginCall call) {
         String timezone = call.getString("timezone");
         if (timezone != null) StepSensor.setZone(getContext(), timezone);
-        if (StepSensor.available(getContext()) && StepSensor.permitted(getContext())) {
+        if (StepSensor.permitted(getContext())) { // snapshot() itself skips phones without a step counter
             StepSensor.snapshot(getContext());
             StepSnapshotWorker.schedule(getContext());
         }

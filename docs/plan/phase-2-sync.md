@@ -41,6 +41,30 @@ and the `ingest-health` logs around a Sync now. Then ship ONE new shortcut relea
 (RELEASE bump, `[NO-CONFIG]` alert instead of `openurl`, rebuild, test, re-sign, manifest hashes).
 Signing uploads to a third-party API and publishing pushes to Pages: ask the owner first.
 
+## Android native step counter — status 2026-12-18
+Health Connect only has steps when another app (Garmin, Samsung Health, Fitbit...) writes them, so a plain
+phone showed 0. The app now counts steps itself:
+- `android/.../StepCounterPlugin.java` (Capacitor plugin `StepCounter`) + `StepSensor` + `StepLedger` + `StepSnapshotWorker`:
+  `TYPE_STEP_COUNTER` (cumulative since boot) -> steps per local day in SharedPreferences. A WorkManager job
+  reads it every ~15 min with the app closed. Handles reboots (boot count + counter going down). Needs the
+  `ACTIVITY_RECOGNITION` runtime permission (asked from Settings -> Data sources -> Android).
+- `src/native/health.ts` `syncHealth`: steps per day = higher of the phone counter and Health Connect
+  (`src/domain/stepMerge.ts`); never lowers a higher Garmin value. Health Connect steps are now queried one
+  local day at a time (exact day edges, also on DST days). Flights/sleep still come from Health Connect.
+  Syncs on open, resume and every minute while the app is open.
+- Source label is still `health_connect` in the DB (no migration); the UI says "Android".
+- Tests: `StepLedgerTest` (JUnit, `./gradlew testDebugUnitTest`), `stepMerge.test.ts`, `health.test.ts`.
+- Checked on the Android 17 emulator (demo build, not the real Supabase): plugin bridge, permission, seeded
+  per-day totals reach the Today card as "Android", the 15-minute job is registered with WorkManager.
+
+Not verified, needs a real phone: reading the real sensor (the emulator has no step counter), the job
+actually running with the app closed, OEM battery killers.
+Health Connect aggregate (`queryAggregated`, steps) returned nothing on the emulator for step records written
+as manual entries (raw `readSamples` saw them). Unknown if real watch data aggregates fine; it was not changed.
+
+Not done (deliberate): upload with the app closed. The totals are kept on the phone and sent when the app opens.
+It would need a `wfl_` token on the native side and `ingest_apple_health` (hard-codes `ios_shortcut`) to take a source.
+
 ## Next — needs the owner
 - Garmin: migration, function and cron are live (2026-11-19). Set `GARMIN_ENC_KEY` in the dashboard,
   then connect a real key and check the values (response shapes come from the Garmin Swagger docs, not from real data).

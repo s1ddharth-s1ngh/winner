@@ -49,7 +49,7 @@ by `.github/workflows/deploy.yml`; do not upload a root build to the `gh-pages` 
 - `src/domain/` — pure scoring / ranking logic (tested)
 - `src/data/` — `Repo` interface, local demo backend, Supabase backend
 - `src/screens/` — UI
-- `src/native/health.ts` — Health Connect sync (Android app only)
+- `src/native/health.ts` — Android sync: the phone's step counter + Health Connect (Android app only); native part in `android/app/src/main/java/com/winnerforlife/app/Step*.java`
 - `supabase/migrations/` — schema + RLS, `supabase/functions/ingest-health/` — iPhone endpoint
 - `docs/guides/` — iPhone Shortcut and Android APK guides (Italian)
 - `docs/plan/` — roadmap and decisions

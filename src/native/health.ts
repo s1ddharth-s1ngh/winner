@@ -111,7 +111,7 @@ export async function syncHealth(userId: string, tz: string, days = 3): Promise<
   const manualSleep = (d: string) => existing.get(d)?.sleep_source === 'manual'
 
   const phone = await StepCounter.sync({ timezone: tz }).catch(() => noStepCounter)
-  const phoneCounts = phone.available && phone.permission === 'granted'
+  const phoneCounts = phone.permission === 'granted'
   const connect = (await healthStatus().catch(() => 'unavailable')) === 'connected'
     ? await readConnect(tz, fromDate, today, now).catch((e) => {
         if (!phoneCounts) throw e // nothing else is counting: let the caller show the error
@@ -146,7 +146,8 @@ export async function syncHealth(userId: string, tz: string, days = 3): Promise<
 
 const addHours = (d: Date, h: number) => new Date(d.getTime() + h * 3_600_000)
 
-const MIN_INTERVAL_MS = 60_000
+const TICK_MS = 60_000
+const MIN_INTERVAL_MS = 45_000 // below the tick, so a tick is never skipped for being a few seconds early
 
 /** Android app only: sync on open, whenever the app comes back to the foreground, and every minute while it is open. */
 export function useHealthAutoSync(userId: string, tz: string) {
@@ -167,7 +168,7 @@ export function useHealthAutoSync(userId: string, tz: string) {
     }
     void run()
     const sub = App.addListener('resume', () => void run())
-    const timer = setInterval(() => { if (document.visibilityState === 'visible') void run() }, MIN_INTERVAL_MS)
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') void run() }, TICK_MS)
     return () => {
       clearInterval(timer)
       void sub.then((s) => s.remove())
