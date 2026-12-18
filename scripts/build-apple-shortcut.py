@@ -13,7 +13,7 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 ENDPOINT = 'https://polaqebdiwycachxrdpb.supabase.co/functions/v1/ingest-health'
 NAME = 'Winner for Life sync'
-RELEASE = 6
+RELEASE = 7
 # A portable Files-provider root, without a device bookmark or an iCloud dependency.
 # Both read and save must explicitly select the same location. A missing default
 # Shortcuts folder throws before WFFileErrorIfNotFound can handle a missing file.
@@ -26,13 +26,9 @@ LOCAL_STORAGE = {
     'filename': 'File Provider Storage',
     'displayName': 'On My iPhone',
 }
-CONFIG_FILE = 'Winner-health.json'
-# The same file as a direct reference (what picking that file in the editor stores), for the second read.
-CONFIG_FILE_REFERENCE = {
-    'fileLocation': {**LOCAL_STORAGE['fileLocation'], 'relativeSubpath': CONFIG_FILE},
-    'filename': CONFIG_FILE,
-    'displayName': CONFIG_FILE,
-}
+# Inside the Shortcuts app's own folder: a file at the provider root makes iOS ask "Allow ... to access
+# your file", which a background run cannot answer (release 5/6 read back nothing without input).
+CONFIG_FILE = 'Shortcuts/Winner-health.json'
 
 # Text/date fields serialize variable references as WFTextTokenString. Variable
 # pickers and numeric fields use attachments instead (native WorkflowKit schema).
@@ -219,22 +215,16 @@ def build():
     with w.condition(ref({'Type': 'ExtensionInput'})) as group:
         w.set('Configuration', w.action('detect.dictionary', WFInput=ref({'Type': 'ExtensionInput'})))
         w.otherwise(group)
-        # Release 5 failed on an iPhone here although Winner-health.json existed and the Get File
-        # fields looked right: "does not have any value" on the File reported empty. Release 6 counts
-        # items instead, and tries a second, independent read (a direct file reference) before giving up.
+        # Release 5 failed on an iPhone here: the file existed, the Get File fields looked right, the read returned
+        # nothing. Release 6 added a second "file reference" read: invalid (iOS shows Get file from FOLDER at path
+        # PATH), it raised "The file doesn't exist". Only this folder + path read exists. Count items, not "has value".
         by_path = w.action('documentpicker.open', WFFile=LOCAL_STORAGE, WFGetFilePath=CONFIG_FILE, WFShowFilePicker=False, WFFileErrorIfNotFound=False)
         w.set('ReadByPath', w.count(by_path))
-        with w.condition(var('ReadByPath'), 2, 0, numeric=True) as found_by_path:
+        with w.condition(var('ReadByPath'), 2, 0, numeric=True) as found:
             w.set('Configuration', w.action('detect.dictionary', WFInput=by_path))
-            w.otherwise(found_by_path)
-            by_file = w.action('documentpicker.open', WFFile=CONFIG_FILE_REFERENCE, WFShowFilePicker=False, WFFileErrorIfNotFound=False)
-            w.set('ReadByFile', w.count(by_file))
-            with w.condition(var('ReadByFile'), 2, 0, numeric=True) as found_by_file:
-                w.set('Configuration', w.action('detect.dictionary', WFInput=by_file))
-                w.otherwise(found_by_file)
-                # An https link would open Safari from the Home Screen app on every automation run.
-                # The codes tell which read found nothing, for a screenshot from the iPhone.
-                w.fail('Winner is not connected yet. Open Winner, go to Settings > Apple Health and tap Try connection. [CONFIG path ', var('ReadByPath'), ' file ', var('ReadByFile'), ']')
+            w.otherwise(found)
+            # An https link would open Safari from the Home Screen app on every automation run.
+            w.fail('Winner is not connected yet. Open Winner, go to Settings > Apple Health and tap Try connection. If iOS asks to access Winner-health.json, tap OK. [CONFIG ', var('ReadByPath'), ']')
 
     with w.condition(w.get(var('Configuration'), 'version'), 5, 1, numeric=True):
         w.fail('Open Winner and tap Connect Apple Health to update this connection.')
@@ -344,6 +334,13 @@ def build():
             w.set('Sent', 1)
     with w.condition(var('Sent'), 4, 0, numeric=True):
         w.fail('Health samples were found, but none could be included for today or yesterday in your Winner timezone. Samples: steps ', var('StepCount'), ', stairs ', var('FlightCount'), ', sleep ', var('SleepCount'), '. Check your profile timezone. Sleep needs recognized asleep stages. [HEALTH-EXCLUDED]')
+    # Setup run only: read the saved file back while Shortcuts is in front, so a read that cannot work (or an iOS
+    # permission prompt) shows up now instead of in the next background run. The data was already sent.
+    with w.condition(ref({'Type': 'ExtensionInput'})):
+        readback = w.action('documentpicker.open', WFFile=LOCAL_STORAGE, WFGetFilePath=CONFIG_FILE, WFShowFilePicker=False, WFFileErrorIfNotFound=False)
+        w.set('ReadBack', w.count(readback))
+        with w.condition(var('ReadBack'), 4, 0, numeric=True):
+            w.fail('Your activity was sent, but Winner could not read its saved connection back, so automatic syncs will not work yet. Open Winner and tell us this code. [CONFIG saved ', var('ReadBack'), ']')
     # A fixed output prevents x-success from leaking any health data or configuration.
     w.action('output', WFOutput=string('done'), WFNoOutputSurfaceBehavior='Do Nothing')
     return {

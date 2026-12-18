@@ -7,7 +7,24 @@ Winner now ships a signed, installable **Winner for Life sync.shortcut** in
 The workflow is generated and tested with synthetic samples; native iPhone execution
 has not yet been verified. `assets/shortcuts/manifest.json` records this explicitly.
 
-Release 6 (signed 2026-12-17) fixes the next device failure. Install worked, the first run
+Release 7 (signed 2026-12-18) replaces release 6, which made things worse on the owner's iPhone.
+Device facts, 2026-12-18: iOS shows every `documentpicker.open` as "Get file from FOLDER at
+path PATH"; release 6's second read ("direct file reference", `WFFile` with the file name as
+`relativeSubpath`) was therefore read as a folder named Winner-health.json and raised the iOS
+alert "The file doesn't exist" (not suppressed by `WFFileErrorIfNotFound`) whenever the first
+read found nothing; the first read still returned 0 items; iOS asked "Allow ... to access your
+file Winner-health.json?". A file at the root of On My iPhone is outside the Shortcuts app's own
+folder, so each read needs that per-file approval, which a background run cannot give.
+Release 7: one read only; the file now lives at `Shortcuts/Winner-health.json` (the
+Shortcuts app's own folder, the same layout as a published working shortcut: LocalStorage
+folder object + a `Shortcuts/...` path); no iOS error is possible on a miss, the alert ends
+`[CONFIG N]`. The setup run (with input) reads the file back after sending the data and,
+if it finds nothing, shows `[CONFIG saved 0]`, so a broken read shows up while Shortcuts is
+in front. The old root file is no longer read: after installing release 7, tap Try connection
+once to write the new file. Still not device-tested; whether the `Shortcuts/` folder is
+created by Save File on a phone without one is unconfirmed (the code above reports it).
+
+Release 6 (signed 2026-12-17) was meant to fix the next device failure. Install worked, the first run
 (with input) synced end to end (GET + two POSTs, 200) and saved `Winner-health.json`
 (content checked on the iPhone: valid JSON). Every later run without input showed
 "Winner is not connected yet", although the Get File action showed `On My iPhone` and
