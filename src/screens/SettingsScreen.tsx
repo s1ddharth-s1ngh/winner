@@ -400,6 +400,15 @@ function AndroidCard() {
                 : 'No sensor reading yet. Walk a few steps, then reopen this page.'}
             </p>
           )}
+          {counting && (
+            <div className="mt-3 flex items-center gap-3">
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-semibold">Count in real time, even when closed</span>
+                <span className="block text-xs text-muted">{phone.live ? 'On: a small notification stays while it counts, and new steps reach your friends within seconds.' : 'Off: steps are collected every ~15 minutes.'}</span>
+              </span>
+              <Toggle label="Count in real time" checked={phone.live} onChange={(on) => void StepCounter.setLive({ on }).then(setPhone, (e) => toast((e as Error).message, 'error'))} />
+            </div>
+          )}
           {counting && repo.kind === 'supabase' && (
             <div className="mt-3 flex items-center gap-3">
               <span className="min-w-0 flex-1">

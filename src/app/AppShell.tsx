@@ -10,8 +10,8 @@ import { FocusMini } from '../components/StudyCard'
 import { useOvertakeWatcher } from './inbox'
 import PendingInvite from './PendingInvite'
 import { useSession } from './session'
-import { useHealthAutoSync, isIOS } from '../native/health'
-import { repo } from '../data/repo'
+import { useHealthAutoSync } from '../native/health'
+import { useLiveSteps } from '../native/liveSteps'
 import { useAppleAutoSync } from '../native/appleHealth'
 import AppleSyncBanner from '../components/AppleSyncBanner'
 
@@ -45,7 +45,9 @@ export default function AppShell() {
   const { user, profile } = useSession()
   useOvertakeWatcher()
   useHealthAutoSync(user.id, profile.timezone)
-  const appleSync = useAppleAutoSync(user.id, repo.kind === 'supabase' && isIOS())
+  useLiveSteps(user.id, profile.timezone)
+  // shortcut: off until the shortcut can read its saved file without input on an iPhone (it cannot, releases 5-9); turn back on then.
+  const appleSync = useAppleAutoSync(user.id, false)
 
   return (
     <Ctx.Provider value={{ openEntry: (date) => setSheet({ kind: 'entry', date }), openWorkout: () => setSheet({ kind: 'workout' }), openStudy: () => setSheet({ kind: 'study' }), openStudyLog: () => setSheet({ kind: 'study-log' }) }}>

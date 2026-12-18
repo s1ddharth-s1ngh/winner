@@ -24,6 +24,7 @@ final class StepSensor {
     private static final String PREFS = "wfl_steps";
     private static final String LEDGER = "ledger";
     private static final String ZONE = "timezone";
+    private static final String LIVE = "live";
     private static final String COUNTER = "counter";
     private static final String READ_AT = "readAt";
     private static final Object LOCK = new Object();
@@ -39,6 +40,15 @@ final class StepSensor {
     static boolean permitted(Context context) {
         return Build.VERSION.SDK_INT < 29
             || context.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Whether the always-on counting service is wanted (on unless the user turned it off). */
+    static boolean isLive(Context context) {
+        return prefs(context).getBoolean(LIVE, true);
+    }
+
+    static void setLive(Context context, boolean on) {
+        prefs(context).edit().putBoolean(LIVE, on).apply();
     }
 
     static void setZone(Context context, String zone) {
@@ -85,7 +95,7 @@ final class StepSensor {
         }
     }
 
-    private static void record(Context context, long total, long eventNanos) {
+    static void record(Context context, long total, long eventNanos) {
         long now = System.currentTimeMillis();
         // The event carries the time of the last step; a clock we cannot trust falls back to now.
         long ageMs = (SystemClock.elapsedRealtimeNanos() - eventNanos) / 1_000_000L;

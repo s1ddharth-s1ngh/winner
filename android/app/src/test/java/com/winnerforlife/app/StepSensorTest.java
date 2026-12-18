@@ -14,6 +14,7 @@ import android.os.SystemClock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -84,6 +85,46 @@ public class StepSensorTest {
         long[] reading = StepSensor.lastReading(app);
         assertEquals(11_650, reading[0]);
         assertTrue(reading[1] > 0);
+    }
+
+    private void send(long total) {
+        SensorEvent event = sensors.createSensorEvent(1);
+        event.sensor = app.getSystemService(SensorManager.class).getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
+        event.values[0] = total;
+        event.timestamp = SystemClock.elapsedRealtimeNanos();
+        sensors.sendSensorEventToListeners(event);
+    }
+
+    @Test public void theLiveWatcherBooksEveryReadingAsItArrives() throws InterruptedException {
+        addCounter();
+        Shadows.shadowOf(app).grantPermissions(Manifest.permission.ACTIVITY_RECOGNITION);
+        AtomicInteger readings = new AtomicInteger();
+        StepWatcher watcher = new StepWatcher(app, readings::incrementAndGet);
+        assertTrue(watcher.start());
+        send(500);
+        send(530);
+        send(545);
+        for (int i = 0; i < 40 && readings.get() < 3; i++) Thread.sleep(50);
+        watcher.stop();
+        assertEquals(3, readings.get());
+        assertEquals(Long.valueOf(45), StepSensor.days(app).get(LocalDate.now(ZoneId.of("Europe/Rome")).toString()));
+        send(600); // after stop() nobody is listening any more
+        Thread.sleep(200);
+        assertEquals(3, readings.get());
+    }
+
+    @Test public void theLiveWatcherDoesNotStartWithoutPermissionOrSensor() {
+        StepWatcher watcher = new StepWatcher(app, () -> {});
+        assertFalse(watcher.start()); // no sensor
+        addCounter();
+        Shadows.shadowOf(app).denyPermissions(Manifest.permission.ACTIVITY_RECOGNITION);
+        assertFalse(watcher.start()); // no permission
+    }
+
+    @Test public void liveCountingIsOnUntilSwitchedOff() {
+        assertTrue(StepSensor.isLive(app));
+        StepSensor.setLive(app, false);
+        assertFalse(StepSensor.isLive(app));
     }
 
     @Test public void aSilentSensorTimesOutInsteadOfHanging() {

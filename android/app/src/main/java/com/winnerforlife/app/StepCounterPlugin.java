@@ -23,6 +23,8 @@ import java.util.concurrent.Executors;
 )
 public class StepCounterPlugin extends Plugin {
     private final ExecutorService reader = Executors.newSingleThreadExecutor();
+    private StepWatcher watcher;
+    private boolean resumed;
 
     /** Never reads the sensor: what the card shows before anything is allowed. */
     @PluginMethod
@@ -38,6 +40,7 @@ public class StepCounterPlugin extends Plugin {
 
     @PermissionCallback
     private void permissionResult(PluginCall call) {
+        startWatching();
         call.resolve(state());
     }
 
@@ -51,7 +54,9 @@ public class StepCounterPlugin extends Plugin {
             if (StepSensor.permitted(getContext())) { // snapshot() itself skips phones without a step counter
                 StepSensor.snapshot(getContext());
                 StepSnapshotWorker.schedule(getContext());
+                if (StepSensor.isLive(getContext()) && StepSensor.available(getContext())) StepService.start(getContext());
             }
+            startWatching();
             call.resolve(state());
         });
     }
@@ -69,6 +74,35 @@ public class StepCounterPlugin extends Plugin {
             out.put("ok", ok);
             call.resolve(out);
         });
+    }
+
+    /** Turns the always-on counting service (and its notification) on or off. */
+    @PluginMethod
+    public void setLive(PluginCall call) {
+        boolean on = Boolean.TRUE.equals(call.getBoolean("on", true));
+        StepSensor.setLive(getContext(), on);
+        if (!on) StepService.stop(getContext());
+        else if (StepSensor.permitted(getContext()) && StepSensor.available(getContext())) StepService.start(getContext());
+        call.resolve(state());
+    }
+
+    /** While the app is on screen every reading is pushed to the page, so the steps move as you walk. */
+    @Override
+    protected void handleOnResume() {
+        resumed = true;
+        startWatching();
+    }
+
+    @Override
+    protected void handleOnPause() {
+        resumed = false;
+        if (watcher != null) watcher.stop();
+    }
+
+    private synchronized void startWatching() {
+        if (!resumed) return;
+        if (watcher == null) watcher = new StepWatcher(getContext(), () -> notifyListeners("steps", state()));
+        watcher.start();
     }
 
     @PluginMethod
@@ -93,6 +127,7 @@ public class StepCounterPlugin extends Plugin {
         out.put("permission", permission());
         out.put("days", days);
         out.put("upload", StepUploader.configured(getContext()));
+        out.put("live", StepSensor.isLive(getContext()));
         long[] reading = StepSensor.lastReading(getContext());
         out.put("counter", reading[0]);
         out.put("lastReadAt", reading[1]);

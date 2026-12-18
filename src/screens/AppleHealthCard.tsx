@@ -7,7 +7,7 @@ import { useToast } from '../components/toast'
 import { repo } from '../data/repo'
 import { timeAgo } from '../lib/dates'
 import { latestAppleSync, useAppleShortcut } from '../native/appleHealth'
-import { APPLE_SHORTCUT_RELEASE, appleShortcutInstallUrl, appleShortcutRunUrl, consumeAppleHealthReturn, isStandalone, readAppleSetup, readAutoSync, saveAppleSetup, saveAutoSync, shortcutFileUrl, shortcutInstallHref, type AppleSetup } from '../native/appleHealthSetup'
+import { APPLE_SHORTCUT_RELEASE, appleShortcutInstallUrl, appleShortcutRunUrl, consumeAppleHealthReturn, isStandalone, readAppleSetup, saveAppleSetup, shortcutFileUrl, shortcutInstallHref, type AppleSetup } from '../native/appleHealthSetup'
 import { isIOS } from '../native/health'
 import type { ApiToken } from '../domain/types'
 
@@ -23,7 +23,6 @@ export default function AppleHealthCard() {
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [fileLink, setFileLink] = useState<string | null>(null)
-  const auto = readAutoSync(user.id)
   const [now, setNow] = useState(() => Date.now())
   // Credentials live only in memory until the handoff succeeds or the card unmounts.
   const prepared = useRef<{ url: string; connection: ApiToken } | null>(null)
@@ -85,6 +84,32 @@ export default function AppleHealthCard() {
     catch (e) { toast((e as Error).message, 'error') }
     finally { setBusy(false) }
   }
+  const runUrl = (token: string) => appleShortcutRunUrl(window.location.href, {
+    version: 1,
+    endpoint: `${import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '')}/functions/v1/ingest-health`,
+    token, timezone: profile.timezone,
+  }, !isStandalone())
+  // Every Sync now hands Shortcuts a fresh connection as input: on the owner's iPhone a run with input always
+  // worked, while the shortcut could never read its saved file back (releases 5-8). The browser keeps no secret,
+  // so a new key is made each time; only the last one that delivered data is kept for the status.
+  const syncNow = async () => {
+    if (!canConnect || preparing.current || sync.busy) return
+    preparing.current = true
+    setBusy(true)
+    setNotice(null)
+    try {
+      const apple = (await repo.listTokens()).filter((token) => token.label === 'Apple Health')
+      const keep = apple.filter((token) => token.last_used_at).sort((a, b) => b.last_used_at!.localeCompare(a.last_used_at!))[0]
+      for (const token of apple) if (token.id !== keep?.id) await repo.revokeToken(token.id)
+      const { token, connection } = await repo.createAppleHealthConnection()
+      let url: string
+      try { url = runUrl(token) } catch (error) { await repo.revokeToken(connection.id); throw error }
+      setVersion((v) => v + 1)
+      sync.run(keep ? [keep, connection] : [connection], url)
+    } catch {
+      if (alive.current) setNotice('Could not prepare the sync. Check your internet connection and try again.')
+    } finally { preparing.current = false; if (alive.current) setBusy(false) }
+  }
   const connect = async () => {
     if (!canConnect || preparing.current || sync.busy) return
     preparing.current = true
@@ -101,12 +126,7 @@ export default function AppleHealthCard() {
         const { token, connection } = await repo.createAppleHealthConnection()
         if (!alive.current) { await repo.revokeToken(connection.id); return }
         try {
-          const url = appleShortcutRunUrl(window.location.href, {
-            version: 1,
-            endpoint: `${import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '')}/functions/v1/ingest-health`,
-            token, timezone: profile.timezone,
-          }, !isStandalone())
-          prepared.current = { url, connection }
+          prepared.current = { url: runUrl(token), connection }
         } catch (error) { await repo.revokeToken(connection.id); throw error }
       }
       const handoff = prepared.current
@@ -148,8 +168,8 @@ export default function AppleHealthCard() {
     {connected ? <>
       <p className="mt-3 text-[13px] text-muted">Last received {timeAgo(last!)}. Sync whenever you want to bring in your latest activity.</p>
       {now - Date.parse(last!) > 24 * 60 * 60_000 && <p className="mt-2 text-sm text-muted">It’s been a while. Unlock your iPhone and tap Sync now.</p>}
-      <Button icon={RefreshCw} loading={sync.busy} disabled={!ready || !iphone || !!tokens.error} onClick={() => { setNotice(null); sync.run(tokens.data ?? []) }} className="mt-4 w-full">Sync now</Button>
-      {isStandalone() && <p className="mt-2 text-xs text-muted">Shortcuts opens for a moment. Switch back to Winner when it finishes.{!auto && ' Turn on Automatic sync below and it will stop opening.'}</p>}
+      <Button icon={RefreshCw} loading={sync.busy || busy} disabled={!canConnect} onClick={() => void syncNow()} className="mt-4 w-full">Sync now</Button>
+      {isStandalone() && <p className="mt-2 text-xs text-muted">Shortcuts opens for a moment. Switch back to Winner when it finishes. Always sync from here: the shortcut’s own icon cannot sync on this iPhone.</p>}
     </> : <>
       {!ready ? <p className="mt-3 text-sm text-muted">Apple Health is available when you sign in to the connected app. This is the local demo.</p>
         : !iphone ? <p className="mt-3 text-sm text-muted">Open Winner on your iPhone to connect Apple Health.</p>
@@ -176,27 +196,6 @@ export default function AppleHealthCard() {
     </div>}
     {notice && <p role="alert" className="mt-3 text-sm text-muted">{notice}</p>}
     {!iphone && connected && <p className="mt-2 text-sm text-muted">Open Winner on your iPhone to sync.</p>}
-
-    {connected && <div className="mt-4 rounded-2xl bg-surface-2 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <h4 className="text-sm font-bold">Automatic sync</h4>
-        <Chip tone={auto === 'on' ? 'steps' : 'brand'}>{auto === 'on' ? 'On' : auto === 'testing' ? 'Testing' : 'Off'}</Chip>
-      </div>
-      {auto === 'on' ? <p className="mt-2 text-[13px] text-muted">Winner syncs Apple Health by itself every time you open it. Shortcuts stays closed.</p>
-        : auto === 'testing' ? <p className="mt-2 text-[13px] text-muted">Now close Winner completely and open it again. You’ll see it sync within a few seconds.</p>
-          : <>
-              <p className="mt-2 text-[13px] text-muted">Apple only lets your iPhone start a sync in the background, so create this automation once:</p>
-              <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-[13px]">
-                <li>In Shortcuts, open <strong>Automation</strong>, tap <strong>+</strong> and choose <strong>App</strong>.</li>
-                <li>Pick <strong>Winner</strong> and <strong>Is Opened</strong>, then Next.</li>
-                <li>Add <strong>Run Shortcut</strong> and choose <strong>Winner for Life sync</strong>.</li>
-                <li>Select <strong>Run Immediately</strong> and turn off <strong>Notify When Run</strong>.</li>
-              </ol>
-              <p className="mt-3 text-xs text-muted">If Winner isn’t in the app list, create a <strong>Time of Day</strong> automation instead.</p>
-              <Button icon={Check} className="mt-4 w-full" disabled={!iphone} onClick={() => { saveAutoSync(user.id, 'testing'); setVersion((v) => v + 1); toast('Close Winner and open it again to test') }}>I created it, test it</Button>
-            </>}
-      {auto && <button className="mt-3 text-sm font-semibold text-brand" onClick={() => { saveAutoSync(user.id, null); setVersion((v) => v + 1) }}>Turn off</button>}
-    </div>}
 
     {!!metrics.data?.length && <details className="mt-4 rounded-2xl border border-line p-3">
       <summary className="cursor-pointer text-sm font-bold">Your private measurements</summary>

@@ -1,6 +1,6 @@
 // The phone's own step counter (native plugin `StepCounter`, android/.../StepCounterPlugin.java).
 // It counts all day, also with the app closed; the app only collects the daily totals.
-import { registerPlugin } from '@capacitor/core'
+import { registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 
 export type StepPermission = 'granted' | 'prompt' | 'denied'
 
@@ -10,6 +10,8 @@ export interface StepCounterState {
   permission: StepPermission
   /** Steps counted by this app per local day ('YYYY-MM-DD'). */
   days: Record<string, number>
+  /** The always-on counting service (with its notification) is wanted. */
+  live: boolean
   /** The background job has a token and sends new totals to the server while the app is closed. */
   upload: boolean
   /** Raw sensor value (steps since the phone started) and when the app last got one; -1 / 0 before the first reading. */
@@ -25,10 +27,14 @@ interface StepCounterPlugin {
   /** Hands the background job its endpoint and token; ok is false when the server is too old or unreachable. */
   configureUpload(options: { endpoint: string; token: string }): Promise<{ ok: boolean }>
   clearUpload(): Promise<void>
+  /** Turns the always-on counting service on or off. */
+  setLive(options: { on: boolean }): Promise<StepCounterState>
+  /** Fires on every reading of the step counter while the app is on screen. */
+  addListener(event: 'steps', listener: (state: StepCounterState) => void): Promise<PluginListenerHandle>
   openSettings(): Promise<void>
 }
 
 export const StepCounter = registerPlugin<StepCounterPlugin>('StepCounter')
 
 /** What a phone without the plugin, the sensor or the permission reports. */
-export const noStepCounter: StepCounterState = { available: false, permission: 'denied', days: {}, upload: false, counter: -1, lastReadAt: 0 }
+export const noStepCounter: StepCounterState = { available: false, permission: 'denied', days: {}, live: false, upload: false, counter: -1, lastReadAt: 0 }

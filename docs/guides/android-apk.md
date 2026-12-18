@@ -42,11 +42,18 @@ L'APK è in `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Come funziona
 
-- Il telefono conta i passi con un chip dedicato; l'app ne legge il totale **ogni ~15 minuti anche con l'app chiusa**
-  (lavoro periodico di Android) e lo salva sul telefono giorno per giorno (fuso orario del profilo).
-- I passi arrivano nella classifica quando **apri l'app**, quando torna in **primo piano** e **ogni minuto** mentre
-  è aperta (e con **Sync now**, ultimi 30 giorni; all'apertura l'app recupera gli ultimi 7 giorni).
-- **Con l'app chiusa** lo stesso lavoro di ogni ~15 minuti **invia i passi al server** (ultimi 3 giorni), con un token
+- Il telefono conta i passi con un chip dedicato. Un **servizio sempre attivo** (notifica "Counting your steps") ascolta il
+  contapassi e registra ogni lettura appena arriva, giorno per giorno (fuso orario del profilo). Riparte da solo dopo un
+  riavvio o un aggiornamento. Si spegne con l'interruttore **Count in real time, even when closed**: allora restano solo la
+  lettura all'apertura e il lavoro periodico di Android (**~15 minuti**, il minimo che Android permette).
+- **App aperta:** i passi si vedono quasi in diretta (la riga "This phone N" nella scheda Oggi si aggiorna a ogni lettura e
+  il totale viene salvato al massimo ogni 2 secondi).
+- **Schermo spento:** il contapassi non sveglia il telefono, quindi le letture arrivano a gruppi quando il telefono si sveglia
+  (notifiche, rete, schermo acceso). I totali restano esatti, cambia solo quando arrivano al server.
+- I passi arrivano nella classifica quasi in diretta con l'app aperta, e con **Sync now** (ultimi 30 giorni; all'apertura
+  l'app recupera gli ultimi 7 giorni e riconta anche Health Connect ogni minuto).
+- **Con l'app chiusa** il servizio (circa 15 secondi dopo l'ultima lettura) e, in più, il lavoro di ogni ~15 minuti
+  **inviano i passi al server** (ultimi 3 giorni), con un token
   personale creato dall'app (nome "Android phone xxxx"). Il server **alza soltanto** il numero del giorno: un telefono che
   conosce solo il proprio contapassi non abbassa mai i passi di Garmin o Health Connect (anche l'app, quando sincronizza,
   non abbassa mai un numero già salvato).
@@ -59,6 +66,13 @@ L'APK è in `android/app/build/outputs/apk/debug/app-debug.apk`.
   Conta solo il tempo davvero dormito: le fasi "sveglio" sono escluse.
 - Se hai inserito un dato **a mano**, la sincronizzazione **non lo sovrascrive**: conta il più alto dei due.
 - Il numero dei passi di un giorno **non scende mai** con la sincronizzazione (se Garmin ha scritto di più, resta quello).
+
+## Perché la scheda Oggi può mostrare un numero più alto del contapassi del telefono
+
+Per ogni giorno conta il numero **più alto** tra: passi inseriti a mano, contapassi di questo telefono, Health Connect,
+Garmin, iPhone (stesso account). Se un'altra fonte ha già scritto di più (es. l'iPhone con 4.305), i passi di questo
+telefono non si vedono nel totale finché non lo superano. Per non perderli di vista, la scheda Oggi mostra sotto il totale
+**This phone N** (solo nell'app Android).
 
 ## Se i passi sono zero o troppo pochi
 

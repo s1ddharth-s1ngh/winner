@@ -72,6 +72,12 @@ per install, toggle in Settings). Server side (migration `20261218120000_ingest_
 iPhone path is unchanged. The phone only turns the upload on when GET returns `version >= 2`, so it is safe before the
 deploy. Tests: PGlite (`npm run test:db`), `validate.test.ts`, `health.test.ts`, Robolectric `StepSensorTest` (simulated
 sensor events) and `StepUploaderTest` (real HTTP server), and a run on the emulator against a stand-in server.
+Real time (2026-12-18, after testing on a Pixel 9 Pro: the sensor answers within ~60 ms of registering and the counter rose
++43/+87 steps while walking): `StepWatcher` keeps a listener on the counter and books each reading; `StepService` (foreground,
+type `health`, notification "Counting your steps", restarted by `StepBootReceiver` after boot/update, toggle in Settings)
+runs it all day and uploads 15 s after a reading (one upload per window); the plugin pushes a `steps` event to the page on
+every reading while the app is open, `useLiveSteps` saves today's steps at most every 2 s (raise-only) and the Today card
+shows "This phone N". The step counter is not a wake-up sensor: with the screen off readings arrive in batches.
 DEPLOYED 2026-12-18 on the owner's go-ahead: `db push --remote` applied `20261218120000`, `functions deploy ingest-health` is
 ACTIVE (version 6). Checked read-only: migration listed as applied, bad tokens still get 401. `version: 2` itself can only be
 seen with a valid token, so the first Android phone to enable the upload is the real proof.

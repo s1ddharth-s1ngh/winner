@@ -22,6 +22,7 @@ import { addDays, clock, formatWeekdayLetter, minutesOfDayIn, startOfWeek, timeA
 import { compact, duration, formatNumber, greeting } from '../lib/format'
 import { isIOS } from '../native/health'
 import { latestAppleSync, useAppleShortcut } from '../native/appleHealth'
+import { usePhoneToday } from '../native/liveSteps'
 
 const SOURCE = { health_connect: 'Android', ios_shortcut: 'Apple Health', garmin: 'Garmin', manual: 'Manual' } as const
 
@@ -36,6 +37,7 @@ function sourceLine(stat: DailyStat | undefined, field: 'steps' | 'flights') {
 
 export default function TodayScreen() {
   const { profile, group } = useSession()
+  const phoneSteps = usePhoneToday() // what this Android phone counted today, live; the card shows the higher of all sources
   const today = useToday()
   const { unread } = useInbox()
   const { unread: chatUnread } = useChat()
@@ -76,7 +78,7 @@ export default function TodayScreen() {
               kind="steps"
               value={day.steps}
               stars={day.stepsStars}
-              source={sourceLine(stat, 'steps')}
+              source={[sourceLine(stat, 'steps'), phoneSteps ? `This phone ${formatNumber(phoneSteps)}` : null].filter(Boolean).join(' · ') || null}
               onAdd={() => openEntry(today)}
             />
             <GoalHero
