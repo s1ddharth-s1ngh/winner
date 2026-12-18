@@ -54,8 +54,9 @@ class Runtime:
         self.samples = samples or {}
         self.blind = blind  # the read returns nothing, as releases 5 and 6 did on an iPhone
         self.config = config
-        self.saved = saved
-        self.shortcuts_folder_exists = shortcuts_folder_exists
+        # The default Shortcuts folder: absent until something is saved there; reading from a missing one throws.
+        self.files = {} if saved is None else {builder.CONFIG_FILE: saved}
+        self.shortcuts_folder_exists = shortcuts_folder_exists or saved is not None
         self.context = context
         self.health_reads = 0
         self.opened_urls = []
@@ -75,6 +76,10 @@ class Runtime:
                 begin, alternate = stack.pop()
                 self.matches[begin] = (alternate, i)
         assert not stack
+
+    @property
+    def saved(self):
+        return self.files.get(builder.CONFIG_FILE)
 
     def value(self, value):
         if not isinstance(value, dict):
@@ -156,12 +161,14 @@ class Runtime:
             elif name == 'round': result = round(float(v('WFInput')))
             elif name == 'text.match': result = re.findall(p['WFMatchTextPattern'], str(v('text')))
             elif name in ('documentpicker.open', 'documentpicker.save'):
-                folder = p.get('WFFile' if name == 'documentpicker.open' else 'WFFolder', {})
-                location = folder.get('fileLocation', {})
-                if location.get('WFFileLocationType') != 'LocalStorage' and not self.shortcuts_folder_exists:
-                    raise RuntimeError("The selected location doesn't exist")
-                if name == 'documentpicker.open': result = None if self.blind else self.saved
-                else: self.saved = v('WFInput')
+                # A hand-made folder object read nothing on the iPhone (releases 5 to 7): only the default folder is used.
+                assert 'WFFile' not in p and 'WFFolder' not in p
+                if name == 'documentpicker.open':
+                    if not self.shortcuts_folder_exists: raise RuntimeError("The selected location doesn't exist")
+                    result = None if self.blind else self.files.get(p['WFGetFilePath'])
+                else:
+                    self.shortcuts_folder_exists = True
+                    self.files[p['WFFileDestinationPath']] = v('WFInput')
             elif name == 'date': result = v('WFDateActionDate')
             elif name == 'gettimebetweendates': result = timestamp(v('WFInput')) - timestamp(v('WFTimeUntilFromDate'))
             elif name == 'format.date': result = v('WFDate')
@@ -236,10 +243,11 @@ class ShortcutTests(unittest.TestCase):
         self.assertIn('update this connection', run.alerts[-1])
 
     def test_no_input_opens_setup_without_uploading(self):
-        run = Runtime(shortcuts_folder_exists=False).run()
+        run = Runtime(shortcuts_folder_exists=False).run()  # no folder yet: the stub save creates it, the read finds nothing
         self.assertEqual(run.uploads, [])
         self.assertEqual(run.opened_urls, [])  # an https link would open Safari from the Home Screen app
         self.assertIn('not connected yet', run.alerts[-1])
+        self.assertIn('[CONFIG 0]', run.alerts[-1])
         self.assertIsNone(run.saved)
 
     def test_setup_saves_locally_without_a_shortcuts_or_icloud_folder(self):
@@ -249,27 +257,23 @@ class ShortcutTests(unittest.TestCase):
         self.assertEqual(resumed.opened_urls, [])
         self.assertIn('[HEALTH-EMPTY]', resumed.alerts[-1])
 
-    def test_file_actions_use_the_same_portable_local_root(self):
+    def test_file_actions_use_the_default_shortcuts_folder_and_the_same_path(self):
         actions = [(a['WFWorkflowActionIdentifier'], a['WFWorkflowActionParameters']) for a in builder.build()['WFWorkflowActions']]
         reads = [p for name, p in actions if name == 'is.workflow.actions.documentpicker.open']
-        save = next(p for name, p in actions if name == 'is.workflow.actions.documentpicker.save')
-        # Two reads of the same folder + path (no-input run, setup read-back). iOS shows every Get File as
-        # "Get file from FOLDER at path PATH": a "direct file reference" read (release 6) is not a valid action.
+        saves = [p for name, p in actions if name == 'is.workflow.actions.documentpicker.save']
+        # No-input read + setup read-back; setup save + the stub that creates the folder before a read.
         self.assertEqual(len(reads), 2)
+        self.assertEqual(len(saves), 2)
+        for p in reads + saves:
+            self.assertNotIn('WFFile', p)    # a hand-made "On My iPhone" folder object (releases 5-7) read nothing
+            self.assertNotIn('WFFolder', p)
         for read in reads:
-            self.assertEqual(read['WFFile'], save['WFFolder'])
-            self.assertEqual(read['WFGetFilePath'], save['WFFileDestinationPath'])
+            self.assertEqual(read['WFGetFilePath'], builder.CONFIG_FILE)
             self.assertFalse(read['WFFileErrorIfNotFound'])
             self.assertFalse(read['WFShowFilePicker'])
-        self.assertEqual(save['WFFolder']['fileLocation'], {
-            'WFFileLocationType': 'LocalStorage',
-            'fileProviderDomainID': 'com.apple.FileProvider.LocalStorage',
-            'relativeSubpath': '',
-        })
-        # Inside the Shortcuts app's own folder, not the provider root (root files need a per-file iOS prompt).
-        self.assertEqual(save['WFFileDestinationPath'], 'Shortcuts/Winner-health.json')
-        self.assertFalse(save['WFAskWhereToSave'])
-        self.assertTrue(save['WFSaveFileOverwrite'])
+        config_save = next(p for p in saves if p['WFFileDestinationPath'] == builder.CONFIG_FILE)
+        self.assertFalse(config_save['WFAskWhereToSave'])
+        self.assertTrue(config_save['WFSaveFileOverwrite'])
 
     def test_saved_configuration_is_read_back_by_a_later_run(self):
         saved = Runtime(config=CONFIG).run().saved
