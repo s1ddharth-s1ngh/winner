@@ -1,4 +1,4 @@
-// Health Connect sync for the Android (Capacitor) build. No-ops on the web.
+// Android (Capacitor) build: the phone's own step counter + Health Connect. No-ops on the web.
 import { App } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { Health, type HealthSample } from '@capgo/capacitor-health'
@@ -6,8 +6,10 @@ import { useEffect } from 'react'
 import { LIMITS } from '../config/scoring'
 import { repo } from '../data/repo'
 import { statSides } from '../domain/sides'
+import { higherByDate, shouldWriteSynced } from '../domain/stepMerge'
 import type { DailyStat } from '../domain/types'
-import { addDays, dateIn, todayIn, zonedTimeToInstant } from '../lib/dates'
+import { addDays, dateIn, eachDay, todayIn, zonedTimeToInstant } from '../lib/dates'
+import { noStepCounter, StepCounter } from './stepCounter'
 
 export const isAndroidApp = () => Capacitor.getPlatform() === 'android'
 
@@ -43,40 +45,38 @@ function asleepMinutes(s: HealthSample): number {
   return Math.round(s.value)
 }
 
-/**
- * Pulls the last `days` days from Health Connect and upserts them.
- * Steps use an aggregate query (Health Connect de-duplicates phone + watch).
- * A hand-entered steps/flights value is kept next to it and the higher one counts. A hand-entered sleep is never overwritten.
- */
-export async function syncHealth(userId: string, tz: string, days = 3): Promise<number> {
-  const today = todayIn(tz)
-  const fromDate = addDays(today, -(days - 1))
+/** Health Connect steps of one local day. One query per day keeps the day edges exact, also on the days the clock changes. */
+async function connectSteps(date: string, tz: string, now: Date): Promise<number | null> {
+  const start = zonedTimeToInstant(date, '00:00', tz)
+  const end = new Date(Math.min(zonedTimeToInstant(addDays(date, 1), '00:00', tz).getTime(), now.getTime()))
+  if (end <= start) return null
+  const { samples } = await Health.queryAggregated({ dataType: 'steps', startDate: start.toISOString(), endDate: end.toISOString(), bucket: 'day', aggregation: 'sum' })
+  // A day longer than 24 h comes back as two buckets.
+  return samples.length ? Math.round(samples.reduce((t, b) => t + b.value, 0)) : null
+}
+
+async function readConnect(tz: string, fromDate: string, today: string, now: Date) {
   const start = zonedTimeToInstant(fromDate, '00:00', tz)
-  const now = new Date()
 
-  const existing = new Map((await repo.listStats([userId], fromDate, today)).map((s) => [s.date, s]))
-  const manualSleep = (d: string) => existing.get(d)?.sleep_source === 'manual'
-
-  const { samples: stepBuckets } = await Health.queryAggregated({
-    dataType: 'steps',
-    startDate: start.toISOString(),
-    endDate: now.toISOString(),
-    bucket: 'day',
-    aggregation: 'sum',
-  })
+  // Steps use an aggregate query: Health Connect de-duplicates phone + watch.
+  const steps = new Map<string, number>()
+  for (const date of eachDay(fromDate, today)) {
+    const value = await connectSteps(date, tz, now)
+    if (value != null) steps.set(date, value)
+  }
 
   // Health Connect cannot aggregate floors, so sum the raw records per local day.
   // shortcut: phone + watch records are not de-duplicated; upgrade if someone's flights look doubled.
-  const flightsByDate = new Map<string, number>()
+  const flights = new Map<string, number>()
   const { samples: floors } = await Health.readSamples({
     dataType: 'flightsClimbed',
     startDate: start.toISOString(),
     endDate: now.toISOString(),
     limit: 1000,
-  }).catch(() => ({ samples: [] as HealthSample[] })) // permission not granted yet: skip flights
+  }).catch(() => ({ samples: [] as HealthSample[] })) // permission not granted: skip flights
   for (const f of floors) {
     const date = dateIn(f.startDate, tz)
-    flightsByDate.set(date, (flightsByDate.get(date) ?? 0) + f.value)
+    flights.set(date, (flights.get(date) ?? 0) + f.value)
   }
 
   // Sessions that ended in the window; the night belongs to the wake-up date.
@@ -85,7 +85,7 @@ export async function syncHealth(userId: string, tz: string, days = 3): Promise<
     startDate: addHours(start, -18).toISOString(),
     endDate: now.toISOString(),
     limit: 200,
-  })
+  }).catch(() => ({ samples: [] as HealthSample[] })) // permission not granted: skip sleep
   const nights = new Map<string, HealthSample>()
   for (const s of sleeps) {
     const date = dateIn(s.endDate, tz)
@@ -94,24 +94,45 @@ export async function syncHealth(userId: string, tz: string, days = 3): Promise<
     // Keep the main (longest) session; naps are ignored.
     if (!prev || asleepMinutes(s) > asleepMinutes(prev)) nights.set(date, s)
   }
+  return { steps, flights, nights }
+}
+
+/**
+ * Collects the last `days` days from the phone's own step counter and from Health Connect and upserts them.
+ * Steps: the higher of the two per day. Flights and sleep come from Health Connect.
+ * A hand-entered steps/flights value is kept next to it and the higher one counts. A hand-entered sleep is never overwritten.
+ */
+export async function syncHealth(userId: string, tz: string, days = 3): Promise<number> {
+  const today = todayIn(tz)
+  const fromDate = addDays(today, -(days - 1))
+  const now = new Date()
+
+  const existing = new Map((await repo.listStats([userId], fromDate, today)).map((s) => [s.date, s]))
+  const manualSleep = (d: string) => existing.get(d)?.sleep_source === 'manual'
+
+  const phone = await StepCounter.sync({ timezone: tz }).catch(() => noStepCounter)
+  const phoneCounts = phone.available && phone.permission === 'granted'
+  const connect = (await healthStatus().catch(() => 'unavailable')) === 'connected'
+    ? await readConnect(tz, fromDate, today, now).catch((e) => {
+        if (!phoneCounts) throw e // nothing else is counting: let the caller show the error
+        console.warn('Health Connect read failed', e)
+        return null
+      })
+    : null
+  if (!phoneCounts && !connect) return 0
 
   let written = 0
-  for (const b of stepBuckets) {
-    const date = dateIn(b.startDate, tz)
-    const steps = Math.round(b.value)
-    if (date < fromDate || steps > LIMITS.maxSteps) continue
-    if (statSides(existing.get(date), 'steps').synced === steps) continue
-    await repo.saveStats({ date, steps, source: 'health_connect' })
+  const writeSide = async (field: 'steps' | 'flights', date: string, value: number, max: number) => {
+    const prev = existing.get(date)
+    if (date < fromDate || value > max || !shouldWriteSynced({ value: statSides(prev, field).synced, source: prev?.synced_source }, value)) return
+    await repo.saveStats({ date, [field]: value, source: 'health_connect' })
     written++
   }
-  for (const [date, total] of flightsByDate) {
-    const flights = Math.round(total)
-    if (date < fromDate || flights > LIMITS.maxFlights) continue
-    if (statSides(existing.get(date), 'flights').synced === flights) continue
-    await repo.saveStats({ date, flights, source: 'health_connect' })
-    written++
+  for (const [date, steps] of higherByDate(new Map(Object.entries(phone.days)), connect?.steps ?? new Map())) {
+    await writeSide('steps', date, steps, LIMITS.maxSteps)
   }
-  for (const [date, s] of nights) {
+  for (const [date, total] of connect?.flights ?? []) await writeSide('flights', date, Math.round(total), LIMITS.maxFlights)
+  for (const [date, s] of connect?.nights ?? []) {
     const minutes = asleepMinutes(s)
     if (manualSleep(date) || minutes <= 0 || minutes > LIMITS.maxSleepMinutes) continue
     const prev: DailyStat | undefined = existing.get(date)
@@ -125,20 +146,31 @@ export async function syncHealth(userId: string, tz: string, days = 3): Promise<
 
 const addHours = (d: Date, h: number) => new Date(d.getTime() + h * 3_600_000)
 
-const MIN_INTERVAL_MS = 10 * 60_000
+const MIN_INTERVAL_MS = 60_000
 
-/** Android app only: sync on open and whenever the app comes back to the foreground. */
+/** Android app only: sync on open, whenever the app comes back to the foreground, and every minute while it is open. */
 export function useHealthAutoSync(userId: string, tz: string) {
   useEffect(() => {
     if (!isAndroidApp()) return
+    let running = false
     const run = async () => {
       const last = lastHealthSync()
-      if (last && Date.now() - new Date(last).getTime() < MIN_INTERVAL_MS) return
-      if ((await healthStatus()) !== 'connected') return
-      await syncHealth(userId, tz).catch((e) => console.warn('Health sync failed', e))
+      if (running || (last && Date.now() - new Date(last).getTime() < MIN_INTERVAL_MS)) return
+      running = true
+      try {
+        const [phone, connect] = await Promise.all([StepCounter.status().catch(() => noStepCounter), healthStatus().catch(() => 'unavailable')])
+        if (phone.permission !== 'granted' && connect !== 'connected') return
+        await syncHealth(userId, tz).catch((e) => console.warn('Health sync failed', e))
+      } finally {
+        running = false
+      }
     }
     void run()
     const sub = App.addListener('resume', () => void run())
-    return () => void sub.then((s) => s.remove())
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') void run() }, MIN_INTERVAL_MS)
+    return () => {
+      clearInterval(timer)
+      void sub.then((s) => s.remove())
+    }
   }, [userId, tz])
 }

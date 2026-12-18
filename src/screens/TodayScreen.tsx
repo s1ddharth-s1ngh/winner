@@ -23,7 +23,7 @@ import { compact, duration, formatNumber, greeting } from '../lib/format'
 import { isIOS } from '../native/health'
 import { latestAppleSync, useAppleShortcut } from '../native/appleHealth'
 
-const SOURCE = { health_connect: 'Health Connect', ios_shortcut: 'Apple Health', garmin: 'Garmin', manual: 'Manual' } as const
+const SOURCE = { health_connect: 'Android', ios_shortcut: 'Apple Health', garmin: 'Garmin', manual: 'Manual' } as const
 
 /** "Apple Health · 2h ago", or both numbers when you entered a value and a source synced one for the day. */
 function sourceLine(stat: DailyStat | undefined, field: 'steps' | 'flights') {

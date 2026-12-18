@@ -7,6 +7,7 @@ import {
   RefreshCw,
   Sun,
 } from 'lucide-react'
+import { App } from '@capacitor/app'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useLive } from '../app/hooks'
@@ -22,6 +23,7 @@ import { APP } from '../config/app'
 import { repo } from '../data/repo'
 import { timeAgo } from '../lib/dates'
 import { connectHealth, healthStatus, isAndroidApp, isIOS, lastHealthSync, openHealthSettings, syncHealth } from '../native/health'
+import { noStepCounter, StepCounter, type StepCounterState } from '../native/stepCounter'
 import AppleHealthCard from './AppleHealthCard'
 import { readHealthPreferences, saveHealthPreferences, type HealthDevice } from '../native/appleHealth'
 import { CustomizeFields } from './ProfileScreen'
@@ -318,19 +320,29 @@ function GarminCard() {
 function AndroidCard() {
   const { user, profile } = useSession()
   const toast = useToast()
-  const [status, setStatus] = useState<Awaited<ReturnType<typeof healthStatus>> | null>(null)
+  const [connect, setConnect] = useState<Awaited<ReturnType<typeof healthStatus>> | null>(null)
+  const [phone, setPhone] = useState<StepCounterState | null>(null)
   const [busy, setBusy] = useState(false)
   const native = isAndroidApp()
 
   useEffect(() => {
-    if (native) void healthStatus().then(setStatus).catch(() => setStatus('unavailable'))
+    if (!native) return
+    const refresh = () => {
+      void healthStatus().then(setConnect).catch(() => setConnect('unavailable'))
+      void StepCounter.status().then(setPhone).catch(() => setPhone(noStepCounter))
+    }
+    refresh()
+    const sub = App.addListener('resume', refresh) // back from the system settings or the Health Connect screen
+    return () => void sub.then((s) => s.remove())
   }, [native])
 
-  const connect = async () => {
+  const counting = phone?.available === true && phone.permission === 'granted'
+  const linked = connect === 'connected'
+
+  const run = async (action: () => Promise<boolean | void>) => {
     setBusy(true)
     try {
-      if (status !== 'connected' && !(await connectHealth())) return toast('Permission not granted', 'error')
-      setStatus('connected')
+      if ((await action()) === false) return // nothing changed (the system settings opened instead)
       const n = await syncHealth(user.id, profile.timezone, 30)
       toast(n ? `Synced ${n} updates` : 'Already up to date')
     } catch (e) {
@@ -339,35 +351,59 @@ function AndroidCard() {
       setBusy(false)
     }
   }
+  const allowSteps = async () => {
+    if (phone?.permission === 'denied') { await StepCounter.openSettings(); return false } // Android no longer shows the dialog: only the system settings can change it
+    const next = await StepCounter.requestPermission()
+    setPhone(next)
+    if (next.permission !== 'granted') throw new Error('Permission not granted')
+  }
+  const linkHealthConnect = async () => {
+    if (!(await connectHealth())) throw new Error('Permission not granted')
+    setConnect('connected')
+  }
 
   const last = lastHealthSync()
   return (
     <Card className="animate-rise p-4" style={rise(2)}>
       <div className="flex items-center gap-3">
         <div className="flex-1">
-          <p className="text-[15px] font-semibold">Android · Health Connect</p>
-          <p className="text-[13px] text-muted">Steps and sleep from your phone, Garmin, Samsung, Fitbit…</p>
+          <p className="text-[15px] font-semibold">Android · this phone</p>
+          <p className="text-[13px] text-muted">Counts your steps by itself, even when the app is closed. Health Connect adds sleep, floors and your watch or Garmin.</p>
         </div>
-        {native && status === 'connected' && <Chip tone="steps">Connected</Chip>}
+        {native && (counting || linked) && <Chip tone="steps">Connected</Chip>}
       </div>
       {native ? (
-        status === 'unavailable' ? (
-          <p className="mt-3 text-[13px] text-danger">Health Connect is not available. Install “Health Connect by Android” from the Play Store.</p>
-        ) : (
-          <div className="mt-4 flex items-center gap-2">
-            <Button onClick={connect} loading={busy} icon={RefreshCw} className="h-10 flex-1 text-sm">
-              {status === 'connected' ? 'Sync now' : 'Connect Health Connect'}
-            </Button>
-            {status === 'connected' && (
+        <>
+          <ul className="mt-3 space-y-1 text-[13px] text-ink-2">
+            <li>Step counter: {!phone ? '…' : !phone.available ? 'this phone has none' : counting ? 'counting' : 'off'}</li>
+            <li>Health Connect: {connect === 'unavailable' ? 'not installed (get “Health Connect by Android” on the Play Store)' : linked ? 'connected' : 'off'}</li>
+          </ul>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {phone?.available && !counting && (
+              <Button onClick={() => void run(allowSteps)} loading={busy} className="h-10 flex-1 text-sm">
+                {phone.permission === 'denied' ? 'Open settings to allow steps' : 'Allow step counting'}
+              </Button>
+            )}
+            {connect !== null && connect !== 'unavailable' && !linked && (
+              <Button variant={phone?.available && !counting ? 'secondary' : 'primary'} onClick={() => void run(linkHealthConnect)} loading={busy} className="h-10 flex-1 text-sm">
+                Connect Health Connect
+              </Button>
+            )}
+            {(counting || linked) && (
+              <Button onClick={() => void run(async () => {})} loading={busy} icon={RefreshCw} className="h-10 flex-1 text-sm">
+                Sync now
+              </Button>
+            )}
+            {linked && (
               <Button variant="secondary" onClick={() => void openHealthSettings()} className="h-10 text-sm">
                 Permissions
               </Button>
             )}
           </div>
-        )
+        </>
       ) : (
         <p className="mt-3 rounded-[18px] bg-surface-2 px-3.5 py-2.5 text-[13px] text-muted">
-          Install the {APP.name} Android app to sync automatically. It syncs every time you open it.
+          Install the {APP.name} Android app to count your steps automatically. It syncs every time you open it.
         </p>
       )}
       {native && last && <p className="mt-2 text-xs text-faint">Last sync {timeAgo(last)}</p>}
