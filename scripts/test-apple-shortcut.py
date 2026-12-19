@@ -310,7 +310,7 @@ class ShortcutTests(unittest.TestCase):
             self.assertIn('[SYNC-DATES]', run.alerts[-1])
 
     def test_broad_query_does_not_upload_old_or_future_samples(self):
-        rows = [sample('2026-12-05T08:00:00Z', '2026-12-05T09:00:00Z', 800), sample('2026-12-07T21:00:00Z', '2026-12-07T21:05:00Z', 100)]
+        rows = [sample('2026-12-05T21:00:00Z', '2026-12-05T22:00:00Z', 800), sample('2026-12-07T21:00:00Z', '2026-12-07T21:05:00Z', 100)]
         run = Runtime({'Steps': rows}, config=CONFIG).run()
         self.assertEqual(run.uploads, [])
         self.assertIn('steps 2', run.alerts[-1])
@@ -327,14 +327,19 @@ class ShortcutTests(unittest.TestCase):
             {'date': '2026-12-06', 'start': timestamp('2026-12-05T18:30:00Z'), 'end': timestamp('2026-12-06T18:30:00Z')},
             {'date': '2026-12-07', 'start': timestamp('2026-12-06T18:30:00Z'), 'end': timestamp('2026-12-07T18:30:00Z')},
         ]}
-        run = Runtime({'Steps': [sample('2026-12-06T18:30:00Z', '2026-12-06T18:35:00Z', 42)],
-                       'Sleep': [sample('2026-12-05T17:30:00Z', '2026-12-06T01:30:00Z', 'Asleep')]}, config=CONFIG, context=context).run()
-        self.assertEqual(len(run.uploads), 2)
-        self.assertEqual(run.uploads[0]['date'], '2026-12-06')
+        run = Runtime({'Steps': [sample('2026-12-06T18:29:00Z', '2026-12-06T18:30:00Z', 7), sample('2026-12-06T18:30:00Z', '2026-12-06T18:35:00Z', 42)],
+                       'Sleep': [sample('2026-12-06T17:30:00Z', '2026-12-07T01:30:00Z', 'Asleep')]}, config=CONFIG, context=context).run()
+        self.assertEqual(len(run.uploads), 1)
+        self.assertEqual(run.uploads[0]['date'], '2026-12-07')
         self.assertEqual(run.uploads[0]['sleep_minutes'], '480')
-        self.assertEqual(run.uploads[0]['steps'], '')
-        self.assertEqual(float(run.uploads[1]['steps']), 42)
-        self.assertEqual(run.uploads[1]['sleep_minutes'], '')
+        self.assertEqual(float(run.uploads[0]['steps']), 42)
+
+    def test_only_today_is_sent(self):
+        # Release 10: one pass over the samples for today; yesterday is never re-sent.
+        yesterday = [sample('2026-12-06T10:00:00Z', '2026-12-06T11:00:00Z', 120)]
+        run = Runtime({'Steps': yesterday, 'Sleep': [sample('2026-12-05T23:00:00Z', '2026-12-06T07:00:00Z', 'Asleep')]}, config=CONFIG).run()
+        self.assertEqual(run.uploads, [])
+        self.assertIn('[HEALTH-EXCLUDED]', run.alerts[-1])
 
     def test_unrecognized_sleep_is_distinguished_from_no_samples(self):
         run = Runtime({'Sleep': [sample('2026-12-06T23:00:00Z', '2026-12-07T07:00:00Z', 'Unknown')]}, config=CONFIG).run()
@@ -345,7 +350,7 @@ class ShortcutTests(unittest.TestCase):
     def test_same_day_totals_choose_one_source_and_preserve_missing_fields(self):
         rows = [sample('2026-12-07T08:00:00Z', '2026-12-07T09:00:00Z', 500), sample('2026-12-07T10:00:00Z', '2026-12-07T11:00:00Z', 400), sample('2026-12-07T08:00:00Z', '2026-12-07T09:00:00Z', 800, 'iPhone'), sample('2026-12-06T10:00:00Z', '2026-12-06T11:00:00Z', 120)]
         run = Runtime({'Steps': rows}, config=CONFIG).run()
-        self.assertEqual([float(row['steps']) for row in run.uploads], [120, 900])
+        self.assertEqual([float(row['steps']) for row in run.uploads], [900])  # 120 is yesterday's
         self.assertTrue(all(row['flights'] == '' and row['sleep_minutes'] == '' for row in run.uploads))
         self.assertEqual(run.result, 'done')
         self.assertEqual(json.loads(run.saved), json.loads(CONFIG))

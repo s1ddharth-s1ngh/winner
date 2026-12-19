@@ -13,7 +13,7 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 ENDPOINT = 'https://polaqebdiwycachxrdpb.supabase.co/functions/v1/ingest-health'
 NAME = 'Winner for Life sync'
-RELEASE = 9
+RELEASE = 10
 # On the owner's iPhone (iOS, 2026-12-18): Save File with this hand-made "On My iPhone" folder object writes the
 # file, but Get File on the same folder + path returns nothing, even right after saving (releases 5-7); the
 # default Shortcuts folder does not exist there and cannot be created ("The selected location doesn't exist",
@@ -170,7 +170,7 @@ class Workflow:
                 # Health's native relative-date row uses calendar unit 16 (days).
                 # Query a short window (fewer samples to loop over) without a server-date variable in this picker;
                 # exact profile-timezone boundaries are applied below before sending.
-                {'Bounded': True, 'Operator': 1001, 'Property': 'Start Date', 'Removable': False, 'Values': {'Number': '3', 'Unit': 16}},
+                {'Bounded': True, 'Operator': 1001, 'Property': 'Start Date', 'Removable': False, 'Values': {'Number': '2', 'Unit': 16}},
             ]}, 'WFSerializationType': 'WFContentPredicateTableTemplate',
         }, WFContentItemSortProperty='Start Date', WFContentItemSortOrder='Oldest First', WFContentItemLimitEnabled=False)
 
@@ -256,81 +256,83 @@ def build():
         w.set(name + 'Count', w.count(var(name + 'Samples')))
     total = w.math(w.math(var('StepCount'), '+', var('FlightCount')), '+', var('SleepCount'))
     with w.condition(total, 4, 0, numeric=True):
-        w.fail('Health returned no steps, stairs or sleep samples from the last 3 days. Keep your iPhone unlocked and check Health access for this shortcut. [HEALTH-EMPTY]')
+        w.fail('Health returned no steps, stairs or sleep samples from the last 2 days. Keep your iPhone unlocked and check Health access for this shortcut. [HEALTH-EMPTY]')
 
+    # Only today is sent: one pass over the samples instead of one per day keeps the run short.
+    # The server still returns [yesterday, today] (release 9 requires two dates), so keep the last one.
     with w.each(var('Days')) as day:
         w.set('Day', day)
-        w.set('DayStart', w.get(var('Day'), 'start'))
-        w.set('DayEnd', w.get(var('Day'), 'end'))
-        with w.condition(var('DayStart'), 0, 1000000000, numeric=True):
-            w.fail('Winner returned an invalid sync date. No activity was sent. [SYNC-DATES]')
-        with w.condition(var('DayEnd'), 0, var('DayStart'), numeric=True):
-            w.fail('Winner returned an invalid sync window. No activity was sent. [SYNC-DATES]')
-        w.set('HasData', 0)
-        for field, samples in [('Steps', 'StepSamples'), ('Flights', 'FlightSamples')]:
-            w.set(field, '')
-            w.set('SourceTotals', w.dictionary())
-            w.set('LargestTotal', 0)
-            with w.each(var(samples)) as sample:
-                start = w.epoch(w.detail(sample, 'Start Date'))
-                with w.within_day(start):
-                    source = w.detail(sample, 'Source')
-                    amount = w.detail(sample, 'Value')
-                    w.source_sum(source, amount)
-                    with w.condition(var('SourceTotal'), 3, var('LargestTotal'), numeric=True):
-                        w.set('LargestTotal', var('SourceTotal'))
-                        w.set(field, var('SourceTotal'))
-                        w.set('HasData', 1)
+    w.set('DayStart', w.get(var('Day'), 'start'))
+    w.set('DayEnd', w.get(var('Day'), 'end'))
+    with w.condition(var('DayStart'), 0, 1000000000, numeric=True):
+        w.fail('Winner returned an invalid sync date. No activity was sent. [SYNC-DATES]')
+    with w.condition(var('DayEnd'), 0, var('DayStart'), numeric=True):
+        w.fail('Winner returned an invalid sync window. No activity was sent. [SYNC-DATES]')
+    w.set('HasData', 0)
+    for field, samples in [('Steps', 'StepSamples'), ('Flights', 'FlightSamples')]:
+        w.set(field, '')
+        w.set('SourceTotals', w.dictionary())
+        w.set('LargestTotal', 0)
+        with w.each(var(samples)) as sample:
+            start = w.epoch(w.detail(sample, 'Start Date'))
+            with w.within_day(start):
+                source = w.detail(sample, 'Source')
+                amount = w.detail(sample, 'Value')
+                w.source_sum(source, amount)
+                with w.condition(var('SourceTotal'), 3, var('LargestTotal'), numeric=True):
+                    w.set('LargestTotal', var('SourceTotal'))
+                    w.set(field, var('SourceTotal'))
+                    w.set('HasData', 1)
 
-        w.set('SleepStart', '')
-        w.set('SleepEnd', '')
-        w.set('SleepMinutes', '')
-        w.set('BestSeconds', 0)
-        w.set('SessionSeconds', 0)
-        w.set('SessionEndSeconds', 0)
-        # Sleep is not split by source: the asleep intervals of all sources are unioned
-        # below, so an iPhone and a Watch covering one night count once. Sleep samples also
-        # return an empty Source, which is why they must not be used as a dictionary key.
-        with w.each(var('SleepSamples')) as sample:
-            with w.condition(w.asleep(sample)):
-                w.set('StartDate', w.detail(sample, 'Start Date'))
-                w.set('EndDate', w.detail(sample, 'End Date'))
-                w.set('StartSeconds', w.epoch(var('StartDate')))
-                w.set('EndSeconds', w.epoch(var('EndDate')))
-                gap = w.math(var('StartSeconds'), '-', var('SessionEndSeconds'))
-                with w.condition(gap, 2, 10800, numeric=True):
-                    w.keep_sleep()
-                    w.set('SessionSeconds', 0)
-                    w.set('SessionStart', var('StartDate'))
-                    w.set('SessionStartSeconds', var('StartSeconds'))
-                    w.set('SessionEndSeconds', var('StartSeconds'))
-                # Union the asleep intervals: duplicate totals/stages do not double-count.
-                with w.condition(var('EndSeconds'), 2, var('SessionEndSeconds'), numeric=True):
-                    w.set('UnionStart', var('StartSeconds'))
-                    with w.condition(var('SessionEndSeconds'), 2, var('UnionStart'), numeric=True):
-                        w.set('UnionStart', var('SessionEndSeconds'))
-                    additional = w.math(var('EndSeconds'), '-', var('UnionStart'))
-                    w.set('SessionSeconds', w.math(var('SessionSeconds'), '+', additional))
-                    w.set('SessionEnd', var('EndDate'))
-                    w.set('SessionEndSeconds', var('EndSeconds'))
-        w.keep_sleep()
-        with w.condition(var('BestSeconds'), 3, 60, numeric=True):
-            w.set('SleepStart', w.iso(var('BestStart')))
-            w.set('SleepEnd', w.iso(var('BestEnd')))
-            minutes = w.math(var('BestSeconds'), '/', 60)
-            w.set('SleepMinutes', w.action('round', WFInput=minutes, WFRoundTo='Ones Place', WFRoundMode='Normal'))
-            w.set('HasData', 1)
+    w.set('SleepStart', '')
+    w.set('SleepEnd', '')
+    w.set('SleepMinutes', '')
+    w.set('BestSeconds', 0)
+    w.set('SessionSeconds', 0)
+    w.set('SessionEndSeconds', 0)
+    # Sleep is not split by source: the asleep intervals of all sources are unioned
+    # below, so an iPhone and a Watch covering one night count once. Sleep samples also
+    # return an empty Source, which is why they must not be used as a dictionary key.
+    with w.each(var('SleepSamples')) as sample:
+        with w.condition(w.asleep(sample)):
+            w.set('StartDate', w.detail(sample, 'Start Date'))
+            w.set('EndDate', w.detail(sample, 'End Date'))
+            w.set('StartSeconds', w.epoch(var('StartDate')))
+            w.set('EndSeconds', w.epoch(var('EndDate')))
+            gap = w.math(var('StartSeconds'), '-', var('SessionEndSeconds'))
+            with w.condition(gap, 2, 10800, numeric=True):
+                w.keep_sleep()
+                w.set('SessionSeconds', 0)
+                w.set('SessionStart', var('StartDate'))
+                w.set('SessionStartSeconds', var('StartSeconds'))
+                w.set('SessionEndSeconds', var('StartSeconds'))
+            # Union the asleep intervals: duplicate totals/stages do not double-count.
+            with w.condition(var('EndSeconds'), 2, var('SessionEndSeconds'), numeric=True):
+                w.set('UnionStart', var('StartSeconds'))
+                with w.condition(var('SessionEndSeconds'), 2, var('UnionStart'), numeric=True):
+                    w.set('UnionStart', var('SessionEndSeconds'))
+                additional = w.math(var('EndSeconds'), '-', var('UnionStart'))
+                w.set('SessionSeconds', w.math(var('SessionSeconds'), '+', additional))
+                w.set('SessionEnd', var('EndDate'))
+                w.set('SessionEndSeconds', var('EndSeconds'))
+    w.keep_sleep()
+    with w.condition(var('BestSeconds'), 3, 60, numeric=True):
+        w.set('SleepStart', w.iso(var('BestStart')))
+        w.set('SleepEnd', w.iso(var('BestEnd')))
+        minutes = w.math(var('BestSeconds'), '/', 60)
+        w.set('SleepMinutes', w.action('round', WFInput=minutes, WFRoundTo='Ones Place', WFRoundMode='Normal'))
+        w.set('HasData', 1)
 
-        with w.condition(var('HasData'), 4, 1, numeric=True):
-            response = w.action('downloadurl', WFURL=ENDPOINT, WFHTTPMethod='POST', WFHTTPHeaders=headers, WFHTTPBodyType='JSON', WFJSONValues=fields({
-                'date': w.get(var('Day'), 'date'), 'steps': var('Steps'), 'flights': var('Flights'),
-                'sleep_start': var('SleepStart'), 'sleep_end': var('SleepEnd'), 'sleep_minutes': var('SleepMinutes'),
-            }))
-            with w.condition(w.get(response, 'ok'), 5, 1, numeric=True):
-                w.fail('Winner could not save your activity. Please return to Winner and try syncing again.')
-            w.set('Sent', 1)
+    with w.condition(var('HasData'), 4, 1, numeric=True):
+        response = w.action('downloadurl', WFURL=ENDPOINT, WFHTTPMethod='POST', WFHTTPHeaders=headers, WFHTTPBodyType='JSON', WFJSONValues=fields({
+            'date': w.get(var('Day'), 'date'), 'steps': var('Steps'), 'flights': var('Flights'),
+            'sleep_start': var('SleepStart'), 'sleep_end': var('SleepEnd'), 'sleep_minutes': var('SleepMinutes'),
+        }))
+        with w.condition(w.get(response, 'ok'), 5, 1, numeric=True):
+            w.fail('Winner could not save your activity. Please return to Winner and try syncing again.')
+        w.set('Sent', 1)
     with w.condition(var('Sent'), 4, 0, numeric=True):
-        w.fail('Health samples were found, but none could be included for today or yesterday in your Winner timezone. Samples: steps ', var('StepCount'), ', stairs ', var('FlightCount'), ', sleep ', var('SleepCount'), '. Check your profile timezone. Sleep needs recognized asleep stages. [HEALTH-EXCLUDED]')
+        w.fail('Health samples were found, but none could be included for today in your Winner timezone. Samples: steps ', var('StepCount'), ', stairs ', var('FlightCount'), ', sleep ', var('SleepCount'), '. Check your profile timezone. Sleep needs recognized asleep stages. [HEALTH-EXCLUDED]')
     # A fixed output prevents x-success from leaking any health data or configuration.
     w.action('output', WFOutput=string('done'), WFNoOutputSurfaceBehavior='Do Nothing')
     return {

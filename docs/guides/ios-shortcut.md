@@ -7,6 +7,13 @@ Winner now ships a signed, installable **Winner for Life sync.shortcut** in
 The workflow is generated and tested with synthetic samples; native iPhone execution
 has not yet been verified. `assets/shortcuts/manifest.json` records this explicitly.
 
+Release 10 (signed 2026-12-19) makes Sync now faster. Release 9 worked on the owner's iPhone but
+looped over every sample of a 3-day Health query once per server day (yesterday and today) and sent
+both days. Release 10 sends **today only**: one pass over the samples, one POST, and a 2-day Health
+query (enough for last night's sleep, which starts yesterday evening). The server still returns
+both dates, so release 9 keeps working; the shortcut keeps the last one. Trade-off: steps walked
+after the last Sync now of a day are never sent for that day. Not device-tested.
+
 Release 9 (signed 2026-12-18) replaces release 8, which failed at once on the owner's iPhone with
 "The selected location doesn't exist": the default Shortcuts folder does not exist there and Save
 File cannot create it (same as release 1). Proven on that iPhone: a run with input always syncs;
