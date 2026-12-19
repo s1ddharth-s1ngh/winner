@@ -249,7 +249,7 @@ export function createSupabaseRepo(url: string, key: string): Repo {
     },
 
     async sendMessage(conversationId, body, mentions, replyTo) {
-      check(await sb.rpc('chat_send', { p_conversation: conversationId, p_body: body, p_mentions: mentions, p_reply_to: replyTo }))
+      return check(await sb.rpc('chat_send', { p_conversation: conversationId, p_body: body, p_mentions: mentions, p_reply_to: replyTo })) as string
     },
 
     async editMessage(messageId, body, mentions) {

@@ -12,17 +12,24 @@ import { timeAgo } from '../lib/dates'
 
 export default function ChatListScreen() {
   const { user, groups } = useSession()
-  const { chats, people } = useChat()
+  const { chats, people, refresh } = useChat()
   const toast = useToast()
   const navigate = useNavigate()
   const [picking, setPicking] = useState(false)
+  const [opening, setOpening] = useState<string | null>(null)
 
   const mates = [...people.values()].filter((p) => p.id !== user.id).sort((a, b) => a.username.localeCompare(b.username))
+  // The chat list must know a new chat before its screen opens, or that screen cannot find it.
   const start = async (userId: string) => {
+    if (opening) return
+    setOpening(userId)
     try {
-      navigate(`/chat/${await repo.openDirect(userId)}`)
+      const id = await repo.openDirect(userId)
+      await refresh()
+      navigate(`/chat/${id}`)
     } catch (e) {
       toast((e as Error).message, 'error')
+      setOpening(null)
     }
   }
 
@@ -82,11 +89,17 @@ export default function ChatListScreen() {
               <button
                 key={p.id}
                 type="button"
-                onClick={() => (setPicking(false), void start(p.id))}
-                className="flex w-full items-center gap-3 px-4 py-3 text-left text-[15px] font-semibold transition-colors hover:bg-surface-2"
+                disabled={!!opening}
+                aria-busy={opening === p.id}
+                onClick={() => void start(p.id)}
+                className={cx(
+                  'flex w-full items-center gap-3 px-4 py-3 text-left text-[15px] font-semibold transition-[background-color,opacity] hover:bg-surface-2',
+                  opening && opening !== p.id && 'opacity-50',
+                )}
               >
                 <Avatar name={p.username} color={p.avatar_color} src={p.avatar_url} size={36} />
-                {p.username}
+                <span className="flex-1">{p.username}</span>
+                {opening === p.id && <span className="size-5 animate-spin rounded-full border-2 border-brand border-t-transparent" />}
               </button>
             ))}
           </div>

@@ -408,6 +408,7 @@ export function createLocalRepo(): Repo {
       db.messages.push(message)
       setRead(db, conversationId, me(), now)
       saveChat(db, { type: 'message', message, inserted: true })
+      return message.id
     },
 
     async editMessage(messageId, body, mentions) {

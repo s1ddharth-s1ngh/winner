@@ -76,7 +76,8 @@ export interface Repo {
   listMessages(conversationId: string, limit: number): Promise<ChatMessage[]>
   /** Finds or creates the direct chat with a group mate. Returns its id. */
   openDirect(userId: string): Promise<string>
-  sendMessage(conversationId: string, body: string, mentions: string[], replyTo: string | null): Promise<void>
+  /** Returns the new message id. */
+  sendMessage(conversationId: string, body: string, mentions: string[], replyTo: string | null): Promise<string>
   editMessage(messageId: string, body: string, mentions: string[]): Promise<void>
   deleteMessage(messageId: string): Promise<void>
   /** Toggle: adds my reaction, or removes it if already there. */

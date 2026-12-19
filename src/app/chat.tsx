@@ -19,6 +19,8 @@ interface ChatState {
   /** Thread screens hear every chat event here. */
   listen(cb: (e: ChatEvent) => void): () => void
   markRead(id: string, until: string): void
+  /** Reloads the chat list now (no debounce), e.g. right after a new chat was created. */
+  refresh(): Promise<void>
 }
 
 const Ctx = createContext<ChatState | null>(null)
@@ -47,9 +49,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     latest.current = { chats, people, toast }
   })
 
-  const load = useCallback(() => {
-    repo.listChats().then(setChats, () => {})
-  }, [])
+  const refresh = useCallback(() => repo.listChats().then(setChats, () => {}), [])
+  const load = useCallback(() => void refresh(), [refresh])
   // A burst of events (everyone moving their read mark) becomes one reload.
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const reload = useCallback(() => {
@@ -121,5 +122,5 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   )
 
   const unread = chats?.reduce((n, c) => n + c.unread, 0) ?? 0
-  return <Ctx.Provider value={{ chats, unread, people, setOpen, listen, markRead }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ chats, unread, people, setOpen, listen, markRead, refresh }}>{children}</Ctx.Provider>
 }

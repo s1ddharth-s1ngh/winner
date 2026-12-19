@@ -1,5 +1,6 @@
 // Chat message text. A mention is stored in the body as @[name](u:<uuid>) and drawn as a pill.
 // While typing, the composer shows plain "@name"; tags are added only when sending.
+import type { ChatMessage } from './types'
 
 // Ids are uuids on the server; demo friends have ids like "demo-giulia".
 const TAG = /@\[([^\]\n]{1,40})\]\(u:([\w-]{1,64})\)/g
@@ -45,4 +46,38 @@ export function fromTagged(body: string): { text: string; picked: Map<string, st
   const picked = new Map<string, string>()
   for (const m of body.matchAll(TAG)) picked.set(m[1], m[2])
   return { text: plainText(body), picked }
+}
+
+/** A message of mine shown before the server confirms it. `realId` is set once the server id is known. */
+export interface PendingMessage {
+  key: string
+  message: ChatMessage
+  realId?: string
+}
+
+/**
+ * Ties a confirmed message of mine (e.g. from realtime, which can beat the send call) to the oldest
+ * unclaimed copy with the same text, so the two never show at once.
+ */
+export function claimPending(pending: PendingMessage[], m: ChatMessage, me: string): PendingMessage[] {
+  if (m.author_id !== me || pending.some((p) => p.realId === m.id)) return pending
+  const i = pending.findIndex((p) => !p.realId && p.message.conversation_id === m.conversation_id && p.message.body === m.body)
+  return i < 0 ? pending : pending.map((p, j) => (j === i ? { ...p, realId: m.id } : p))
+}
+
+/** The send call returned this copy's id: it wins over a guess made by claimPending. */
+export const resolvePending = (pending: PendingMessage[], key: string, id: string): PendingMessage[] =>
+  pending.map((p) => (p.key === key ? { ...p, realId: id } : p.realId === id ? { ...p, realId: undefined } : p))
+
+/**
+ * Server messages plus the copies still on their way. A confirmed message keeps its copy's key,
+ * so the bubble is not redrawn (no flash, no second animation) when the server answers.
+ */
+export function withPending(messages: ChatMessage[], pending: PendingMessage[]): (ChatMessage & { key: string })[] {
+  const keyOf = new Map(pending.flatMap((p) => (p.realId ? [[p.realId, p.key] as const] : [])))
+  const have = new Set(messages.map((m) => m.id))
+  return [
+    ...messages.map((m) => ({ ...m, key: keyOf.get(m.id) ?? m.id })),
+    ...pending.filter((p) => !p.realId || !have.has(p.realId)).map((p) => ({ ...p.message, key: p.key })),
+  ]
 }

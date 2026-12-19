@@ -21,13 +21,27 @@ const nameOf = (people: Map<string, Profile>, id: string | null) => (id && peopl
 export default function ChatThreadScreen() {
   const { id = '' } = useParams()
   const { user, profile, groups } = useSession()
-  const { chats, people, setOpen, listen, markRead } = useChat()
+  const { chats, people, setOpen, listen, markRead, refresh } = useChat()
   const toast = useToast()
   const chat = chats?.find((c) => c.id === id)
 
+  // A chat missing from the list may be brand new (opened from a link or a notification):
+  // reload the list once before saying it does not exist.
+  const [checked, setChecked] = useState<string | null>(null)
+  useEffect(() => {
+    if (!chats || chat || checked === id) return
+    let alive = true
+    void refresh().finally(() => alive && setChecked(id))
+    return () => {
+      alive = false
+    }
+  }, [chats, chat, checked, id, refresh])
+
   const [limit, setLimit] = useState(PAGE)
   const [messages, setMessages] = useState<ChatMessage[]>()
-  const [pending, setPending] = useState<ChatMessage[]>([])
+  const [pending, setPending] = useState<PendingMessage[]>([])
+  // Messages that arrived while the screen was open: they animate in, the history does not.
+  const [live, setLive] = useState(() => new Set<string>())
   const [reply, setReply] = useState<ChatMessage | null>(null)
   const [editing, setEditing] = useState<ChatMessage | null>(null)
   const [actions, setActions] = useState<ChatMessage | null>(null)
@@ -47,9 +61,13 @@ export default function ChatThreadScreen() {
         if (e.type === 'refresh') return void load()
         const m = e.message
         if (m.conversation_id !== id) return
+        if (e.inserted) {
+          setPending((p) => claimPending(p, m, user.id))
+          setLive((s) => new Set(s).add(m.id))
+        }
         setMessages((ms) => ms && (ms.some((x) => x.id === m.id) ? ms.map((x) => (x.id === m.id ? m : x)) : [...ms, m]))
       }),
-    [listen, load, id],
+    [listen, load, id, user.id],
   )
 
   useEffect(() => {
@@ -71,21 +89,25 @@ export default function ChatThreadScreen() {
   const scroller = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
   const heightBefore = useRef<number | null>(null)
+  // The first fill jumps to the bottom; later messages glide there.
+  const filled = useRef(false)
   useLayoutEffect(() => {
     const el = scroller.current
-    if (!el) return
+    if (!el || !messages) return
     if (heightBefore.current !== null) {
       el.scrollTop += el.scrollHeight - heightBefore.current
       heightBefore.current = null
-    } else if (stick.current) el.scrollTop = el.scrollHeight
+    } else if (stick.current) el.scrollTo({ top: el.scrollHeight, behavior: filled.current ? 'smooth' : 'instant' })
+    filled.current = true
   }, [messages, pending])
 
-  if (chats && !chat)
+  if (chats && !chat && checked === id)
     return (
-      <div className="mx-auto max-w-md px-4 pt-16">
+      <div className="mx-auto max-w-md animate-fade-in px-4 pt-16">
         <EmptyState title="Chat not found" text="It may belong to a group you left." action={<Link to="/chat" className="font-semibold text-brand">Back to chats</Link>} />
       </div>
     )
+  if (!chat) return <ThreadSkeleton />
 
   const isGroup = chat?.kind === 'group'
   const group = groups.find((g) => g.id === chat?.group_id)
