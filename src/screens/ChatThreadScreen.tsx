@@ -4,8 +4,8 @@ import { Link, useParams } from 'react-router'
 import { chatTitle, useChat } from '../app/chat'
 import { useSession } from '../app/session'
 import { useToast } from '../components/toast'
-import { Avatar, EmptyState, IconButton, Sheet, cx } from '../components/ui'
-import { fromTagged, plainText, splitMentions } from '../domain/chat'
+import { Avatar, EmptyState, IconButton, Sheet, Skeleton, cx, rise } from '../components/ui'
+import { claimPending, fromTagged, plainText, resolvePending, splitMentions, withPending, type PendingMessage } from '../domain/chat'
 import type { ChatMessage, Profile } from '../domain/types'
 import { dateIn, relativeDay, timeIn, todayIn } from '../lib/dates'
 import { repo } from '../data/repo'
@@ -90,6 +90,7 @@ export default function ChatThreadScreen() {
   const stick = useRef(true)
   const heightBefore = useRef<number | null>(null)
   // The first fill jumps to the bottom; later messages glide there.
+  const ready = !!chat
   const filled = useRef(false)
   useLayoutEffect(() => {
     const el = scroller.current
@@ -99,7 +100,7 @@ export default function ChatThreadScreen() {
       heightBefore.current = null
     } else if (stick.current) el.scrollTo({ top: el.scrollHeight, behavior: filled.current ? 'smooth' : 'instant' })
     filled.current = true
-  }, [messages, pending])
+  }, [messages, pending, ready])
 
   if (chats && !chat && checked === id)
     return (
@@ -114,7 +115,7 @@ export default function ChatThreadScreen() {
   const title = chat ? chatTitle(chat, groups, people, user.id) : ''
   const other = chat?.kind === 'direct' ? people.get(chat.members.find((m) => m.user_id !== user.id)?.user_id ?? '') : undefined
   const members = (chat?.members ?? []).map((m) => people.get(m.user_id)).filter((p): p is Profile => !!p && p.id !== user.id)
-  const all = [...(messages ?? []), ...pending]
+  const all = withPending(messages ?? [], pending.filter((p) => p.message.conversation_id === id))
   const byId = new Map(all.map((m) => [m.id, m]))
   const today = todayIn(profile.timezone)
   // "Seen" under my last message in a direct chat, once the other person read past it.
@@ -129,8 +130,9 @@ export default function ChatThreadScreen() {
       void load()
       return
     }
+    const key = `sending-${crypto.randomUUID()}`
     const temp: ChatMessage = {
-      id: `sending-${Date.now()}`,
+      id: key,
       conversation_id: id,
       author_id: user.id,
       body,
@@ -143,14 +145,18 @@ export default function ChatThreadScreen() {
       sending: true,
     }
     stick.current = true
-    setPending((p) => [...p, temp])
+    setPending((p) => [...p, { key, message: temp }])
     setReply(null)
+    let realId: string
     try {
-      await repo.sendMessage(id, body, mentions, temp.reply_to)
-      await load()
-    } finally {
-      setPending((p) => p.filter((x) => x !== temp))
+      realId = await repo.sendMessage(id, body, mentions, temp.reply_to)
+    } catch (e) {
+      setPending((p) => p.filter((x) => x.key !== key))
+      throw e
     }
+    // The copy stays until the real message is in the list, then hands it its key: no flash, no double.
+    setPending((p) => resolvePending(p, key, realId))
+    void load()
   }
 
   const react = (m: ChatMessage, emoji: string) => {
@@ -222,6 +228,7 @@ export default function ChatThreadScreen() {
             </button>
           </div>
         )}
+        {!messages && <BubbleSkeletons />}
         {messages && all.length === 0 && <EmptyState title="No messages yet" text={isGroup ? 'Say hi to the group.' : `Say hi to ${title}.`} />}
         {all.map((m, i) => {
           const prev = all[i - 1]
@@ -232,7 +239,7 @@ export default function ChatThreadScreen() {
           const author = m.author_id ? people.get(m.author_id) : undefined
           const quoted = m.reply_to ? byId.get(m.reply_to) : undefined
           return (
-            <div key={m.id}>
+            <div key={m.key}>
               {newDay && <div className="my-3 text-center text-xs font-semibold text-faint">{relativeDay(day, today)}</div>}
               <div className={cx('flex gap-2', mine ? 'justify-end' : 'justify-start', run ? 'mt-0.5' : 'mt-2.5')}>
                 {!mine && isGroup && (run ? <span className="w-7 shrink-0" /> : <Avatar name={author?.username ?? '?'} color={author?.avatar_color ?? 'var(--faint)'} src={author?.avatar_url} size={28} />)}
@@ -243,9 +250,10 @@ export default function ChatThreadScreen() {
                     disabled={m.sending || !!m.deleted_at}
                     onClick={() => setActions(m)}
                     className={cx(
-                      'rounded-[20px] px-3.5 py-2 text-left text-[15px] break-words whitespace-pre-wrap',
-                      mine ? 'bg-brand text-white' : 'bg-surface-2 text-ink ring-1 ring-line',
-                      m.sending && 'opacity-60',
+                      'rounded-[20px] px-3.5 py-2 text-left text-[15px] break-words whitespace-pre-wrap transition-opacity duration-300',
+                      mine ? 'origin-bottom-right bg-brand text-white' : 'origin-bottom-left bg-surface-2 text-ink ring-1 ring-line',
+                      (m.sending || m.key !== m.id || live.has(m.id)) && 'animate-bubble-in',
+                      m.sending && 'opacity-70',
                     )}
                   >
                     {m.reply_to && !m.deleted_at && (
@@ -346,6 +354,36 @@ export default function ChatThreadScreen() {
           </div>
         )}
       </Sheet>
+    </div>
+  )
+}
+
+function BubbleSkeletons() {
+  return (
+    <div className="grid gap-2.5 pt-2" aria-label="Loading messages">
+      {['w-40', 'w-56 justify-self-end', 'w-32', 'w-48 justify-self-end', 'w-60'].map((w, i) => (
+        <div key={i} className={cx('animate-rise', w.includes('end') && 'justify-self-end')} style={rise(i)}>
+          <Skeleton className={cx('h-10 rounded-[20px]', w.split(' ')[0])} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Shown while a chat is being found: same layout as the thread, so nothing jumps when it opens. */
+function ThreadSkeleton() {
+  return (
+    <div className="mx-auto flex h-dvh max-w-md animate-fade-in flex-col" aria-busy="true">
+      <header className="safe-top flex items-center gap-3 border-b border-line px-3 pt-3 pb-3">
+        <Link to="/chat">
+          <IconButton icon={ArrowLeft} label="Back to chats" />
+        </Link>
+        <Skeleton className="size-[38px] rounded-full" />
+        <Skeleton className="h-4 w-32 rounded-full" />
+      </header>
+      <div className="flex-1 overflow-hidden px-3 py-3">
+        <BubbleSkeletons />
+      </div>
     </div>
   )
 }
