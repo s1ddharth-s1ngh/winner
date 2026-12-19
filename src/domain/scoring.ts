@@ -66,9 +66,11 @@ function tierStars(value: number | null, tiers: readonly { min: number; stars: n
 export const stepStars = (steps: number | null) => tierStars(steps, STEP_TIERS)
 export const flightStars = (flights: number | null) => tierStars(flights, FLIGHT_TIERS)
 export const isStudy = (session: Pick<Workout, 'type'>) => session.type === STUDY_TYPE
-export const studyStars = (minutes: number) => Number.isFinite(minutes)
-  ? Math.floor(Math.min(STUDY_BONUS.maxDailyMinutes, Math.max(0, minutes)) / STUDY_BONUS.minutesPerStar)
+const hourlyStars = (minutes: number, bonus: { minutesPerStar: number; maxDailyMinutes: number }) => Number.isFinite(minutes)
+  ? Math.floor(Math.min(bonus.maxDailyMinutes, Math.max(0, minutes)) / bonus.minutesPerStar)
   : 0
+export const studyStars = (minutes: number) => hourlyStars(minutes, STUDY_BONUS)
+export const hobbyStars = (minutes: number) => hourlyStars(minutes, WORKOUT_BONUS)
 
 /** Compare within the goal's sleep day, without turning a late morning into an early bedtime. */
 export function bedtimeStars(minutesOfDay: number, target: string = GOALS.bedtime): number {
@@ -116,7 +118,8 @@ export function scoreDay(date: ISODate, stat: DailyStat | undefined, workouts: W
   const studies = workouts.filter((w) => w.date === date && isStudy(w))
   const studyMinutes = studies.reduce((s, w) => s + w.duration_min, 0)
   const studyBonus = studyStars(studyMinutes)
-  const workoutStars = new Set(dayWorkouts.map((w) => w.type)).size * WORKOUT_BONUS.stars
+  const workoutMinutes = dayWorkouts.reduce((s, w) => s + w.duration_min, 0)
+  const workoutStars = hobbyStars(workoutMinutes)
   return {
     date,
     steps,
@@ -128,7 +131,7 @@ export function scoreDay(date: ISODate, stat: DailyStat | undefined, workouts: W
     napMinutes: stat?.nap_minutes ?? 0,
     totalSleepMinutes: sleep || stat?.nap_minutes ? (sleep?.minutes ?? 0) + (stat?.nap_minutes ?? 0) : null,
     workouts: dayWorkouts.length,
-    workoutMinutes: dayWorkouts.reduce((s, w) => s + w.duration_min, 0),
+    workoutMinutes,
     workoutStars,
     studySessions: studies.length,
     studyMinutes,

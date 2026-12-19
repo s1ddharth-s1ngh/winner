@@ -33,8 +33,8 @@ export const SLEEP_SCORING = {
  */
 export const BEDTIME_DAY_START = '18:00'
 
-/** Each different workout / hobby type logged in a day earns this once, however long or often it was done. */
-export const WORKOUT_BONUS = { stars: 1 } as const
+/** All workout / hobby minutes of a day add up: +1★ per full hour, whatever the activity. */
+export const WORKOUT_BONUS = { minutesPerStar: 60, maxDailyMinutes: 24 * 60 } as const
 
 /** Study is stored as a session, but scored separately from hobbies. */
 export const STUDY_TYPE = 'Study'
@@ -55,7 +55,6 @@ export const LIMITS = { maxSteps: 100_000, maxFlights: 500, maxSleepMinutes: 16 
 export const MAX_STEP_STARS = Math.max(...STEP_TIERS.map((t) => t.stars))
 export const MAX_FLIGHT_STARS = Math.max(...FLIGHT_TIERS.map((t) => t.stars))
 export const MAX_SLEEP_STARS = SLEEP_SCORING.bedtimeMax + SLEEP_SCORING.durationMax
-export const MAX_DAY_STARS = MAX_STEP_STARS + MAX_FLIGHT_STARS + MAX_SLEEP_STARS + WORKOUT_BONUS.stars + STUDY_BONUS.maxDailyMinutes / STUDY_BONUS.minutesPerStar
 
 /** Workout / hobby types for the log. Add or remove freely. */
 export const WORKOUT_TYPES = [

@@ -46,8 +46,9 @@ export default function ScoringSheet({ open, onClose }: { open: boolean; onClose
       </Section>
       <Section i={3} title="Workouts & hobbies">
         <p className="text-[13px] text-muted">
-          <b className="text-ink">+{WORKOUT_BONUS.stars}★ for each different hobby</b> you log in a day. Five different activities = 5★.
-          Duration and repeats do not matter: a 5-hour run and two gym sessions still earn one star each.
+          <b className="text-ink">+1★ per {WORKOUT_BONUS.minutesPerStar} minutes</b> of any workout or hobby each day.
+          5 hours of gym = 5★; 5 hours of gym plus 5 hours of meditation = 10★. All sessions of the day add up
+          before scoring; partial hours do not carry into the next day. Stars are capped at {WORKOUT_BONUS.maxDailyMinutes / WORKOUT_BONUS.minutesPerStar} per day.
         </p>
       </Section>
       <Section i={4} title="Study">

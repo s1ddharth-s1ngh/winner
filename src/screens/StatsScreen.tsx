@@ -408,7 +408,7 @@ function HobbyStats({ days, workouts, span, today }: { days: DayScore[]; workout
       />
       {workouts.length === 0 ? (
         <Card className="mt-3">
-          <EmptyState title="No sessions in this period" text="Log a workout or hobby from the + button. Each different hobby in a day earns +1★." />
+          <EmptyState title="No sessions in this period" text="Log a workout or hobby from the + button. Each hour of hobbies in a day earns +1★." />
         </Card>
       ) : (
         <>

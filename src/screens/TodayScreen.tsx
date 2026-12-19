@@ -396,12 +396,12 @@ function HobbyHero({ day, workouts, today, onAdd }: { day: DayScore; workouts: W
 
       <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-4">
         <p className="text-[13px] text-muted">
-          {day.workoutStars > 0 ? (
+          {day.workoutMinutes > 0 ? (
             <>
-              <b className="text-ink tabular">{day.workoutStars}</b> {day.workoutStars === 1 ? 'hobby' : 'hobbies'} today · <b className="text-hobby-strong">+{day.workoutStars}★</b>
+              <b className="text-ink tabular">{duration(day.workoutMinutes)}</b> today · <b className="text-hobby-strong">+{day.workoutStars}★</b>
             </>
           ) : (
-            `Nothing logged today. Each different hobby = +${WORKOUT_BONUS.stars}★.`
+            `Nothing logged today. +1★ per ${WORKOUT_BONUS.minutesPerStar} minutes.`
           )}
         </p>
         <div className="theme-hobby shrink-0">
@@ -560,7 +560,7 @@ function WorkoutsToday({ workouts }: { workouts: { id: string; type: string; dur
         <Card onClick={openWorkout} className="flex items-center gap-4 p-4">
           <div className="flex-1">
             <p className="text-[15px] font-semibold">Nothing logged today</p>
-            <p className="text-[13px] text-muted">Each different hobby = +{WORKOUT_BONUS.stars}★ for the day</p>
+            <p className="text-[13px] text-muted">+1★ per {WORKOUT_BONUS.minutesPerStar} minutes of any hobby</p>
           </div>
           <ChevronRight className="size-5 text-faint" />
         </Card>

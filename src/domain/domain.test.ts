@@ -88,14 +88,17 @@ describe('step stars', () => {
 describe('hobby stars', () => {
   const session = (type: string, minutes: number, id = type + minutes) => ({ id, user_id: 'u', date: '2026-11-10', type, duration_min: minutes, note: null, created_at: '2026-11-10T10:00:00Z' })
   const score = (ws: ReturnType<typeof session>[]) => buildHistory([], ws, TZ, '2026-11-10', '2026-11-10')[0].workoutStars
-  it('earns 1★ per different hobby in a day', () => {
+  it('earns 1★ per full hour, whatever the hobby', () => {
     expect(score([])).toBe(0)
-    expect(score([session('Meditation', 10), session('Ice bathing', 5), session('Ski', 120), session('Gym', 60), session('Run', 30)])).toBe(5)
+    expect(score([session('Gym', 300)])).toBe(5)
+    expect(score([session('Meditation', 300)])).toBe(5)
+    expect(score([session('Meditation', 300), session('Gym', 300)])).toBe(10)
   })
-  it('ignores how long or how often the same hobby was done', () => {
-    expect(score([session('Gym', 120)])).toBe(1)
-    expect(score([session('Sauna', 300)])).toBe(1)
-    expect(score([session('Gym', 60, 'a'), session('Gym', 90, 'b')])).toBe(1)
+  it('adds up all minutes of the day before rounding down', () => {
+    expect(score([session('Gym', 59)])).toBe(0)
+    expect(score([session('Gym', 30), session('Meditation', 30)])).toBe(1)
+    expect(score([session('Gym', 60, 'a'), session('Gym', 90, 'b')])).toBe(2)
+    expect(score([session('Gym', 600, 'a'), session('Run', 600, 'b'), session('Ski', 600, 'c')])).toBe(24)
   })
   it('does not count study', () => {
     expect(score([session('Study', 240)])).toBe(0)

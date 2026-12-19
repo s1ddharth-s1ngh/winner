@@ -144,7 +144,7 @@ export default function WorkoutSheet({ open, onClose, onSaved, study = false }: 
         </label>
 
         <p className="mt-3 flex items-center gap-2 text-[13px] text-muted">
-          {study ? <>+1★ per {STUDY_BONUS.minutesPerStar} minutes studied. Sessions on the same day add up; partial hours stay in your time total.</> : <><Chip tone="hobby">+{WORKOUT_BONUS.stars}★</Chip> for each different hobby in a day, however long it takes.</>}
+          {study ? <>+1★ per {STUDY_BONUS.minutesPerStar} minutes studied. Sessions on the same day add up; partial hours stay in your time total.</> : <><Chip tone="hobby">+1★</Chip> per {WORKOUT_BONUS.minutesPerStar} minutes. All hobbies on the same day add up.</>}
         </p>
         {error && <p className="mt-4 rounded-[20px] bg-danger-soft px-4 py-3 text-sm font-medium text-danger">{error}</p>}
         <Button type="submit" loading={busy} className="mt-5 w-full">
