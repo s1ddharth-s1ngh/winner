@@ -51,9 +51,11 @@ export default function ChatThreadScreen() {
     () => repo.listMessages(id, limit).then(setMessages, (e: Error) => toast(e.message, 'error')),
     [id, limit, toast],
   )
+  // Wait until the chat is found: messages of an unknown chat would only fail.
+  const ready = !!chat
   useEffect(() => {
-    void load()
-  }, [load])
+    if (ready) void load()
+  }, [load, ready])
 
   useEffect(
     () =>
@@ -90,7 +92,6 @@ export default function ChatThreadScreen() {
   const stick = useRef(true)
   const heightBefore = useRef<number | null>(null)
   // The first fill jumps to the bottom; later messages glide there.
-  const ready = !!chat
   const filled = useRef(false)
   useLayoutEffect(() => {
     const el = scroller.current
