@@ -19,6 +19,9 @@ Come funziona: un trigger sul database (`chat_messages`, migrazione `20261219120
 
 ## Setup una volta sola (owner)
 
+Stato: passi 1–3 fatti il 2026-12-19 (migrazione applicata, segreti VAPID impostati, funzione pubblicata).
+Il sito usa la nuova chiave dopo il prossimo push su `main`. Il passo 4 (Firebase) non è fatto.
+
 ### 1. Database
 
 ```bash
@@ -42,8 +45,8 @@ npx supabase secrets set VAPID_PUBLIC_KEY=<public> VAPID_PRIVATE_KEY=<private> V
 La chiave **pubblica** serve anche all'app:
 
 - in `.env` (per l'APK e il dev server): `VITE_VAPID_PUBLIC_KEY=<public>`
-- per il sito su GitHub Pages: GitHub → repository → **Settings → Secrets and variables → Actions → Variables** →
-  **New repository variable** `VAPID_PUBLIC_KEY` = `<public>`, poi ripubblica il sito.
+- per il sito su GitHub Pages: `VITE_VAPID_PUBLIC_KEY` in `.github/workflows/deploy.yml` (è pubblica, come la
+  chiave publishable di Supabase), poi ripubblica il sito.
 
 Se un giorno cambi le chiavi, ognuno deve spegnere e riaccendere l'interruttore (l'app lo rifà anche da sola all'apertura).
 

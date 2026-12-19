@@ -26,8 +26,8 @@ jobs:
       VITE_SUPABASE_URL: https://polaqebdiwycachxrdpb.supabase.co
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_n3SmpM53RBno2D7HoJ3OdA_cBojTLWN
       VITE_APPLE_HEALTH_SHORTCUT_URL: ${{ vars.APPLE_HEALTH_SHORTCUT_URL }}
-      # Public Web Push key for chat notifications (docs/guides/notifications.md). Empty = closed-app pushes off.
-      VITE_VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
+      # Public Web Push key for chat notifications (docs/guides/notifications.md); the private one is a Supabase secret.
+      VITE_VAPID_PUBLIC_KEY: BLS1eHk0l7QBmleMKqGnZGIrz-rVI7qEh_vHmlkW4GvhzBCfaRiMbuoOIBYiDGX9anOyETA2-womFODRaEraOVc
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
