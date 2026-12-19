@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router'
 import { useToast } from '../components/toast'
 import { repo } from '../data/repo'
 import { plainText } from '../domain/chat'
-import { CHAT_CHANNEL, closedAppPush, refreshPushDevice } from '../native/pushNotifications'
+import { CHAT_CHANNEL, pushRegistered, refreshPushDevice } from '../native/pushNotifications'
 import type { ChatEvent, ChatSummary, Group, Profile } from '../domain/types'
 import { getPrefs } from './inbox'
 import { useSession } from './session'
@@ -97,13 +97,14 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       if (!getPrefs().system) return
       // Android: the server already pushes through Firebase when that is set up; otherwise the app alerts while alive.
       if (Capacitor.getPlatform() === 'android') {
-        if (!closedAppPush())
+        if (!pushRegistered())
           void LocalNotifications.schedule({
             notifications: [{ id: hashId(m.conversation_id), title: name, body: text, channelId: CHAT_CHANNEL, smallIcon: 'ic_study_star', extra: { path: `chat/${m.conversation_id}` } }],
           }).catch(() => {})
         return
       }
-      if ('Notification' in window && Notification.permission === 'granted')
+      // The service worker already shows the server's push: a second one would buzz twice.
+      if (!pushRegistered() && 'Notification' in window && Notification.permission === 'granted')
         void navigator.serviceWorker?.ready.then((reg) =>
           reg.showNotification(name, { body: text, icon: `${import.meta.env.BASE_URL}pwa-192x192.png`, tag: `chat-${m.conversation_id}` }),
         )
@@ -124,16 +125,22 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   // Keep this device registered for closed-app pushes, and open the chat when a notification is tapped.
   const navigate = useNavigate()
+  const go = useRef(navigate)
+  useEffect(() => {
+    go.current = navigate
+  })
   useEffect(() => {
     if (getPrefs().system) void refreshPushDevice().catch(() => {})
+  }, [user.id])
+  useEffect(() => {
     if (Capacitor.getPlatform() !== 'android') return
-    const open = (path: unknown) => typeof path === 'string' && path.startsWith('chat/') && navigate(`/${path}`)
+    const open = (path: unknown) => typeof path === 'string' && path.startsWith('chat/') && go.current(`/${path}`)
     const handles = [
       PushNotifications.addListener('pushNotificationActionPerformed', (a) => open(a.notification.data?.path)),
       LocalNotifications.addListener('localNotificationActionPerformed', (a) => open(a.notification.extra?.path)),
     ]
     return () => handles.forEach((h) => void h.then((x) => x.remove()))
-  }, [user.id, navigate])
+  }, [])
 
   const setOpen = useCallback((id: string | null) => {
     open.current = id

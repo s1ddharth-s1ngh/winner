@@ -25,6 +25,9 @@ export function closedAppPush(): boolean {
   return !!VAPID && 'PushManager' in window && 'serviceWorker' in navigator
 }
 
+/** This device gets the server's pushes, so the app must not show its own copy. */
+export const pushRegistered = () => closedAppPush() && !!localStorage.getItem(DEVICE_KEY)
+
 const fromBase64Url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
 
 async function webDevice() {

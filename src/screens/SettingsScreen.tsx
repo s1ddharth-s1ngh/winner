@@ -523,11 +523,11 @@ function Notifications() {
       <Card className="animate-rise divide-y divide-line">
         <Row title="Passed in today's steps" text="When a friend moves above you" right={<Toggle label="Steps overtakes" checked={prefs.steps} onChange={(v) => setPrefs({ ...prefs, steps: v })} />} />
         <Row title="Passed in the overall ranking" text="Steps + stairs + sleep + hobby + study stars" right={<Toggle label="Overall overtakes" checked={prefs.overall} onChange={(v) => setPrefs({ ...prefs, overall: v })} />} />
-        {supported && (
+        {(supported || ios) && (
           <Row
             title="Phone notifications"
             text={hint}
-            right={busy ? <span className="size-5 animate-spin rounded-full border-2 border-brand border-t-transparent" /> : <Toggle label="Phone notifications" checked={prefs.system} onChange={(v) => void toggleSystem(v)} />}
+            right={busy ? <span className="size-5 animate-spin rounded-full border-2 border-brand border-t-transparent" /> : supported && <Toggle label="Phone notifications" checked={prefs.system} onChange={(v) => void toggleSystem(v)} />}
           />
         )}
       </Card>
