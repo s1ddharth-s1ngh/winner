@@ -18,8 +18,13 @@ const RUN_MS = 5 * 60_000
 
 const nameOf = (people: Map<string, Profile>, id: string | null) => (id && people.get(id)?.username) || 'Someone'
 
+// A new id (e.g. a notification tapped while another chat is open) starts a fresh screen.
 export default function ChatThreadScreen() {
   const { id = '' } = useParams()
+  return <Thread key={id} id={id} />
+}
+
+function Thread({ id }: { id: string }) {
   const { user, profile, groups } = useSession()
   const { chats, people, setOpen, listen, markRead, refresh } = useChat()
   const toast = useToast()

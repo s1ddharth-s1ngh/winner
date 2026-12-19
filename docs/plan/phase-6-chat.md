@@ -17,6 +17,12 @@ Ported from Telebi's chat module (2026-11-19), cut down for a small group of fri
       chat already open). With the tab hidden, a system notification if enabled in Settings.
 - [x] Chat screens are lazy-loaded.
 
+- [x] Push with the app closed (2026-12-19): Web Push for the iPhone Home Screen app and browsers, FCM for the
+      Android APK. Trigger on `chat_messages` → edge function `chat-push`. Same rules as the toasts.
+      Setup and owner steps: `docs/guides/notifications.md`. Not yet tested on a real phone.
+- [x] Opening a new direct chat waits for the chat list, with a skeleton (no "Chat not found" flash). A sent
+      message keeps one bubble from optimistic copy to confirmed (`withPending` in `src/domain/chat.ts`).
+
 ## Where
 
 - DB: `supabase/migrations/20261119002331_chat.sql`. Tables are read through RLS and written only by
@@ -29,7 +35,6 @@ Ported from Telebi's chat module (2026-11-19), cut down for a small group of fri
 ## Not done (on purpose)
 
 - Named or private channels, group DMs, chats attached to workouts, "urgent" flag, "For you" tab.
-- Push notifications when the app is closed (same blocker as phase 4).
 - Demo friends do not write messages.
 
 ## Owner steps

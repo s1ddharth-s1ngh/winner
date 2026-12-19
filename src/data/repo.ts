@@ -22,6 +22,14 @@ export interface AuthUser {
 }
 
 export type ProfileInput = Partial<Pick<Profile, 'username' | 'avatar_color' | 'avatar_url' | 'cover_color' | 'cover_url' | 'timezone' | 'bedtime_goal' | 'sleep_goal_minutes'>>
+/** Web Push subscription (endpoint + keys) or Android FCM token (endpoint only). */
+export interface PushDevice {
+  kind: 'web' | 'fcm'
+  endpoint: string
+  p256dh: string | null
+  auth: string | null
+}
+
 export type WorkoutInput = Pick<Workout, 'date' | 'type' | 'duration_min' | 'note'> & { id?: string }
 
 /** Everything the UI needs from a backend. Screens never talk to a backend directly. */
@@ -86,6 +94,10 @@ export interface Repo {
   markRead(conversationId: string, until: string): Promise<void>
   /** Chat changes only (separate from `subscribe`, so a message does not reload every screen). */
   subscribeChat(cb: (e: ChatEvent) => void): () => void
+
+  /** Saves this device for closed-app chat notifications (a device moves to whoever signs in on it). */
+  savePushDevice(device: PushDevice): Promise<void>
+  removePushDevice(endpoint: string): Promise<void>
 
   /** Demo-only helpers (local backend). */
   demo?: {

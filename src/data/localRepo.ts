@@ -454,6 +454,10 @@ export function createLocalRepo(): Repo {
       return () => chatListeners.delete(cb)
     },
 
+    // No server in the demo: nothing can push to a closed app.
+    async savePushDevice() {},
+    async removePushDevice() {},
+
     demo: {
       async fillMyHistory(days) {
         const db = load()

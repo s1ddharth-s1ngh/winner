@@ -26,3 +26,6 @@ supabase/.branches
 .playwright-mcp
 android/.kotlin
 shots/
+
+# Firebase config for Android pushes: each builder adds their own (docs/guides/notifications.md).
+android/app/google-services.json

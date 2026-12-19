@@ -39,6 +39,10 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- Chat pushes from Firebase (used only when google-services.json is present). -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_study_star" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="chat" />
     </application>
 
     <!-- Permissions -->

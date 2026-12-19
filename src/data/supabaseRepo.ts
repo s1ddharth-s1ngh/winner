@@ -268,6 +268,14 @@ export function createSupabaseRepo(url: string, key: string): Repo {
       check(await sb.rpc('chat_mark_read', { p_conversation: conversationId, p_until: until }))
     },
 
+    async savePushDevice(d) {
+      check(await sb.rpc('push_subscribe', { p_kind: d.kind, p_endpoint: d.endpoint, p_p256dh: d.p256dh, p_auth: d.auth }))
+    },
+
+    async removePushDevice(endpoint) {
+      check(await sb.rpc('push_unsubscribe', { p_endpoint: endpoint }))
+    },
+
     // RLS applies to realtime too: each client only gets rows of its own chats.
     subscribeChat(cb) {
       const channel = sb

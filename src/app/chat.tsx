@@ -1,9 +1,14 @@
 // Chat state shared by the whole signed-in app: the chat list with unread counts, the people
 // I can talk to, one realtime subscription, and the new-message toasts.
+import { Capacitor } from '@capacitor/core'
+import { LocalNotifications } from '@capacitor/local-notifications'
+import { PushNotifications } from '@capacitor/push-notifications'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router'
 import { useToast } from '../components/toast'
 import { repo } from '../data/repo'
 import { plainText } from '../domain/chat'
+import { CHAT_CHANNEL, closedAppPush, refreshPushDevice } from '../native/pushNotifications'
 import type { ChatEvent, ChatSummary, Group, Profile } from '../domain/types'
 import { getPrefs } from './inbox'
 import { useSession } from './session'
@@ -36,6 +41,9 @@ export function chatTitle(chat: ChatSummary, groups: Group[], people: Map<string
   const other = chat.members.find((m) => m.user_id !== me)
   return (other && people.get(other.user_id)?.username) ?? 'Former member'
 }
+
+// One Android notification per chat: a new message replaces the previous one.
+const hashId = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7) & 0x7fffffff
 
 export function ChatProvider({ children }: { children: ReactNode }) {
   const { user, groups } = useSession()
@@ -86,7 +94,16 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       const name = (m.author_id && people.get(m.author_id)?.username) || 'Someone'
       const text = plainText(m.body).slice(0, 80)
       if (visible) return toast(`${name}: ${text}`, 'chat')
-      if (getPrefs().system && 'Notification' in window && Notification.permission === 'granted')
+      if (!getPrefs().system) return
+      // Android: the server already pushes through Firebase when that is set up; otherwise the app alerts while alive.
+      if (Capacitor.getPlatform() === 'android') {
+        if (!closedAppPush())
+          void LocalNotifications.schedule({
+            notifications: [{ id: hashId(m.conversation_id), title: name, body: text, channelId: CHAT_CHANNEL, smallIcon: 'ic_study_star', extra: { path: `chat/${m.conversation_id}` } }],
+          }).catch(() => {})
+        return
+      }
+      if ('Notification' in window && Notification.permission === 'granted')
         void navigator.serviceWorker?.ready.then((reg) =>
           reg.showNotification(name, { body: text, icon: `${import.meta.env.BASE_URL}pwa-192x192.png`, tag: `chat-${m.conversation_id}` }),
         )
@@ -104,6 +121,19 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       clearTimeout(timer.current)
     }
   }, [user.id, load, reload])
+
+  // Keep this device registered for closed-app pushes, and open the chat when a notification is tapped.
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (getPrefs().system) void refreshPushDevice().catch(() => {})
+    if (Capacitor.getPlatform() !== 'android') return
+    const open = (path: unknown) => typeof path === 'string' && path.startsWith('chat/') && navigate(`/${path}`)
+    const handles = [
+      PushNotifications.addListener('pushNotificationActionPerformed', (a) => open(a.notification.data?.path)),
+      LocalNotifications.addListener('localNotificationActionPerformed', (a) => open(a.notification.extra?.path)),
+    ]
+    return () => handles.forEach((h) => void h.then((x) => x.remove()))
+  }, [user.id, navigate])
 
   const setOpen = useCallback((id: string | null) => {
     open.current = id

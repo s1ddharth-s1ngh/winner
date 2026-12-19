@@ -29,7 +29,7 @@ export default defineConfig({
       },
       // Shortcut installation must download the signed file, even after the PWA
       // starts controlling navigation under the GitHub Pages subdirectory.
-      workbox: { importScripts: ['study-notifications.js'], navigateFallbackDenylist: [/^\/functions\//, /\/shortcuts\//] },
+      workbox: { importScripts: ['study-notifications.js', 'push-notifications.js'], navigateFallbackDenylist: [/^\/functions\//, /\/shortcuts\//] },
     }),
   ],
   test: { environment: 'node' },

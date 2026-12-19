@@ -15,7 +15,8 @@ Tasks:
 - [x] `src/domain/overtakes.ts` + tests: diff two rankings → overtake events, daily cap
 - [x] Inbox screen + unread badge on the bell
 - [x] Settings toggles (steps / overall / phone notifications)
-- [ ] Push backend (todo once Supabase exists). Design (documented here, implemented once Supabase exists):
+- [x] Push backend for chat messages (`docs/guides/notifications.md`). Overtakes still notify only while the app runs.
+- [ ] Push for overtakes, same pipeline. Design (documented here, implemented once Supabase exists):
   - table `push_subscriptions(user_id, endpoint, p256dh, auth)`
   - DB trigger on `daily_stats` → edge function `notify-overtakes` → `web-push` with VAPID keys
     stored as Supabase secrets

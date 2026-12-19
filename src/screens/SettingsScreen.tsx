@@ -24,6 +24,7 @@ import { repo } from '../data/repo'
 import { timeAgo } from '../lib/dates'
 import { formatNumber } from '../lib/format'
 import { backgroundUploadWanted, connectHealth, disableBackgroundUpload, enableBackgroundUpload, healthStatus, isAndroidApp, isIOS, lastHealthSync, openHealthSettings, syncHealth } from '../native/health'
+import { closedAppPush, disableNotifications, enableNotifications, notificationsSupported } from '../native/pushNotifications'
 import { noStepCounter, StepCounter, type StepCounterState } from '../native/stepCounter'
 import { stepTextSize, TEXT_SIZES, TextSize, type TextSizeState } from '../native/textSize'
 import AppleHealthCard from './AppleHealthCard'
@@ -55,7 +56,7 @@ export default function SettingsScreen() {
           <Row title={APP.name} text={`Version ${__APP_VERSION__} · ${repo.kind === 'local' ? 'demo mode' : 'connected'}`} />
         </Card>
 
-        <Button variant="secondary" icon={LogOut} onClick={() => void repo.signOut()} className="mt-6 w-full">
+        <Button variant="secondary" icon={LogOut} onClick={() => void disableNotifications().finally(() => repo.signOut())} className="mt-6 w-full">
           Sign out
         </Button>
       </div>
@@ -486,15 +487,35 @@ function AndroidCard() {
 function Notifications() {
   const [prefs, setPrefs] = usePrefs()
   const toast = useToast()
-  const supported = 'Notification' in window
+  const supported = notificationsSupported()
+  const closed = closedAppPush()
+  const [busy, setBusy] = useState(false)
 
   const toggleSystem = async (on: boolean) => {
-    if (on && Notification.permission !== 'granted') {
-      const p = await Notification.requestPermission()
-      if (p !== 'granted') return toast('Notifications are blocked for this app', 'error')
+    if (!on) {
+      setPrefs({ ...prefs, system: false })
+      return void disableNotifications()
     }
-    setPrefs({ ...prefs, system: on })
+    setBusy(true)
+    try {
+      if (!(await enableNotifications())) return toast('Notifications are blocked for this app. Allow them in the phone settings.', 'error')
+      setPrefs({ ...prefs, system: true })
+      toast(closed ? 'Notifications on. Messages arrive even with the app closed.' : 'Notifications on.')
+    } catch {
+      // Permission given, but the server could not be reached: alerts still work while the app is open.
+      setPrefs({ ...prefs, system: true })
+      toast('Notifications on, but only while the app is open. Try again later for closed-app alerts.', 'error')
+    } finally {
+      setBusy(false)
+    }
   }
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent)
+  const standalone = matchMedia('(display-mode: standalone)').matches
+  const hint = ios && !standalone
+    ? 'On iPhone, add the app to the Home Screen first (Share → Add to Home Screen).'
+    : closed
+      ? 'Chat messages and mentions, even when the app is closed.'
+      : 'Chat messages and mentions while the app is open or in the background.'
 
   return (
     <>
@@ -505,8 +526,8 @@ function Notifications() {
         {supported && (
           <Row
             title="Phone notifications"
-            text="On iPhone, add the app to the Home Screen first."
-            right={<Toggle label="Phone notifications" checked={prefs.system} onChange={(v) => void toggleSystem(v)} />}
+            text={hint}
+            right={busy ? <span className="size-5 animate-spin rounded-full border-2 border-brand border-t-transparent" /> : <Toggle label="Phone notifications" checked={prefs.system} onChange={(v) => void toggleSystem(v)} />}
           />
         )}
       </Card>
