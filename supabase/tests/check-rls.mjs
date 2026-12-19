@@ -309,5 +309,30 @@ for (const minutes of [-1, 961]) {
   check(`invalid nap duration ${minutes} rejected`, !!err)
 }
 
+// --- Push subscriptions ---------------------------------------------------------------------------
+const subscribe = (uid, endpoint, kind = 'web') =>
+  as(uid, () => q(`select public.push_subscribe($1, $2, $3, $4)`, [kind, endpoint, kind === 'web' ? 'p' : null, kind === 'web' ? 'a' : null]))
+await subscribe(A, 'https://push.example/a')
+await subscribe(B, 'fcm-token-b', 'fcm')
+check('push: own device readable', (await as(A, () => q(`select * from public.push_subscriptions`))).rows.length === 1)
+check('push: no direct writes', !!(await fails_(() => as(A, () => q(`insert into public.push_subscriptions (user_id, kind, endpoint) values ($1, 'fcm', 'x')`, [A])))))
+check('push: web device needs keys', !!(await fails_(() => as(C, () => q(`select public.push_subscribe('web', 'https://push.example/c')`)))))
+check('push: other users devices hidden', (await as(C, () => q(`select * from public.push_subscriptions`))).rows.length === 0)
+const recipients = async (id) => (await q(`select public.push_recipients($1) as u`, [id])).rows.map((r) => r.u).sort()
+const pd = await send(A, dm, 'push me')
+check('push: direct message goes to the other person, not the author', JSON.stringify(await recipients(pd)) === JSON.stringify([B]))
+check('push: plain group message goes to nobody', (await recipients(await send(A, groupChat, 'hello all'))).length === 0)
+check('push: nothing for someone who left the group', (await recipients(await send(A, groupChat, 'hey', [B]))).length === 0)
+await as(B, () => q(`select * from public.join_group($1)`, [code]))
+check('push: group mention goes to the mentioned person', JSON.stringify(await recipients(await send(A, groupChat, 'hey', [B]))) === JSON.stringify([B]))
+check('push: own message never pushed back', (await recipients(await send(B, dm, 'reply'))).length === 1)
+await subscribe(C, 'https://push.example/a') // same browser, another account
+check('push: a device moves to the account that signed in', (await q(`select user_id from public.push_subscriptions where endpoint = 'https://push.example/a'`)).rows[0].user_id === C)
+await as(A, () => q(`select public.push_unsubscribe('fcm-token-b')`))
+check('push: cannot remove another user device', (await q(`select 1 from public.push_subscriptions where endpoint = 'fcm-token-b'`)).rows.length === 1)
+await as(B, () => q(`select public.push_unsubscribe('fcm-token-b')`))
+check('push: remove own device', (await q(`select 1 from public.push_subscriptions where endpoint = 'fcm-token-b'`)).rows.length === 0)
+check('push: secret hidden from users', !!(await fails_(() => as(A, () => q(`select public.push_secret()`)))))
+
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED')
 process.exit(fails ? 1 : 0)
