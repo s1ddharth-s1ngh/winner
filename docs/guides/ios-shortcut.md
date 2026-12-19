@@ -7,6 +7,25 @@ Winner now ships a signed, installable **Winner for Life sync.shortcut** in
 The workflow is generated and tested with synthetic samples; native iPhone execution
 has not yet been verified. `assets/shortcuts/manifest.json` records this explicitly.
 
+Release 12 (signed 2026-12-19) fixes the step count and removes the key paste.
+- Steps and stairs: release 11 sent the single source with the largest day total, so with an
+  iPhone and a Watch it stayed below Health (7645 sent while Health showed more on 2026-12-19;
+  delivery itself worked). Now, per clock hour, the source with the most counts, and the hours
+  add up: the iPhone fills the hours the Watch missed, as Health's merge does.
+  Health's own "Group By Day" sum would match exactly and be faster, but its wire format is not
+  documented anywhere we could read, so it is not guessed.
+- Personal shortcut: Settings → Apple Health → "Create install link" creates the automatic sync
+  key and copies `functions/v1/apple-shortcut/Winner%20for%20Life%20sync.shortcut?key=…`.
+  The `apple-shortcut` function checks the key (label `Apple Health automatic`), fills it into the
+  generated template (`supabase/functions/apple-shortcut/template.ts`, no import question) and
+  signs it with Shortcuty on every request. The key therefore reaches Shortcuty and appears in the
+  link; the owner accepted this for a private app of a few friends. Deploy:
+  `npx supabase functions deploy apple-shortcut --project-ref polaqebdiwycachxrdpb --no-verify-jwt`.
+- The published file keeps the import question as a fallback ("The link shows an error?").
+- Automations cannot be created by a link, and Home Screen web apps are not in the App trigger
+  list (third-party reports; not verified on device): the card lists the screens to tap instead.
+Not device-tested: the personal file opened from Safari, the hourly merge against Health.
+
 Release 11 (signed 2026-12-19) adds automatic sync without files. The shortcut has one import
 question ("Paste your automatic sync key") that fills its first Text action; the published file
 leaves it empty, so it stays credential-free. Runs with input (Sync now) use the input as before;

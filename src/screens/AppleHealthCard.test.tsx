@@ -1,17 +1,17 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ApiToken } from '../domain/types'
 
-vi.mock('../app/hooks', () => ({ useLive: () => ({ data: [], loading: false, error: null }) }))
+const live = vi.hoisted(() => ({ tokens: [] as ApiToken[] }))
+vi.mock('../app/hooks', () => ({ useLive: () => ({ data: live.tokens, loading: false, error: null }) }))
 vi.mock('../app/session', () => ({ useSession: () => ({ user: { id: 'u1' }, profile: { timezone: 'Europe/Rome' } }) }))
 vi.mock('../components/toast', () => ({ useToast: () => () => {} }))
 vi.mock('../data/repo', () => ({ repo: { kind: 'supabase' } }))
 vi.mock('../native/health', () => ({ isIOS: () => true }))
 
-const icloud = `https://www.icloud.com/shortcuts/${'a'.repeat(32)}`
-
-async function render({ standalone, shared }: { standalone: boolean; shared?: string }) {
+async function render({ standalone, tokens = [] }: { standalone: boolean; tokens?: ApiToken[] }) {
   vi.resetModules()
-  vi.stubEnv('VITE_APPLE_HEALTH_SHORTCUT_URL', shared ?? '')
+  live.tokens = tokens
   vi.stubGlobal('navigator', { standalone })
   vi.stubGlobal('window', { matchMedia: () => ({ matches: standalone }), location: { origin: 'https://winner.test', href: 'https://winner.test/' } })
   vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} })
@@ -21,20 +21,23 @@ async function render({ standalone, shared }: { standalone: boolean; shared?: st
 
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs() })
 
-describe('Apple Health card install step', () => {
-  it('Home Screen app without an iCloud link offers to copy the address, never a link to the file', async () => {
-    const html = await render({ standalone: true })
-    expect(html).toContain('Copy install link')
-    expect(html).not.toMatch(/href="[^"]*\.shortcut/)
-    expect(html).not.toContain('Add Winner shortcut')
+describe('Apple Health card', () => {
+  it('offers the personal install link and the automation steps from the start', async () => {
+    for (const standalone of [true, false]) {
+      const html = await render({ standalone })
+      expect(html).toContain('Set up Apple Health')
+      expect(html).toContain('Create install link')
+      expect(html).toContain('href="shortcuts://"')
+      expect(html).toContain('Sync now')
+      // A Home Screen app must never link to a .shortcut file: iOS shows a black preview with no exit.
+      expect(html).not.toMatch(/href="[^"]*\.shortcut/)
+      expect(html).not.toContain('Try connection')
+    }
   })
-  it('Home Screen app with an iCloud link gets a real link to it', async () => {
-    const html = await render({ standalone: true, shared: icloud })
-    expect(html).toContain(`<a href="${icloud}"`)
-    expect(html).not.toContain('Copy install link')
-  })
-  it('Safari tab without an iCloud link downloads the signed file with a plain link', async () => {
-    const html = await render({ standalone: false })
-    expect(html).toMatch(/<a href="\/shortcuts\/Winner%20for%20Life%20sync\.shortcut\?v=\d+"/)
+  it('keeps Sync now first and automatic sync folded once data arrives', async () => {
+    const html = await render({ standalone: true, tokens: [{ id: 't', label: 'Apple Health', created_at: '2026-12-19T10:00:00Z', last_used_at: '2026-12-19T11:00:00Z' }] })
+    expect(html).toContain('Connected')
+    expect(html.indexOf('Sync now')).toBeLessThan(html.indexOf('Automatic sync'))
+    expect(html).not.toContain('Set up Apple Health')
   })
 })

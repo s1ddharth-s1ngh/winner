@@ -13,10 +13,11 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 ENDPOINT = 'https://polaqebdiwycachxrdpb.supabase.co/functions/v1/ingest-health'
 NAME = 'Winner for Life sync'
-RELEASE = 11
+RELEASE = 12
 # On the owner's iPhone Get File never read a saved configuration back (releases 5-8), so nothing is stored in
 # files. Winner passes the configuration as input on every Sync now. Runs without input (automations, the
 # shortcut's own icon) use the key pasted into the setup question when the shortcut is added.
+KEY_PLACEHOLDER = 'WINNER_PERSONAL_KEY_PLACEHOLDER'
 KEY_QUESTION = 'Paste your automatic sync key from Winner (Settings, Apple Health, Automatic sync). Leave empty to sync only from Winner.'
 
 # Text/date fields serialize variable references as WFTextTokenString. Variable
@@ -171,18 +172,18 @@ class Workflow:
             ]}, 'WFSerializationType': 'WFContentPredicateTableTemplate',
         }, WFContentItemSortProperty='Start Date', WFContentItemSortOrder='Oldest First', WFContentItemLimitEnabled=False)
 
-    def source_sum(self, source, amount, totals='SourceTotals'):
+    def source_sum(self, bucket, source, amount, totals='SourceTotals'):
         # Health can return an empty Source; an empty dictionary key aborts the whole run
         # ("No key was provided"). Group such samples under one fallback name instead.
         self.set('SourceName', source)
         with self.condition(var('SourceName'), 101):
             self.set('SourceName', 'Unknown')
-        source = var('SourceName')
-        self.set('PreviousTotal', self.get(var(totals), source))
+        key = self.set('BucketKey', self.action('gettext', WFTextActionText=string(bucket, ' ', var('SourceName'))))
+        self.set('PreviousTotal', self.get(var(totals), key))
         with self.condition(var('PreviousTotal'), 101):
             self.set('PreviousTotal', 0)
         self.set('SourceTotal', self.math(var('PreviousTotal'), '+', amount))
-        self.set(totals, self.action('setvalueforkey', WFDictionary=var(totals), WFDictionaryKey=source, WFDictionaryValue=var('SourceTotal')))
+        self.set(totals, self.action('setvalueforkey', WFDictionary=var(totals), WFDictionaryKey=key, WFDictionaryValue=var('SourceTotal')))
 
     @contextmanager
     def within_day(self, seconds):
@@ -206,12 +207,13 @@ class Workflow:
                     self.set('BestEnd', var('SessionEnd'))
 
 
-def build():
+def build(key=''):
+    """`key`: the published file leaves it empty and asks for it on import; the personal file has it filled in."""
     w = Workflow()
     w.action('comment', WFCommentActionText=f'Winner for Life — shortcut release {RELEASE}. Sync from Winner with Sync now, or paste your automatic sync key when adding this shortcut so automations can run it. Reads steps, stairs and sleep from Health and sends daily totals only to your Winner account. No Health data is written. The key stays inside this shortcut: do not share the shortcut after adding it. Source: github.com/s1ddharth-s1ngh/winner')
     # Filled by the import question; never set in the published file. Must stay a plain Text action.
     key_index = len(w.actions)
-    w.set('StoredKey', w.action('gettext', WFTextActionText=''))
+    w.set('StoredKey', w.action('gettext', WFTextActionText=key))
     with w.condition(ref({'Type': 'ExtensionInput'})) as group:
         w.set('Configuration', w.action('detect.dictionary', WFInput=ref({'Type': 'ExtensionInput'})))
         with w.condition(w.get(var('Configuration'), 'version'), 5, 1, numeric=True):
@@ -261,19 +263,29 @@ def build():
     with w.condition(var('DayEnd'), 0, var('DayStart'), numeric=True):
         w.fail('Winner returned an invalid sync window. No activity was sent. [SYNC-DATES]')
     w.set('HasData', 0)
+    # Health merges iPhone and Watch: when one was off (Watch charging), the other's steps count. Per clock hour
+    # keep the source with the most, then add the hours, instead of the single largest source of the whole day.
+    # shortcut: the repeated hour of a daylight-saving change counts once; Health's own merge is finer.
     for field, samples in [('Steps', 'StepSamples'), ('Flights', 'FlightSamples')]:
         w.set(field, '')
         w.set('SourceTotals', w.dictionary())
-        w.set('LargestTotal', 0)
+        w.set('HourBest', w.dictionary())
+        w.set('Merged', 0)
         with w.each(var(samples)) as sample:
-            start = w.epoch(w.detail(sample, 'Start Date'))
+            w.set('SampleStart', w.detail(sample, 'Start Date'))
+            start = w.epoch(var('SampleStart'))
             with w.within_day(start):
+                w.set('Hour', w.action('format.date', WFDate=var('SampleStart'), WFDateFormatStyle='Custom', WFDateFormat='HH'))
                 source = w.detail(sample, 'Source')
                 amount = w.detail(sample, 'Value')
-                w.source_sum(source, amount)
-                with w.condition(var('SourceTotal'), 3, var('LargestTotal'), numeric=True):
-                    w.set('LargestTotal', var('SourceTotal'))
-                    w.set(field, var('SourceTotal'))
+                w.source_sum(var('Hour'), source, amount)
+                w.set('PreviousBest', w.get(var('HourBest'), var('Hour')))
+                with w.condition(var('PreviousBest'), 101):
+                    w.set('PreviousBest', 0)
+                with w.condition(var('SourceTotal'), 3, var('PreviousBest'), numeric=True):
+                    w.set('Merged', w.math(var('Merged'), '+', w.math(var('SourceTotal'), '-', var('PreviousBest'))))
+                    w.set('HourBest', w.action('setvalueforkey', WFDictionary=var('HourBest'), WFDictionaryKey=var('Hour'), WFDictionaryValue=var('SourceTotal')))
+                    w.set(field, var('Merged'))
                     w.set('HasData', 1)
 
     w.set('SleepStart', '')
@@ -333,7 +345,8 @@ def build():
         'WFWorkflowIcon': {'WFWorkflowIconStartColor': 4282601983, 'WFWorkflowIconGlyphNumber': 61440},
         'WFWorkflowTypes': [], 'WFWorkflowInputContentItemClasses': ['WFStringContentItem'],
         'WFWorkflowHasShortcutInputVariables': True,
-        'WFWorkflowImportQuestions': [{
+        # A question would overwrite a filled-in key with its empty default.
+        'WFWorkflowImportQuestions': [] if key else [{
             'ActionIndex': key_index,
             'Category': 'Parameter', 'ParameterKey': 'WFTextActionText', 'DefaultValue': '', 'Text': KEY_QUESTION,
         }],
@@ -346,4 +359,12 @@ if __name__ == '__main__':
     target.parent.mkdir(parents=True, exist_ok=True)
     workflow = build()
     target.write_bytes(plistlib.dumps(workflow, sort_keys=False))
+    # The apple-shortcut function puts a user's key in place of KEY_PLACEHOLDER, then signs the file.
+    personal = plistlib.dumps(build(KEY_PLACEHOLDER), sort_keys=False).decode('utf-8')
+    assert personal.count(KEY_PLACEHOLDER) == 1
+    (ROOT / 'supabase' / 'functions' / 'apple-shortcut' / 'template.ts').write_bytes((
+        '// Generated by scripts/build-apple-shortcut.py. Do not edit.\n'
+        f'export const KEY_PLACEHOLDER = {json.dumps(KEY_PLACEHOLDER)}\n'
+        f'export const RELEASE = {RELEASE}\n'
+        f'export const TEMPLATE = {json.dumps(personal)}\n').encode('utf-8'))
     print(json.dumps({'file': str(target), 'actions': len(workflow['WFWorkflowActions'])}))

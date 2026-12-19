@@ -154,6 +154,10 @@ export async function prepareAppleSync(timezone: string): Promise<{ before: ApiT
 /** Its own label, so Sync now (which prunes 'Apple Health' keys) never revokes the key pasted into the shortcut. */
 export const APPLE_AUTOMATION_LABEL = 'Apple Health automatic'
 
+/** Personal shortcut file with this key inside, signed by the apple-shortcut function. Opened in Safari. */
+export const personalShortcutUrl = (key: string) =>
+  `${import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '')}/functions/v1/apple-shortcut/Winner%20for%20Life%20sync.shortcut?key=${key}`
+
 /** One key per account for automations: a new one replaces the old, which stops the old shortcut. */
 export async function createAutomationKey(): Promise<string> {
   for (const token of await repo.listTokens()) if (token.label === APPLE_AUTOMATION_LABEL) await repo.revokeToken(token.id)

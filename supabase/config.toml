@@ -432,3 +432,7 @@ verify_jwt = false
 [functions.garmin]
 # Checks the Supabase user JWT itself, so pg_cron can call it with x-cron-secret instead.
 verify_jwt = false
+
+[functions.apple-shortcut]
+# Opened in Safari from a copied install link: authenticated by the automatic sync key in the link.
+verify_jwt = false

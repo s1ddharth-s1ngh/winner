@@ -158,7 +158,11 @@ class Runtime:
             elif name == 'text.match': result = re.findall(p['WFMatchTextPattern'], str(v('text')))
             elif name == 'date': result = v('WFDateActionDate')
             elif name == 'gettimebetweendates': result = timestamp(v('WFInput')) - timestamp(v('WFTimeUntilFromDate'))
-            elif name == 'format.date': result = v('WFDate')
+            elif name == 'format.date':
+                result = v('WFDate')
+                if p.get('WFDateFormatStyle') == 'Custom':  # the simulated phone is on UTC
+                    assert p['WFDateFormat'] == 'HH'
+                    result = datetime.fromisoformat(result.replace('Z', '+00:00')).strftime('%H')
             elif name == 'filter.health.quantity':
                 self.health_reads += 1
                 filters = p['WFContentItemFilter']['Value']['WFActionParameterFilterTemplates']
@@ -328,10 +332,27 @@ class ShortcutTests(unittest.TestCase):
     def test_same_day_totals_choose_one_source_and_preserve_missing_fields(self):
         rows = [sample('2026-12-07T08:00:00Z', '2026-12-07T09:00:00Z', 500), sample('2026-12-07T10:00:00Z', '2026-12-07T11:00:00Z', 400), sample('2026-12-07T08:00:00Z', '2026-12-07T09:00:00Z', 800, 'iPhone'), sample('2026-12-06T10:00:00Z', '2026-12-06T11:00:00Z', 120)]
         run = Runtime({'Steps': rows}, config=CONFIG).run()
-        self.assertEqual([float(row['steps']) for row in run.uploads], [900])  # 120 is yesterday's
+        self.assertEqual([float(row['steps']) for row in run.uploads], [800 + 400])  # 08h: iPhone 800 beats Watch 500; 120 is yesterday's
         self.assertTrue(all(row['flights'] == '' and row['sleep_minutes'] == '' for row in run.uploads))
         self.assertEqual(run.result, 'done')
         self.assertEqual(Runtime({'Steps': rows}, key=KEY).run().uploads, run.uploads)
+
+    def test_iphone_fills_the_hours_the_watch_missed(self):
+        # Watch charging 08-09: Health counts the iPhone there, the Watch elsewhere. Same hour: the larger source only.
+        rows = [sample('2026-12-07T08:05:00Z', '2026-12-07T08:30:00Z', 600, 'iPhone'),
+                sample('2026-12-07T10:00:00Z', '2026-12-07T10:20:00Z', 900, 'Watch'), sample('2026-12-07T10:05:00Z', '2026-12-07T10:25:00Z', 850, 'iPhone'),
+                sample('2026-12-07T10:40:00Z', '2026-12-07T10:50:00Z', 100, 'Watch')]
+        run = Runtime({'Steps': rows}, config=CONFIG).run()
+        self.assertEqual(float(run.uploads[0]['steps']), 600 + 1000)
+
+    def test_personal_file_has_the_key_and_no_question(self):
+        workflow = builder.build(KEY)
+        self.assertEqual(workflow['WFWorkflowImportQuestions'], [])
+        self.assertIn(KEY, json.dumps(workflow))
+        plist = builder.plistlib.dumps(builder.build(builder.KEY_PLACEHOLDER), sort_keys=False).decode()
+        self.assertEqual(plist.replace(builder.KEY_PLACEHOLDER, KEY), builder.plistlib.dumps(workflow, sort_keys=False).decode())
+        template = Path(__file__).parents[1].joinpath('supabase', 'functions', 'apple-shortcut', 'template.ts').read_text(encoding='utf-8')
+        self.assertIn(f'export const TEMPLATE = {json.dumps(plist)}', template)  # regenerated with the builder
 
     def test_sleep_unions_stages_and_picks_main_session_instead_of_nap(self):
         rows = [sample('2026-12-06T23:00:00Z', '2026-12-07T07:30:00Z', 'In Bed'), sample('2026-12-06T23:00:00Z', '2026-12-07T07:00:00Z', 'Asleep'), sample('2026-12-06T23:00:00Z', '2026-12-07T03:00:00Z', 'Core'), sample('2026-12-07T03:00:00Z', '2026-12-07T07:00:00Z', 'REM'), sample('2026-12-07T07:00:00Z', '2026-12-07T07:30:00Z', 'Awake'), sample('2026-12-07T14:00:00Z', '2026-12-07T14:30:00Z', 'Asleep')]
@@ -352,7 +373,7 @@ class ShortcutTests(unittest.TestCase):
         run = Runtime({'Sleep': sleep, 'Steps': steps}, config=CONFIG).run()
         self.assertEqual(run.result, 'done')
         self.assertEqual(run.uploads[0]['sleep_minutes'], '480')
-        self.assertEqual(float(run.uploads[0]['steps']), 500)
+        self.assertEqual(float(run.uploads[0]['steps']), 500 + 400)  # different hours add up
 
     def test_sleep_of_two_sources_counts_each_minute_once(self):
         rows = [sample('2026-12-06T23:00:00Z', '2026-12-07T06:00:00Z', 'Core', 'Watch'), sample('2026-12-06T23:30:00Z', '2026-12-07T07:00:00Z', 'Asleep', 'iPhone')]
