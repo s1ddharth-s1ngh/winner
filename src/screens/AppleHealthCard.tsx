@@ -1,4 +1,4 @@
-import { ArrowUpRight, Check, Copy, Heart, RefreshCw, Trash2 } from 'lucide-react'
+import { ArrowUpRight, Check, Copy, Heart, KeyRound, RefreshCw, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLive } from '../app/hooks'
 import { useSession } from '../app/session'
@@ -6,7 +6,7 @@ import { Button, Card, Chip, buttonClass, cx } from '../components/ui'
 import { useToast } from '../components/toast'
 import { repo } from '../data/repo'
 import { timeAgo } from '../lib/dates'
-import { appleRunUrl, latestAppleSync, prepareAppleSync, useAppleShortcut } from '../native/appleHealth'
+import { APPLE_AUTOMATION_LABEL, appleRunUrl, createAutomationKey, latestAppleSync, prepareAppleSync, useAppleShortcut } from '../native/appleHealth'
 import { APPLE_SHORTCUT_RELEASE, appleShortcutInstallUrl, consumeAppleHealthReturn, isStandalone, readAppleSetup, saveAppleSetup, shortcutFileUrl, shortcutInstallHref, type AppleSetup } from '../native/appleHealthSetup'
 import { isIOS } from '../native/health'
 import type { ApiToken } from '../domain/types'
@@ -156,7 +156,8 @@ export default function AppleHealthCard() {
       <p className="mt-3 text-[13px] text-muted">Last received {timeAgo(last!)}. Sync whenever you want to bring in your latest activity.</p>
       {now - Date.parse(last!) > 24 * 60 * 60_000 && <p className="mt-2 text-sm text-muted">It’s been a while. Unlock your iPhone and tap Sync now.</p>}
       <Button icon={RefreshCw} loading={sync.busy || busy} disabled={!canConnect} onClick={() => void syncNow()} className="mt-4 w-full">Sync now</Button>
-      {isStandalone() && <p className="mt-2 text-xs text-muted">Shortcuts opens for a moment. Switch back to Winner when it finishes. Sync from Winner (here or the sync button on Today): the shortcut’s own icon cannot sync on this iPhone.</p>}
+      {isStandalone() && <p className="mt-2 text-xs text-muted">Shortcuts opens for a moment. Switch back to Winner when it finishes. The shortcut syncs on its own only after you set up Automatic sync below.</p>}
+      {canConnect && <AutomaticSync tokens={tokens.data ?? []} installHref={installHref} onChange={() => setVersion((v) => v + 1)} />}
     </> : <>
       {!ready ? <p className="mt-3 text-sm text-muted">Apple Health is available when you sign in to the connected app. This is the local demo.</p>
         : !iphone ? <p className="mt-3 text-sm text-muted">Open Winner on your iPhone to connect Apple Health.</p>
@@ -218,4 +219,53 @@ export default function AppleHealthCard() {
       {connected && <button className="mt-4 text-sm font-semibold text-brand" onClick={() => changeSetup({ step: 'add' })}>Connect this iPhone again</button>}
     </details>}
   </Card>
+}
+
+/** Key pasted into the shortcut once, so iPhone automations can sync without Winner passing it in. */
+function AutomaticSync({ tokens, installHref, onChange }: { tokens: ApiToken[]; installHref: string | null; onChange: () => void }) {
+  const toast = useToast()
+  // Shown once and kept only in memory: the server stores a hash.
+  const [key, setKey] = useState<string | null>(null)
+  const [fileLink, setFileLink] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const existing = tokens.find((token) => token.label === APPLE_AUTOMATION_LABEL)
+  const copy = async (text: string, done: string) => {
+    try { await navigator.clipboard.writeText(text); toast(done) }
+    catch { toast('Press and hold the text below to copy it.', 'error') }
+  }
+  const copyInstallLink = () => {
+    const link = shortcutFileUrl(window.location.origin)
+    setFileLink(link)
+    void copy(link, 'Link copied. Paste it in Safari.')
+  }
+  const create = async () => {
+    if (existing && !confirm('Create a new key? The shortcut with the old key stops syncing until you add it again with the new key.')) return
+    setBusy(true)
+    try { setKey(await createAutomationKey()); onChange() }
+    catch { toast('Could not create the key. Check your internet connection and try again.', 'error') }
+    finally { setBusy(false) }
+  }
+  return <details className="mt-4 rounded-2xl border border-line p-3" open={!!key || undefined}>
+    <summary className="cursor-pointer text-sm font-bold">Automatic sync</summary>
+    <p className="mt-2 text-[13px] text-muted">{!existing ? 'Let your iPhone sync by itself when you open an app you use often, without opening Winner or Shortcuts.'
+      : existing.last_used_at ? `Set up. Last automatic sync ${timeAgo(existing.last_used_at)}.` : 'Key created. No automatic sync received yet.'}</p>
+    <ol className="mt-3 space-y-3 text-sm">
+      <li><strong>1. Add the shortcut again</strong><span className="mt-0.5 block text-muted">{installHref ? 'Open it and leave the setup screen open: it asks for your key.' : 'Copy the install link and paste it in Safari. Shortcuts asks for your key: leave that screen open.'} Release {APPLE_SHORTCUT_RELEASE}. Choose Replace if asked.</span>
+        {installHref
+          ? <a href={installHref} className="mt-2 inline-flex items-center gap-1 font-semibold text-brand"><ArrowUpRight className="size-4" />Add Winner shortcut</a>
+          : <button type="button" onClick={copyInstallLink} className="mt-2 inline-flex items-center gap-1 font-semibold text-brand"><Copy className="size-4" />Copy install link</button>}
+        {fileLink && <p className="mt-2 select-all break-all rounded-xl bg-surface p-3 text-xs">{fileLink}</p>}
+      </li>
+      <li><strong>2. Come back here and copy your key</strong><span className="mt-0.5 block text-muted">Paste it in Shortcuts, then tap Add Shortcut. If Shortcuts did not ask, open the shortcut and paste the key in the first Text box.</span>
+        {key ? <>
+          <p className="mt-2 select-all break-all rounded-xl bg-surface p-3 font-mono text-xs">{key}</p>
+          <Button icon={Copy} className="mt-2 w-full" onClick={() => void copy(key, 'Key copied. Paste it in Shortcuts.')}>Copy key</Button>
+          <p className="mt-1 text-xs text-muted">Shown only now. If you lose it, create a new one.</p>
+        </> : <Button variant={existing ? 'secondary' : 'primary'} icon={KeyRound} loading={busy} className="mt-2 w-full" onClick={() => void create()}>{existing ? 'Create a new key' : 'Create key'}</Button>}
+      </li>
+      <li><strong>3. Run it once by hand</strong><span className="mt-0.5 block text-muted">In Shortcuts tap Winner for Life sync and allow Health access. It should finish without any message.</span></li>
+      <li><strong>4. Create the automation</strong><span className="mt-0.5 block text-muted">Shortcuts, Automation, +, App. Choose apps you open often (Winner too), Is Opened, Run Immediately. Pick Winner for Life sync and turn off Notify When Run. iOS cannot read Health while your iPhone is locked, so an app trigger works better than a time of day.</span></li>
+    </ol>
+    <p className="mt-3 text-xs text-muted">Anyone with this shortcut can send activity to your account: do not share it after adding it. Creating a new key stops the old one.</p>
+  </details>
 }

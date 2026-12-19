@@ -7,6 +7,18 @@ Winner now ships a signed, installable **Winner for Life sync.shortcut** in
 The workflow is generated and tested with synthetic samples; native iPhone execution
 has not yet been verified. `assets/shortcuts/manifest.json` records this explicitly.
 
+Release 11 (signed 2026-12-19) adds automatic sync without files. The shortcut has one import
+question ("Paste your automatic sync key") that fills its first Text action; the published file
+leaves it empty, so it stays credential-free. Runs with input (Sync now) use the input as before;
+runs without input (iPhone automations, the shortcut's icon) use the pasted key, or alert `[KEY]`
+when there is none. The Get/Save File actions are gone: the read never worked on the owner's
+iPhone and the save left a live key in a plain file. Automation runs with nothing to send for
+today stop without an alert. The key has its own label, `Apple Health automatic`, so Sync now
+(which prunes `Apple Health` keys) never revokes it; Settings → Apple Health → Automatic sync
+creates it (a new one replaces the old) and lists the setup steps. Recommended trigger: Is Opened
+for apps used often, because iOS does not let a locked iPhone read Health. Not device-tested:
+the import question, silent automation runs.
+
 Release 10 (signed 2026-12-19) makes Sync now faster. Release 9 worked on the owner's iPhone but
 looped over every sample of a 3-day Health query once per server day (yesterday and today) and sent
 both days. Release 10 sends **today only**: one pass over the samples, one POST, and a 2-day Health

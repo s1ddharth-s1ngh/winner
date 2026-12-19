@@ -13,22 +13,11 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 ENDPOINT = 'https://polaqebdiwycachxrdpb.supabase.co/functions/v1/ingest-health'
 NAME = 'Winner for Life sync'
-RELEASE = 10
-# On the owner's iPhone (iOS, 2026-12-18): Save File with this hand-made "On My iPhone" folder object writes the
-# file, but Get File on the same folder + path returns nothing, even right after saving (releases 5-7); the
-# default Shortcuts folder does not exist there and cannot be created ("The selected location doesn't exist",
-# releases 1 and 8). So Winner passes the configuration as input on every Sync now, and the saved file only
-# serves runs without input (Home Screen icon, automations) if iOS ever reads it back.
-LOCAL_STORAGE = {
-    'fileLocation': {
-        'WFFileLocationType': 'LocalStorage',
-        'fileProviderDomainID': 'com.apple.FileProvider.LocalStorage',
-        'relativeSubpath': '',
-    },
-    'filename': 'File Provider Storage',
-    'displayName': 'On My iPhone',
-}
-CONFIG_FILE = 'Winner-health.json'
+RELEASE = 11
+# On the owner's iPhone Get File never read a saved configuration back (releases 5-8), so nothing is stored in
+# files. Winner passes the configuration as input on every Sync now. Runs without input (automations, the
+# shortcut's own icon) use the key pasted into the setup question when the shortcut is added.
+KEY_QUESTION = 'Paste your automatic sync key from Winner (Settings, Apple Health, Automatic sync). Leave empty to sync only from Winner.'
 
 # Text/date fields serialize variable references as WFTextTokenString. Variable
 # pickers and numeric fields use attachments instead (native WorkflowKit schema).
@@ -160,6 +149,14 @@ class Workflow:
         self.action('alert', WFAlertActionTitle=f'Winner • sync v{RELEASE}', WFAlertActionMessage=string(*message), WFAlertActionCancelButtonShown=False)
         self.action('exit')
 
+    def quiet_fail(self, *message):
+        # Automations run often, also before Health has data for today: stay silent there, explain only to a person
+        # who started the sync from Winner.
+        with self.condition(ref({'Type': 'ExtensionInput'})) as group:
+            self.fail(*message)
+            self.otherwise(group)
+            self.action('exit')
+
     def dictionary(self):
         return self.action('dictionary', WFItems=fields({}))
 
@@ -211,31 +208,26 @@ class Workflow:
 
 def build():
     w = Workflow()
-    w.action('comment', WFCommentActionText=f'Winner for Life — shortcut release {RELEASE}. After adding this shortcut, return to Winner and tap Connect Apple Health. Do not run it from the file preview to set it up. Reads steps, stairs and sleep from Health and sends daily totals only to your Winner account. No Health data is written. Configuration stays on this iPhone. Source: github.com/s1ddharth-s1ngh/winner')
+    w.action('comment', WFCommentActionText=f'Winner for Life — shortcut release {RELEASE}. Sync from Winner with Sync now, or paste your automatic sync key when adding this shortcut so automations can run it. Reads steps, stairs and sleep from Health and sends daily totals only to your Winner account. No Health data is written. The key stays inside this shortcut: do not share the shortcut after adding it. Source: github.com/s1ddharth-s1ngh/winner')
+    # Filled by the import question; never set in the published file. Must stay a plain Text action.
+    key_index = len(w.actions)
+    w.set('StoredKey', w.action('gettext', WFTextActionText=''))
     with w.condition(ref({'Type': 'ExtensionInput'})) as group:
         w.set('Configuration', w.action('detect.dictionary', WFInput=ref({'Type': 'ExtensionInput'})))
+        with w.condition(w.get(var('Configuration'), 'version'), 5, 1, numeric=True):
+            w.fail('Open Winner and tap Connect Apple Health to update this connection.')
+        with w.condition(w.get(var('Configuration'), 'endpoint'), 5, ENDPOINT):
+            w.fail('This shortcut can only connect to Winner. Open Winner to set it up.')
+        w.set('Token', w.get(var('Configuration'), 'token'))
         w.otherwise(group)
-        saved = w.action('documentpicker.open', WFFile=LOCAL_STORAGE, WFGetFilePath=CONFIG_FILE, WFShowFilePicker=False, WFFileErrorIfNotFound=False)
-        w.set('ReadByPath', w.count(saved))
-        with w.condition(var('ReadByPath'), 2, 0, numeric=True) as found:
-            w.set('Configuration', w.action('detect.dictionary', WFInput=saved))
-            w.otherwise(found)
-            # An https link would open Safari from the Home Screen app on every automation run.
-            w.fail('Sync from Winner: open Winner and tap Sync now. This iPhone cannot start a sync from the shortcut alone yet. [CONFIG ', var('ReadByPath'), ']')
-
-    with w.condition(w.get(var('Configuration'), 'version'), 5, 1, numeric=True):
-        w.fail('Open Winner and tap Connect Apple Health to update this connection.')
-    w.set('Endpoint', w.get(var('Configuration'), 'endpoint'))
-    with w.condition(var('Endpoint'), 5, ENDPOINT):
-        w.fail('This shortcut can only connect to Winner. Open Winner to set it up.')
-    w.set('Token', w.get(var('Configuration'), 'token'))
+        w.set('Token', var('StoredKey'))
     valid = w.action('text.match', text=var('Token'), WFMatchTextPattern='^wfl_[0-9a-f]{64}$', WFMatchTextCaseSensitive=True)
     with w.condition(valid, 101):
-        w.fail('Open Winner and tap Connect Apple Health to prepare your connection.')
-    # Only validated input is persisted, never echoed as shortcut output.
-    with w.condition(ref({'Type': 'ExtensionInput'})):
-        configuration_text = w.action('gettext', WFTextActionText=string(var('Configuration')))
-        w.action('documentpicker.save', WFInput=configuration_text, WFFolder=LOCAL_STORAGE, WFFileDestinationPath=CONFIG_FILE, WFAskWhereToSave=False, WFSaveFileOverwrite=True)
+        with w.condition(ref({'Type': 'ExtensionInput'})) as group:
+            w.fail('Open Winner and tap Connect Apple Health to prepare your connection.')
+            w.otherwise(group)
+            # An https link would open Safari from the Home Screen app on every automation run.
+            w.fail('Automatic sync is not set up. In Winner open Settings, Apple Health, Automatic sync, then add this shortcut again and paste the key. Or sync from Winner with Sync now. [KEY]')
 
     headers = fields({'Authorization': ''})
     headers['Value']['WFDictionaryFieldValueItems'][0]['WFValue'] = string('Bearer ', var('Token'))
@@ -256,7 +248,7 @@ def build():
         w.set(name + 'Count', w.count(var(name + 'Samples')))
     total = w.math(w.math(var('StepCount'), '+', var('FlightCount')), '+', var('SleepCount'))
     with w.condition(total, 4, 0, numeric=True):
-        w.fail('Health returned no steps, stairs or sleep samples from the last 2 days. Keep your iPhone unlocked and check Health access for this shortcut. [HEALTH-EMPTY]')
+        w.quiet_fail('Health returned no steps, stairs or sleep samples from the last 2 days. Keep your iPhone unlocked and check Health access for this shortcut. [HEALTH-EMPTY]')
 
     # Only today is sent: one pass over the samples instead of one per day keeps the run short.
     # The server still returns [yesterday, today] (release 9 requires two dates), so keep the last one.
@@ -332,7 +324,7 @@ def build():
             w.fail('Winner could not save your activity. Please return to Winner and try syncing again.')
         w.set('Sent', 1)
     with w.condition(var('Sent'), 4, 0, numeric=True):
-        w.fail('Health samples were found, but none could be included for today in your Winner timezone. Samples: steps ', var('StepCount'), ', stairs ', var('FlightCount'), ', sleep ', var('SleepCount'), '. Check your profile timezone. Sleep needs recognized asleep stages. [HEALTH-EXCLUDED]')
+        w.quiet_fail('Health samples were found, but none could be included for today in your Winner timezone. Samples: steps ', var('StepCount'), ', stairs ', var('FlightCount'), ', sleep ', var('SleepCount'), '. Check your profile timezone. Sleep needs recognized asleep stages. [HEALTH-EXCLUDED]')
     # A fixed output prevents x-success from leaking any health data or configuration.
     w.action('output', WFOutput=string('done'), WFNoOutputSurfaceBehavior='Do Nothing')
     return {
@@ -341,7 +333,11 @@ def build():
         'WFWorkflowIcon': {'WFWorkflowIconStartColor': 4282601983, 'WFWorkflowIconGlyphNumber': 61440},
         'WFWorkflowTypes': [], 'WFWorkflowInputContentItemClasses': ['WFStringContentItem'],
         'WFWorkflowHasShortcutInputVariables': True,
-        'WFWorkflowImportQuestions': [], 'WFWorkflowActions': w.actions,
+        'WFWorkflowImportQuestions': [{
+            'ActionIndex': key_index,
+            'Category': 'Parameter', 'ParameterKey': 'WFTextActionText', 'DefaultValue': '', 'Text': KEY_QUESTION,
+        }],
+        'WFWorkflowActions': w.actions,
     }
 
 

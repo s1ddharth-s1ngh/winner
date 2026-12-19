@@ -151,6 +151,15 @@ export async function prepareAppleSync(timezone: string): Promise<{ before: ApiT
   catch (error) { await repo.revokeToken(connection.id); throw error }
 }
 
+/** Its own label, so Sync now (which prunes 'Apple Health' keys) never revokes the key pasted into the shortcut. */
+export const APPLE_AUTOMATION_LABEL = 'Apple Health automatic'
+
+/** One key per account for automations: a new one replaces the old, which stops the old shortcut. */
+export async function createAutomationKey(): Promise<string> {
+  for (const token of await repo.listTokens()) if (token.label === APPLE_AUTOMATION_LABEL) await repo.revokeToken(token.id)
+  return repo.createToken(APPLE_AUTOMATION_LABEL)
+}
+
 /** A return from Shortcuts is not proof of a sync: confirm a server receipt. */
 export function useAppleShortcut(onResult: (message: string, failed: boolean) => void) {
   const [busy, setBusy] = useState(false)

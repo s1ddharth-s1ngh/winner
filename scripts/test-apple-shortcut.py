@@ -50,18 +50,18 @@ class Stopped(Exception):
 
 
 class Runtime:
-    def __init__(self, samples=None, config=None, saved=None, shortcuts_folder_exists=False, context=None, blind=False):
+    def __init__(self, samples=None, config=None, key=None, context=None):
         self.samples = samples or {}
-        self.blind = blind  # the read returns nothing, as releases 5 and 6 did on an iPhone
         self.config = config
-        # The default Shortcuts folder: absent until something is saved there; reading from a missing one throws.
-        self.files = {} if saved is None else {builder.CONFIG_FILE: saved}
-        self.shortcuts_folder_exists = shortcuts_folder_exists
         self.context = context
         self.health_reads = 0
         self.opened_urls = []
-        self.variables, self.outputs, self.uploads, self.alerts = {}, {}, [], []
-        self.actions = builder.build()['WFWorkflowActions']
+        self.variables, self.outputs, self.uploads, self.alerts, self.tokens = {}, {}, [], [], []
+        workflow = builder.build()
+        self.actions = workflow['WFWorkflowActions']
+        if key is not None:  # what iOS does with the answer to the import question
+            question = workflow['WFWorkflowImportQuestions'][0]
+            self.actions[question['ActionIndex']]['WFWorkflowActionParameters'][question['ParameterKey']] = key
         self.matches = {}
         stack = []
         for i, action in enumerate(self.actions):
@@ -76,10 +76,6 @@ class Runtime:
                 begin, alternate = stack.pop()
                 self.matches[begin] = (alternate, i)
         assert not stack
-
-    @property
-    def saved(self):
-        return self.files.get(builder.CONFIG_FILE)
 
     def value(self, value):
         if not isinstance(value, dict):
@@ -160,13 +156,6 @@ class Runtime:
                 result = {'+': lambda: a + b, '-': lambda: a - b, '\u00f7': lambda: a / b, '\u00d7': lambda: a * b}[operation]()
             elif name == 'round': result = round(float(v('WFInput')))
             elif name == 'text.match': result = re.findall(p['WFMatchTextPattern'], str(v('text')))
-            elif name in ('documentpicker.open', 'documentpicker.save'):
-                folder = p.get('WFFile' if name == 'documentpicker.open' else 'WFFolder', {})
-                # The default Shortcuts folder does not exist on the owner's iPhone (releases 1 and 8).
-                if folder.get('fileLocation', {}).get('WFFileLocationType') != 'LocalStorage' and not self.shortcuts_folder_exists:
-                    raise RuntimeError("The selected location doesn't exist")
-                if name == 'documentpicker.open': result = None if self.blind else self.files.get(p['WFGetFilePath'])
-                else: self.files[p['WFFileDestinationPath']] = v('WFInput')
             elif name == 'date': result = v('WFDateActionDate')
             elif name == 'gettimebetweendates': result = timestamp(v('WFInput')) - timestamp(v('WFTimeUntilFromDate'))
             elif name == 'format.date': result = v('WFDate')
@@ -182,6 +171,7 @@ class Runtime:
             elif name == 'downloadurl':
                 assert v('WFURL') == builder.ENDPOINT
                 assert v('WFHTTPHeaders')['Authorization'].startswith('Bearer wfl_')
+                self.tokens.append(v('WFHTTPHeaders')['Authorization'].removeprefix('Bearer '))
                 if p['WFHTTPMethod'] == 'GET':
                     result = {'ok': True, 'since': '2026-12-05T08:00:00Z', 'days': [{'date': day, 'start': timestamp(day + 'T00:00:00Z'), 'end': timestamp(end)} for day, end in [('2026-12-06', '2026-12-07T00:00:00Z'), ('2026-12-07', '2026-12-07T20:00:00Z')]]}
                     if self.context is not None: result = self.context
@@ -202,9 +192,13 @@ class Runtime:
         return self
 
 
-CONFIG = json.dumps({'version': 1, 'endpoint': builder.ENDPOINT, 'token': 'wfl_' + 'a' * 64, 'timezone': 'UTC'})
+KEY = 'wfl_' + 'a' * 64
+CONFIG = json.dumps({'version': 1, 'endpoint': builder.ENDPOINT, 'token': KEY, 'timezone': 'UTC'})
 def sample(start, end, value, source='Watch'):
     return {'Start Date': start, 'End Date': end, 'Value': value, 'Source': source}
+
+
+TODAY_STEPS = [sample('2026-12-07T08:00:00Z', '2026-12-07T09:00:00Z', 800)]
 
 
 class ShortcutTests(unittest.TestCase):
@@ -226,72 +220,56 @@ class ShortcutTests(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, 'explicitly typed'):
             validate_native_parameters(workflow)
 
-    def test_invalid_token_does_not_create_a_configuration_file(self):
+    def test_invalid_token_is_refused_before_any_request(self):
         run = Runtime(config=CONFIG.replace('wfl_', 'invalid_')).run()
-        self.assertIsNone(run.saved)
-        self.assertEqual(run.uploads, [])
+        self.assertEqual((run.uploads, run.tokens), ([], []))
         self.assertIn('prepare your connection', run.alerts[-1])
 
-    def test_invalid_version_does_not_create_a_configuration_file(self):
+    def test_invalid_version_is_refused(self):
         config = json.loads(CONFIG)
         config['version'] = 9
         run = Runtime(config=json.dumps(config)).run()
-        self.assertIsNone(run.saved)
         self.assertEqual(run.uploads, [])
         self.assertIn('update this connection', run.alerts[-1])
 
-    def test_no_input_opens_setup_without_uploading(self):
-        run = Runtime(shortcuts_folder_exists=False).run()  # no folder yet: the stub save creates it, the read finds nothing
-        self.assertEqual(run.uploads, [])
-        self.assertEqual(run.opened_urls, [])  # an https link would open Safari from the Home Screen app
-        self.assertIn('tap Sync now', run.alerts[-1])
-        self.assertIn('tap Sync now', run.alerts[-1])
-        self.assertIn('[CONFIG 0]', run.alerts[-1])
-        self.assertIsNone(run.saved)
+    def test_no_input_and_no_key_explains_setup_without_any_request(self):
+        for key in (None, '', 'not a key', ' ' + KEY):
+            run = Runtime({'Steps': TODAY_STEPS}, key=key).run()
+            self.assertEqual((run.uploads, run.tokens, run.health_reads), ([], [], 0))
+            self.assertEqual(run.opened_urls, [])  # an https link would open Safari from the Home Screen app
+            self.assertIn('[KEY]', run.alerts[-1])
 
-    def test_setup_saves_locally_without_a_shortcuts_or_icloud_folder(self):
-        run = Runtime(config=CONFIG, shortcuts_folder_exists=False).run()
-        self.assertEqual(json.loads(run.saved), json.loads(CONFIG))
-        resumed = Runtime(saved=run.saved, shortcuts_folder_exists=False).run()
-        self.assertEqual(resumed.opened_urls, [])
-        self.assertIn('[HEALTH-EMPTY]', resumed.alerts[-1])
+    def test_stored_key_syncs_without_input(self):
+        run = Runtime({'Steps': TODAY_STEPS}, key=KEY).run()
+        self.assertEqual(run.alerts, [])
+        self.assertEqual(run.tokens, [KEY, KEY])
+        self.assertEqual(float(run.uploads[0]['steps']), 800)
+        self.assertEqual(run.result, 'done')
 
-    def test_file_actions_use_the_same_portable_local_root(self):
-        actions = [(a['WFWorkflowActionIdentifier'], a['WFWorkflowActionParameters']) for a in builder.build()['WFWorkflowActions']]
-        reads = [p for name, p in actions if name == 'is.workflow.actions.documentpicker.open']
-        saves = [p for name, p in actions if name == 'is.workflow.actions.documentpicker.save']
-        self.assertEqual((len(reads), len(saves)), (1, 1))  # no default-folder stub, no read-back alert on Sync now
-        read, save = reads[0], saves[0]
-        self.assertEqual(read['WFFile'], save['WFFolder'])
-        self.assertEqual(save['WFFolder']['fileLocation']['WFFileLocationType'], 'LocalStorage')
-        self.assertEqual(read['WFGetFilePath'], save['WFFileDestinationPath'])
-        self.assertFalse(read['WFFileErrorIfNotFound'])
-        self.assertFalse(read['WFShowFilePicker'])
-        self.assertFalse(save['WFAskWhereToSave'])
-        self.assertTrue(save['WFSaveFileOverwrite'])
+    def test_sync_now_input_wins_over_the_stored_key(self):
+        other = 'wfl_' + 'b' * 64
+        run = Runtime({'Steps': TODAY_STEPS}, config=CONFIG, key=other).run()
+        self.assertEqual(run.tokens, [KEY, KEY])
+        self.assertTrue(run.uploads)
 
-    def test_sync_now_with_input_never_touches_the_missing_default_folder(self):
-        rows = [sample('2026-12-07T08:00:00Z', '2026-12-07T09:00:00Z', 800)]
-        for blind in (False, True):  # whether or not iOS can read the saved file back
-            run = Runtime({'Steps': rows}, config=CONFIG, shortcuts_folder_exists=False, blind=blind).run()
-            self.assertTrue(run.uploads)
-            self.assertEqual(run.alerts, [])
+    def test_automation_without_data_stays_silent(self):
+        for samples in ({}, {'Steps': [sample('2026-12-06T10:00:00Z', '2026-12-06T11:00:00Z', 120)]}):
+            run = Runtime(samples, key=KEY).run()
+            self.assertEqual((run.uploads, run.alerts), ([], []))
+            self.assertIn('[HEALTH-', Runtime(samples, config=CONFIG).run().alerts[-1])  # Sync now still explains
 
-    def test_saved_configuration_is_read_back_by_a_later_run(self):
-        saved = Runtime(config=CONFIG).run().saved
-        run = Runtime(saved=saved).run()
-        self.assertIn('[HEALTH-EMPTY]', run.alerts[-1])  # got past the configuration, up to Health
-
-    def test_read_that_finds_nothing_reports_a_code_not_an_ios_error(self):
-        run = Runtime(saved='{}', blind=True).run()
-        self.assertEqual(run.uploads, [])
-        self.assertIn('tap Sync now', run.alerts[-1])
-        self.assertIn('tap Sync now', run.alerts[-1])
-        self.assertIn('[CONFIG 0]', run.alerts[-1])
+    def test_no_file_storage_and_one_empty_key_question(self):
+        workflow = builder.build()
+        identifiers = [a['WFWorkflowActionIdentifier'] for a in workflow['WFWorkflowActions']]
+        self.assertFalse(any('documentpicker' in name for name in identifiers))
+        [question] = workflow['WFWorkflowImportQuestions']
+        action = workflow['WFWorkflowActions'][question['ActionIndex']]
+        self.assertEqual(action['WFWorkflowActionIdentifier'], 'is.workflow.actions.gettext')
+        self.assertEqual((question['Category'], question['ParameterKey'], question['DefaultValue']), ('Parameter', 'WFTextActionText', ''))
+        self.assertEqual(action['WFWorkflowActionParameters']['WFTextActionText'], '')
 
     def test_first_if_has_one_complete_input_condition(self):
-        action = builder.build()['WFWorkflowActions'][1]
-        self.assertEqual(action['WFWorkflowActionIdentifier'], 'is.workflow.actions.conditional')
+        action = next(a for a in builder.build()['WFWorkflowActions'] if a['WFWorkflowActionIdentifier'] == 'is.workflow.actions.conditional')
         params = action['WFWorkflowActionParameters']
         self.assertEqual(params['WFCondition'], 100)
         self.assertEqual(params['WFInput']['Variable']['Value'], {'Type': 'ExtensionInput'})
@@ -353,8 +331,7 @@ class ShortcutTests(unittest.TestCase):
         self.assertEqual([float(row['steps']) for row in run.uploads], [900])  # 120 is yesterday's
         self.assertTrue(all(row['flights'] == '' and row['sleep_minutes'] == '' for row in run.uploads))
         self.assertEqual(run.result, 'done')
-        self.assertEqual(json.loads(run.saved), json.loads(CONFIG))
-        self.assertEqual(Runtime({'Steps': rows}, saved=run.saved).run().uploads, run.uploads)
+        self.assertEqual(Runtime({'Steps': rows}, key=KEY).run().uploads, run.uploads)
 
     def test_sleep_unions_stages_and_picks_main_session_instead_of_nap(self):
         rows = [sample('2026-12-06T23:00:00Z', '2026-12-07T07:30:00Z', 'In Bed'), sample('2026-12-06T23:00:00Z', '2026-12-07T07:00:00Z', 'Asleep'), sample('2026-12-06T23:00:00Z', '2026-12-07T03:00:00Z', 'Core'), sample('2026-12-07T03:00:00Z', '2026-12-07T07:00:00Z', 'REM'), sample('2026-12-07T07:00:00Z', '2026-12-07T07:30:00Z', 'Awake'), sample('2026-12-07T14:00:00Z', '2026-12-07T14:30:00Z', 'Asleep')]
@@ -385,11 +362,9 @@ class ShortcutTests(unittest.TestCase):
     def test_wrong_endpoint_never_receives_secrets(self):
         run = Runtime(config=CONFIG.replace(builder.ENDPOINT, 'https://example.test')).run()
         self.assertFalse(run.uploads)
-        self.assertIsNone(run.saved)
 
     def test_artifact_contains_no_import_questions_or_health_write_actions(self):
         workflow = builder.build()
-        self.assertEqual(workflow['WFWorkflowImportQuestions'], [])
         identifiers = [a['WFWorkflowActionIdentifier'] for a in workflow['WFWorkflowActions']]
         self.assertFalse(any('.log' in name or 'ask' in name for name in identifiers))
         self.assertNotIn('wfl_' + 'a' * 64, json.dumps(workflow))

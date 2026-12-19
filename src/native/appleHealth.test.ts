@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 // Do not initialize native plugins or a repository in these pure contract tests.
 vi.mock('../data/repo', () => ({ repo: {} }))
-import { hasNewAppleSync, latestAppleSync, prepareAppleSync, readHealthPreferences, saveHealthPreferences, validSyncTimes } from './appleHealth'
+import { APPLE_AUTOMATION_LABEL, createAutomationKey, hasNewAppleSync, latestAppleSync, prepareAppleSync, readHealthPreferences, saveHealthPreferences, validSyncTimes } from './appleHealth'
 import { repo } from '../data/repo'
 import type { ApiToken } from '../domain/types'
 
@@ -56,5 +56,17 @@ describe('Apple Health setup and receipts', () => {
     expect(input).toEqual({ version: 1, endpoint: 'https://example.supabase.co/functions/v1/ingest-health', token: `wfl_${'b'.repeat(64)}`, timezone: 'Europe/Rome' })
     vi.unstubAllGlobals()
     vi.unstubAllEnvs()
+  })
+  it('replaces only the previous automation key, and Sync now never revokes it', async () => {
+    const auto = { ...token('auto', '2026-12-18T09:00:00Z'), label: APPLE_AUTOMATION_LABEL }
+    const revoked: string[] = []
+    Object.assign(repo, {
+      listTokens: async () => [auto, { ...token('sync', null), label: 'Apple Health' }],
+      revokeToken: async (id: string) => { revoked.push(id) },
+      createToken: async (label: string) => `key for ${label}`,
+    })
+    expect(await createAutomationKey()).toBe(`key for ${APPLE_AUTOMATION_LABEL}`)
+    expect(revoked).toEqual(['auto'])
+    expect(APPLE_AUTOMATION_LABEL).not.toBe('Apple Health')
   })
 })
