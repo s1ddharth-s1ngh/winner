@@ -263,8 +263,8 @@ function AutomaticSync({ tokens, installHref, onChange }: { tokens: ApiToken[]; 
           <p className="mt-1 text-xs text-muted">Shown only now. If you lose it, create a new one.</p>
         </> : <Button variant={existing ? 'secondary' : 'primary'} icon={KeyRound} loading={busy} className="mt-2 w-full" onClick={() => void create()}>{existing ? 'Create a new key' : 'Create key'}</Button>}
       </li>
-      <li><strong>3. Run it once by hand</strong><span className="mt-0.5 block text-muted">In Shortcuts tap Winner for Life sync and allow Health access. It should finish without any message.</span></li>
-      <li><strong>4. Create the automation</strong><span className="mt-0.5 block text-muted">Shortcuts, Automation, +, App. Choose apps you open often (Winner too), Is Opened, Run Immediately. Pick Winner for Life sync and turn off Notify When Run. iOS cannot read Health while your iPhone is locked, so an app trigger works better than a time of day.</span></li>
+      <li><strong>3. Run it once by hand</strong><span className="mt-0.5 block text-muted">After walking a bit today, tap Winner for Life sync in Shortcuts and allow Health access. Then check that Last automatic sync above updates. If it does not, tap Sync now to see the error.</span></li>
+      <li><strong>4. Create the automation</strong><span className="mt-0.5 block text-muted">Shortcuts, Automation, +, App. Choose apps you open often (Winner too, if it is in the list), Is Opened, Run Immediately. Pick Winner for Life sync and turn off Notify When Run. iOS cannot read Health while your iPhone is locked, so an app trigger works better than a time of day.</span></li>
     </ol>
     <p className="mt-3 text-xs text-muted">Anyone with this shortcut can send activity to your account: do not share it after adding it. Creating a new key stops the old one.</p>
   </details>
