@@ -1,10 +1,10 @@
 import { useSession } from '../../app/session'
 import { sleepGoals } from '../../domain/sleepGoals'
-import { bedtimeStars } from '../../domain/scoring'
+import { bedtimeStars, stepTiers } from '../../domain/scoring'
 import { clock } from '../../lib/dates'
 import { duration } from '../../lib/format'
 import type { ReactNode } from 'react'
-import { FLIGHT_TIERS, SLEEP_SCORING, STEP_TIERS, STREAKS, STUDY_BONUS, WORKOUT_BONUS } from '../../config/scoring'
+import { FLIGHT_TIERS, SLEEP_SCORING, STREAKS, STUDY_BONUS, WORKOUT_BONUS } from '../../config/scoring'
 import { Sheet, Stars, rise } from '../../components/ui'
 import { formatNumber } from '../../lib/format'
 
@@ -12,15 +12,17 @@ import { formatNumber } from '../../lib/format'
 export default function ScoringSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { profile } = useSession()
   const goals = sleepGoals(profile)
+  const tiers = stepTiers(profile)
   const [goalHour, goalMinute] = goals.bedtime.split(':').map(Number)
   const goalMinutes = goalHour * 60 + goalMinute
 
   return (
     <Sheet open={open} onClose={onClose} title="How scoring works">
       <Section i={0} title="Steps per day">
-        {STEP_TIERS.map((t) => (
+        {tiers.map((t) => (
           <Line key={t.min} label={`${formatNumber(t.min)}+ steps`} stars={t.stars} max={4} />
         ))}
+        <p className="pt-2 text-[13px] text-muted">Some members have a personal step goal: their stars follow that goal.</p>
       </Section>
       <Section i={1} title="Flights of stairs per day">
         {FLIGHT_TIERS.map((t) => (
@@ -61,7 +63,7 @@ export default function ScoringSheet({ open, onClose }: { open: boolean; onClose
       </Section>
       <Section i={5} title="Streaks">
         <p className="text-[13px] text-muted">
-          Steps streak: days in a row with at least {STREAKS.stepsMinStars}★ of steps ({formatNumber(STEP_TIERS[STREAKS.stepsMinStars - 1].min)}+). Sleep streak: nights in a row with at least {STREAKS.sleepMinStars}★ of sleep.
+          Steps streak: days in a row with at least {STREAKS.stepsMinStars}★ of steps ({formatNumber(tiers[STREAKS.stepsMinStars - 1].min)}+). Sleep streak: nights in a row with at least {STREAKS.sleepMinStars}★ of sleep.
           Today never breaks a streak while it is still in progress.
         </p>
       </Section>

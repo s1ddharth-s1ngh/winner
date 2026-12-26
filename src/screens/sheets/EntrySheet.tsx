@@ -148,7 +148,7 @@ export default function EntrySheet({ open, onClose, onSaved, initialDate }: { op
             <h3 className="flex items-center gap-2 text-[15px] font-bold">
               Steps
             </h3>
-            <Stars value={stepStars(stepsNum)} max={MAX_STEP_STARS} />
+            <Stars value={stepStars(stepsNum, profile)} max={MAX_STEP_STARS} />
           </div>
           <input
             inputMode="numeric"

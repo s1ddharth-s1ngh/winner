@@ -9,7 +9,7 @@ import { BarChart, MonthGrid, SleepChart } from '../components/charts'
 import { AnimatedNumber, Card, EmptyState, PageHeader, SectionTitle, Segmented, Skeleton, cx, rise, type Tone } from '../components/ui'
 import { GOALS } from '../config/scoring'
 import { repo } from '../data/repo'
-import { bedtimeRank, fromBedtimeRank, longestStreak, currentStreak, isStudy, scoreDay, qualifiesFlights, qualifiesSleep, qualifiesSteps, type DayScore } from '../domain/scoring'
+import { bedtimeRank, fromBedtimeRank, longestStreak, currentStreak, isStudy, scoreDay, qualifiesFlights, qualifiesSleep, qualifiesSteps, stepGoal, type DayScore } from '../domain/scoring'
 import type { Workout } from '../domain/types'
 import {
   addDays,
@@ -33,6 +33,7 @@ const HISTORY_DAYS = 400
 
 export default function StatsScreen() {
   const today = useToday()
+  const { profile } = useSession()
   const [searchParams] = useSearchParams()
   const [tab, setTab] = useState<Tab>(searchParams.get('tab') === 'study' ? 'study' : 'steps')
   const [span, setSpan] = useState<Span>('week')
@@ -93,7 +94,7 @@ export default function StatsScreen() {
             <Skeleton className="h-64" />
           </div>
         ) : tab === 'steps' || tab === 'stairs' ? (
-          <CountStats metric={METRICS[tab]} days={days} all={data.history} span={span} today={today} />
+          <CountStats metric={METRICS[tab]} goal={tab === 'steps' ? stepGoal(profile) : GOALS.dailyFlights} days={days} all={data.history} span={span} today={today} />
         ) : tab === 'sleep' ? (
           <SleepStats days={days} all={data.history} span={span} today={today} />
         ) : tab === 'study' ? (
@@ -168,17 +169,17 @@ function Records({ items }: { items: { label: string; value: ReactNode; sub?: Re
 
 /** Steps and stairs share one view: a daily count scored in stars. */
 const METRICS = {
-  steps: { value: (d: DayScore) => d.steps, stars: (d: DayScore) => d.stepsStars, goal: GOALS.dailySteps, tone: 'steps', unit: 'steps', qualifies: qualifiesSteps },
-  stairs: { value: (d: DayScore) => d.flights, stars: (d: DayScore) => d.flightsStars, goal: GOALS.dailyFlights, tone: 'stairs', unit: 'flights', qualifies: qualifiesFlights },
+  steps: { value: (d: DayScore) => d.steps, stars: (d: DayScore) => d.stepsStars, tone: 'steps', unit: 'steps', qualifies: qualifiesSteps },
+  stairs: { value: (d: DayScore) => d.flights, stars: (d: DayScore) => d.flightsStars, tone: 'stairs', unit: 'flights', qualifies: qualifiesFlights },
 } as const
 type Metric = (typeof METRICS)[keyof typeof METRICS]
 
-function CountStats({ metric: m, days, all, span, today }: { metric: Metric; days: DayScore[]; all: DayScore[]; span: Span; today: ISODate }) {
+function CountStats({ metric: m, goal, days, all, span, today }: { metric: Metric; goal: number; days: DayScore[]; all: DayScore[]; span: Span; today: ISODate }) {
   const done = past(days, today)
   const withData = done.filter((d) => m.value(d) != null)
   const total = withData.reduce((s, d) => s + m.value(d)!, 0)
   const best = withData.reduce<DayScore | null>((b, d) => (!b || m.value(d)! > m.value(b)! ? d : b), null)
-  const goalDays = withData.filter((d) => m.value(d)! >= m.goal).length
+  const goalDays = withData.filter((d) => m.value(d)! >= goal).length
 
   const months = new Map<string, number>()
   for (const d of all) months.set(d.date.slice(0, 7), (months.get(d.date.slice(0, 7)) ?? 0) + (m.value(d) ?? 0))
@@ -192,7 +193,7 @@ function CountStats({ metric: m, days, all, span, today }: { metric: Metric; day
         items={[
           { label: `Total ${m.unit}`, value: <AnimatedNumber value={total} format={compact} />, tone: m.tone },
           { label: 'Daily average', value: withData.length ? <AnimatedNumber value={total / withData.length} format={compact} /> : '—', tone: 'brand' },
-          { label: `Days at ${compact(m.goal)}+`, value: `${goalDays}/${done.length}`, tone: 'star' },
+          { label: `Days at ${compact(goal)}+`, value: `${goalDays}/${done.length}`, tone: 'star' },
         ]}
       />
       <Card className="mt-3 animate-rise p-4 pt-6" style={rise(3)}>
@@ -205,8 +206,8 @@ function CountStats({ metric: m, days, all, span, today }: { metric: Metric; day
             active: d.date === best?.date,
           }))}
           color={m.tone}
-          goal={m.goal}
-          goalLabel={compact(m.goal)}
+          goal={goal}
+          goalLabel={compact(goal)}
           format={compact}
         />
         {best && (

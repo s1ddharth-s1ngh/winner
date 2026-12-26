@@ -62,6 +62,21 @@ for (const [column, value] of [['bedtime_goal', '24:00'], ['sleep_goal_minutes',
 }
 await as(B, () => q(`update public.profiles set sleep_goal_minutes=600 where id=$1`, [A]))
 check('cannot change another user sleep goals', (await q(`select sleep_goal_minutes from public.profiles where id=$1`, [A])).rows[0].sleep_goal_minutes === 450)
+
+// Special settings (step goal, Gurudwara prompts): an admin sets them, group mates read them, users cannot change them.
+const special = async () => (await q(`select step_goal, gurudwara_prompts from public.profiles where id=$1`, [A])).rows[0]
+check('special settings are off by default', (await special()).step_goal === null && (await special()).gurudwara_prompts === false)
+await q(`update public.profiles set step_goal=10000, gurudwara_prompts=true where id=$1`, [A])
+check('admin sets special settings', (await special()).step_goal === 10000 && (await special()).gurudwara_prompts === true)
+for (const change of ['step_goal=1000', 'step_goal=null', 'gurudwara_prompts=false']) {
+  let rejected = false
+  try { await as(A, () => q(`update public.profiles set ${change} where id=$1`, [A])) } catch { rejected = true }
+  check(`user cannot change own special setting: ${change}`, rejected)
+}
+await as(A, () => q(`update public.profiles set username='alice2' where id=$1`, [A]))
+check('special user can still edit the profile', (await q(`select username from public.profiles where id=$1`, [A])).rows[0].username === 'alice2')
+await q(`update public.profiles set username='alice' where id=$1`, [A])
+
 const code = g.rows[0].invite_code
 check('create_group returns code', /^[A-Z0-9]{6}$/.test(code))
 await as(B, () => q(`select * from public.join_group($1)`, [code.toLowerCase()]))

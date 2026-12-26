@@ -13,6 +13,10 @@ export interface Profile {
   timezone: string
   bedtime_goal?: string
   sleep_goal_minutes?: number
+  /** Special settings, changed only by an admin in the database. Steps for 4★; null = default goal. */
+  step_goal?: number | null
+  /** Ask twice a day about the Gurudwara visit. */
+  gurudwara_prompts?: boolean
   created_at: string
 }
 

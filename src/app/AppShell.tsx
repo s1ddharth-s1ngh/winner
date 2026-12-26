@@ -8,6 +8,7 @@ import WorkoutSheet from '../screens/sheets/WorkoutSheet'
 import StudySheet from '../screens/sheets/StudySheet'
 import { FocusMini } from '../components/StudyCard'
 import { useOvertakeWatcher } from './inbox'
+import GurudwaraPrompt from './GurudwaraPrompt'
 import PendingInvite from './PendingInvite'
 import { useSession } from './session'
 import { useHealthAutoSync } from '../native/health'
@@ -57,6 +58,7 @@ export default function AppShell() {
         <Outlet />
       </div>
       <PendingInvite />
+      {profile.gurudwara_prompts && <GurudwaraPrompt blocked={sheet != null} />}
       <AppleSyncBanner phase={appleSync.phase} testing={appleSync.testing} kept={appleSync.kept} onDismiss={appleSync.dismiss} />
       {!sheet && <FocusMini onOpen={() => setSheet({ kind: 'study' })} />}
 

@@ -1,7 +1,7 @@
 // Every game number lives here. Change a value and the whole history is re-scored
 // (stars are computed from raw data, never stored).
 
-/** Stars for daily steps. Highest matching tier wins. */
+/** Stars for daily steps. Highest matching tier wins. A personal step goal scales all tiers (domain/scoring.ts stepTiers). */
 export const STEP_TIERS = [
   { min: 5_000, stars: 1 },
   { min: 10_000, stars: 2 },
@@ -40,6 +40,12 @@ export const WORKOUT_BONUS = { minutesPerStar: 60, maxDailyMinutes: 24 * 60 } as
 export const STUDY_TYPE = 'Study'
 export const STUDY_BONUS = { minutesPerStar: 60, maxDailyMinutes: 24 * 60 } as const
 
+/**
+ * Users with `gurudwara_prompts` are asked twice a day, from these local hours, if they went to the Gurudwara.
+ * A yes is logged as a hobby of `minutes`.
+ */
+export const GURUDWARA = { type: 'Gurudwara', morningHour: 6, eveningHour: 18, minutes: 60 } as const
+
 /** A day / night extends a streak when it reaches these stars. */
 export const STREAKS = { stepsMinStars: 2, flightsMinStars: 1, sleepMinStars: 2 } as const // 2★ of steps = 10k, as before
 
@@ -71,5 +77,7 @@ export const WORKOUT_TYPES = [
   'Tennis',
   'Dance',
   'Climbing',
+  'Badminton',
+  'Gurudwara',
   'Other',
 ] as const

@@ -11,7 +11,7 @@ import {
 } from '../config/scoring'
 import { eachDay, minutesOfDayIn, type ISODate } from '../lib/dates'
 import { sleepGoals, type SleepGoalInput } from './sleepGoals'
-import type { DailyStat, Workout } from './types'
+import type { DailyStat, Profile, Workout } from './types'
 
 export interface SleepScore {
   /** Local minutes since midnight when the user fell asleep. */
@@ -63,7 +63,14 @@ function tierStars(value: number | null, tiers: readonly { min: number; stars: n
   return stars
 }
 
-export const stepStars = (steps: number | null) => tierStars(steps, STEP_TIERS)
+/** Personal goals that change how a day is scored. */
+export type ScoringGoals = SleepGoalInput & Pick<Profile, 'step_goal'>
+/** Steps for the full 4★. */
+export const stepGoal = (goals: ScoringGoals = {}) => goals.step_goal ?? GOALS.dailySteps
+/** The step tiers, scaled to the personal goal. */
+export const stepTiers = (goals: ScoringGoals = {}) =>
+  STEP_TIERS.map((t) => ({ ...t, min: Math.round((t.min * stepGoal(goals)) / GOALS.dailySteps) }))
+export const stepStars = (steps: number | null, goals: ScoringGoals = {}) => tierStars(steps, stepTiers(goals))
 export const flightStars = (flights: number | null) => tierStars(flights, FLIGHT_TIERS)
 export const isStudy = (session: Pick<Workout, 'type'>) => session.type === STUDY_TYPE
 const hourlyStars = (minutes: number, bonus: { minutesPerStar: number; maxDailyMinutes: number }) => Number.isFinite(minutes)
@@ -107,9 +114,9 @@ export function scoreSleep(stat: DailyStat | undefined, tz: string, goals: Sleep
   }
 }
 
-export function scoreDay(date: ISODate, stat: DailyStat | undefined, workouts: Workout[], tz: string, goals: SleepGoalInput = {}): DayScore {
+export function scoreDay(date: ISODate, stat: DailyStat | undefined, workouts: Workout[], tz: string, goals: ScoringGoals = {}): DayScore {
   const steps = stat?.steps ?? null
-  const stepsStars = stepStars(steps)
+  const stepsStars = stepStars(steps, goals)
   const flights = stat?.flights ?? null
   const flightsStars = flightStars(flights)
   const sleep = scoreSleep(stat, tz, goals)
@@ -147,7 +154,7 @@ export function buildHistory(
   tz: string,
   from: ISODate,
   to: ISODate,
-  goals: SleepGoalInput = {},
+  goals: ScoringGoals = {},
 ): DayScore[] {
   const byDate = new Map(stats.map((s) => [s.date, s]))
   return eachDay(from, to).map((d) => scoreDay(d, byDate.get(d), workouts, tz, goals))

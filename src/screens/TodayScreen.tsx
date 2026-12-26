@@ -12,12 +12,12 @@ import SleepGoalsSheet from './sheets/SleepGoalsSheet'
 import { Ring } from '../components/charts'
 import { AnimatedNumber, Avatar, Card, Chip, IconButton, PageHeader, RankBadge, SectionTitle, Skeleton, StarCount, Stars, cx, rise } from '../components/ui'
 import { useToast } from '../components/toast'
-import { FLIGHT_TIERS, GOALS, MAX_FLIGHT_STARS, MAX_SLEEP_STARS, MAX_STEP_STARS, STEP_TIERS, WORKOUT_BONUS } from '../config/scoring'
+import { FLIGHT_TIERS, GOALS, MAX_FLIGHT_STARS, MAX_SLEEP_STARS, MAX_STEP_STARS, WORKOUT_BONUS } from '../config/scoring'
 import { repo } from '../data/repo'
 import { buildLeaderboard, periodRange } from '../domain/leaderboard'
 import { statSides } from '../domain/sides'
 import type { DailyStat, Workout } from '../domain/types'
-import { currentStreak, isStudy, qualifiesSleep, qualifiesSteps, type DayScore } from '../domain/scoring'
+import { currentStreak, isStudy, qualifiesSleep, qualifiesSteps, stepGoal, stepTiers, type DayScore } from '../domain/scoring'
 import { addDays, clock, formatWeekdayLetter, minutesOfDayIn, startOfWeek, timeAgo, type ISODate } from '../lib/dates'
 import { compact, duration, formatNumber, greeting } from '../lib/format'
 import { isIOS } from '../native/health'
@@ -77,6 +77,8 @@ export default function TodayScreen() {
           <Slides labels={['Steps', 'Stairs', 'Sleep', 'Hobbies']}>
             <GoalHero
               kind="steps"
+              goal={stepGoal(profile)}
+              tiers={stepTiers(profile)}
               value={day.steps}
               stars={day.stepsStars}
               source={[sourceLine(stat, 'steps'), phoneSteps && phoneSteps !== stat?.steps ? `This phone ${formatNumber(phoneSteps)}` : null].filter(Boolean).join(' · ') || null}
@@ -84,6 +86,8 @@ export default function TodayScreen() {
             />
             <GoalHero
               kind="flights"
+              goal={GOALS.dailyFlights}
+              tiers={FLIGHT_TIERS}
               value={day.flights}
               stars={day.flightsStars}
               source={sourceLine(stat, 'flights')}
@@ -174,8 +178,6 @@ const HERO = {
   steps: {
     label: 'Steps today',
     icon: Footprints,
-    tiers: STEP_TIERS,
-    goal: GOALS.dailySteps,
     maxStars: MAX_STEP_STARS,
     tick: compact,
     empty: 'No steps yet today.',
@@ -188,8 +190,6 @@ const HERO = {
   flights: {
     label: 'Flights of stairs',
     icon: TrendingUp,
-    tiers: FLIGHT_TIERS,
-    goal: GOALS.dailyFlights,
     maxStars: MAX_FLIGHT_STARS,
     tick: String,
     empty: 'No stairs yet today.',
@@ -201,12 +201,11 @@ const HERO = {
   },
 } as const
 
-function GoalHero({ kind, value, stars, source, onAdd }: { kind: keyof typeof HERO; value: number | null; stars: number; source: string | null; onAdd: () => void }) {
+function GoalHero({ kind, goal, tiers, value, stars, source, onAdd }: { kind: keyof typeof HERO; goal: number; tiers: readonly { min: number }[]; value: number | null; stars: number; source: string | null; onAdd: () => void }) {
   const h = HERO[kind]
   const Icon = h.icon
   const v = value ?? 0
   const k = Math.max(1, useTextScale()) // the ring grows with the text so the number stays inside it
-  const tiers: readonly { min: number }[] = h.tiers
   const next = tiers.find((t) => v < t.min)
   const top = tiers.at(-1)!.min
   return (
@@ -218,14 +217,14 @@ function GoalHero({ kind, value, stars, source, onAdd }: { kind: keyof typeof HE
         <Stars value={stars} max={h.maxStars} size={17} />
       </div>
       <div className="relative mt-3 flex justify-center">
-        <Ring value={v / h.goal} size={Math.round(212 * k)} stroke={Math.round(20 * k)} from={h.color} to={h.color}>
+        <Ring value={v / goal} size={Math.round(212 * k)} stroke={Math.round(20 * k)} from={h.color} to={h.color}>
           <div>
             <div className="display text-[48px]">
               <AnimatedNumber value={v} format={formatNumber} />
             </div>
-            <div className="mt-2 text-[13px] font-medium text-muted">of {formatNumber(h.goal)} goal</div>
+            <div className="mt-2 text-[13px] font-medium text-muted">of {formatNumber(goal)} goal</div>
             <div className={cx('mx-auto mt-2 w-fit rounded-full px-2.5 py-0.5 text-xs font-bold tabular', h.soft)}>
-              {Math.round((v / h.goal) * 100)}%
+              {Math.round((v / goal) * 100)}%
             </div>
           </div>
         </Ring>
